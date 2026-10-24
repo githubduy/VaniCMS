@@ -61,6 +61,7 @@ type world struct {
 	orderURL string
 	look     map[string]string // appearance form values (M4)
 	backup   []byte            // a downloaded backup (M5b)
+	started  int64             // journey clock, unix nanoseconds (M5d)
 }
 
 func newClient() *http.Client {

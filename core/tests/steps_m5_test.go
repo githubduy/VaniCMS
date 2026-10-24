@@ -33,4 +33,5 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^a visitor posts to "([^"]*)" without a token$`, w.rawPost)
 	registerBackup(sc, w)
 	registerPublish(sc, w)
+	registerJourney(sc, w)
 }
