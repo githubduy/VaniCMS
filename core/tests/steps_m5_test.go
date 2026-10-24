@@ -38,4 +38,7 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerPricing(sc, w)
 	registerUsers(sc, w)
 	registerPages(sc, w)
+	registerPagesEdit(sc, w)
+	registerUsersRoles(sc, w)
+	registerMenu(sc, w)
 }

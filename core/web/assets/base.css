@@ -86,6 +86,9 @@
   .site-nav ul { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 0; }
   .site-nav a { color: var(--fg); text-decoration: none; font-weight: 600; }
   .site-nav a[aria-current] { color: var(--accent); }
+  .site-nav li > ul { flex-direction: column; gap: .3rem; margin-top: .3rem; padding-inline-start: .75rem; border-inline-start: 2px solid var(--line); }
+  .site-footer-nav ul { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; list-style: none; margin: 0 0 1rem; padding: 0; }
+  .site-footer-nav a { color: var(--muted); }
   .site-main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
   .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
   .site-footer .inner { max-width: 1100px; margin: 0 auto; padding: 1.5rem 16px; }
@@ -118,4 +121,14 @@
 /* Inline rows: a form next to another form or a label on one line. */
 @layer base {
   .inline { display: inline-flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  /* Menu editor: nested lists, one row per entry, a grab handle and the move buttons. */
+  .menu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+  .menu-list .menu-list { margin-inline-start: 1.5rem; margin-top: .4rem; }
+  .menu-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .menu-row small { color: var(--muted); }
+  .menu-actions { display: flex; flex-wrap: wrap; gap: .3rem; margin-inline-start: auto; }
+  .menu-actions button { min-height: 44px; padding: .4rem .7rem; }
+  .menu-actions button:disabled { opacity: .45; cursor: not-allowed; }
+  .handle { cursor: grab; touch-action: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .menu-add { display: grid; gap: .75rem; margin-top: 1rem; }
 }

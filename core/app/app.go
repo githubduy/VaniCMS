@@ -14,6 +14,7 @@ import (
 	"github.com/vanicms/vanicms/core/app/httpapi"
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
+	"github.com/vanicms/vanicms/core/features/menu"
 	"github.com/vanicms/vanicms/core/features/plugins"
 	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/features/theme"
@@ -64,7 +65,8 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	web.Locale = func(r *http.Request) string {
 		return i18n.FromRequest(r, settings.Get(r.Context(), db, "core", "locale", i18n.Default))
 	}
-	eng := &theme.Engine{DB: db, DataDir: dataDir, Nav: pm.Nav}
+	eng := &theme.Engine{DB: db, DataDir: dataDir, Nav: pm.Nav,
+		Menu: func(ctx context.Context, position string) []theme.MenuNode { return menu.Tree(ctx, db, position) }}
 	pm.Render = eng.Render
 	if err := pm.StartAll(); err != nil {
 		pm.StopAll()

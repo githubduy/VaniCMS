@@ -4,6 +4,7 @@
 package theme
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"io/fs"
@@ -41,11 +42,19 @@ var (
 	assets   = map[string]bool{"theme.css": true, "mobile.css": true, "desktop.css": true}
 )
 
+// MenuNode is one entry of a menu as a visitor sees it: a label, an address and the entries below it.
+type MenuNode struct {
+	Label    string
+	URL      string
+	Children []MenuNode
+}
+
 // Engine renders public pages in the active theme.
 type Engine struct {
 	DB      *sql.DB
 	DataDir string
-	Nav     func() []sdk.Link // public navigation from plugins
+	Nav     func() []sdk.Link                                     // public navigation from plugins
+	Menu    func(ctx context.Context, position string) []MenuNode // the header and footer menus
 }
 
 // open reads a theme file, preferring data/themes/<id>/ over the built-in copy.

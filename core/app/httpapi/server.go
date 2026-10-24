@@ -11,6 +11,7 @@ import (
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
 	"github.com/vanicms/vanicms/core/features/media"
+	"github.com/vanicms/vanicms/core/features/menu"
 	"github.com/vanicms/vanicms/core/features/pages"
 	"github.com/vanicms/vanicms/core/features/seo"
 	"github.com/vanicms/vanicms/core/features/settings"
@@ -58,6 +59,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	(&seo.Service{DB: s.DB, Entries: s.entries}).Register(m)
 	(&backup.Service{DB: s.DB, DataDir: s.DataDir, Version: s.Version}).Register(m)
 	(&pages.Service{DB: s.DB, Theme: s.Theme}).Register(m)
+	(&menu.Service{DB: s.DB}).Register(m)
 	m.HandleFunc("GET /admin", s.admin)
 	m.HandleFunc("POST /admin/publish", s.publish)
 	m.HandleFunc("POST /admin/unpublish", s.unpublish)

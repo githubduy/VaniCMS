@@ -1,0 +1,67 @@
+{{define "menus.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  <p class="hint">{{t .L "menu.hint"}}</p>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "menu.saved"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  {{range .Sections}}
+  <section class="card form-wide" aria-labelledby="menu-{{.Position}}">
+    <h2 id="menu-{{.Position}}">{{t $.L .Heading}}</h2>
+    {{if .Root.Items}}{{template "menuAdmin" .Root}}{{else}}<p class="hint">{{t $.L "menu.empty"}}</p>{{end}}
+    <form method="post" action="/admin/menus" class="menu-add">
+      <input type="hidden" name="position" value="{{.Position}}">
+      <label>{{t $.L "menu.label"}} <input name="label" required maxlength="60"></label>
+      <label>{{t $.L "menu.kind"}}
+        <select name="kind">
+          <option value="page">{{t $.L "menu.kind.page"}}</option>
+          <option value="url">{{t $.L "menu.kind.url"}}</option>
+        </select>
+      </label>
+      <label>{{t $.L "menu.page"}}
+        <select name="page_id">
+          <option value="0">{{t $.L "menu.none"}}</option>
+          {{range $.Pages}}<option value="{{.ID}}">{{.Title}} (/{{.Slug}})</option>{{end}}
+        </select>
+      </label>
+      <label>{{t $.L "menu.url"}} <input name="url" maxlength="500"></label>
+      <label>{{t $.L "menu.parent"}}
+        <select name="parent_id">
+          <option value="0">{{t $.L "menu.top"}}</option>
+          {{range .ParentOptions}}<option value="{{.ID}}">{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <button>{{t $.L "menu.add"}}</button>
+    </form>
+  </section>
+  {{end}}
+</main>
+<script src="/assets/vendor/sortable-1.15.6.min.js?v={{v}}"></script>
+<script src="/assets/menu.js?v={{v}}"></script>
+{{template "foot"}}{{end}}
+
+{{define "menuAdmin"}}<ul class="menu-list" data-position="{{.Position}}" data-parent="{{.Parent}}">
+  {{range .Items}}<li data-id="{{.ID}}">
+    <div class="menu-row">
+      <span class="handle" aria-hidden="true">⠿</span>
+      <span class="menu-label">{{.Label}}</span>
+      <small>{{if .PageID}}/{{.Slug}}{{if ne .Status "published"}} ({{t $.L "menu.draft"}}){{end}}{{else}}{{.URL}}{{end}}</small>
+      <span class="menu-actions">
+        <form method="post" action="/admin/menus/{{.ID}}/move" class="inline">
+          <button name="direction" value="up" class="secondary"{{if not .CanUp}} disabled{{end}}>{{t $.L "menu.up"}}</button>
+          <button name="direction" value="down" class="secondary"{{if not .CanDown}} disabled{{end}}>{{t $.L "menu.down"}}</button>
+        </form>
+        <form method="post" action="/admin/menus/{{.ID}}/indent" class="inline">
+          <button class="secondary"{{if not .CanIndent}} disabled{{end}}>{{t $.L "menu.indent"}}</button>
+        </form>
+        <form method="post" action="/admin/menus/{{.ID}}/outdent" class="inline">
+          <button class="secondary"{{if not .CanOutdent}} disabled{{end}}>{{t $.L "menu.outdent"}}</button>
+        </form>
+        <form method="post" action="/admin/menus/{{.ID}}/delete" class="inline">
+          <button class="secondary">{{t $.L "menu.delete"}}</button>
+        </form>
+      </span>
+    </div>
+    {{if .HasSub}}{{template "menuAdmin" .Sub}}{{end}}
+  </li>{{end}}
+</ul>{{end}}
