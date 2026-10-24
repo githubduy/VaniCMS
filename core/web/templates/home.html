@@ -1,0 +1,7 @@
+{{define "home.html"}}{{template "head" .}}
+<main class="home">
+  <h1>{{.Title}}</h1>
+  <p>Theme: {{.Theme}} · Version {{.Version}}</p>
+  {{if eq .Variant "webshop"}}<p><a class="button" href="/shop">Open the shop</a></p>{{end}}
+</main>
+{{template "foot"}}{{end}}

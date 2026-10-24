@@ -1,65 +1,220 @@
-// Package tests runs the Gherkin features in tests/features with godog (tag-filter via GODOG_TAGS).
+// Package tests runs the Gherkin features in tests/features with godog (filter with GODOG_TAGS).
+// TestMain builds the real vani-shop plugin so plugin scenarios exercise the separate process.
 package tests
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cucumber/godog"
 
-	"github.com/vanicms/vanicms/core/app/httpapi"
-	"github.com/vanicms/vanicms/core/migrations"
-	"github.com/vanicms/vanicms/core/shared/config"
-	"github.com/vanicms/vanicms/core/shared/sqlitex"
+	"github.com/vanicms/vanicms/core/app"
 )
 
+var pluginsDir string
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "vanicms-plugins-*")
+	if err != nil {
+		panic(err)
+	}
+	exe := "vani-shop"
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
+	out := filepath.Join(dir, "shop", exe)
+	cmd := exec.Command("go", "build", "-o", out, "github.com/vanicms/vanicms/plugins/shop/cmd/vani-shop")
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if err := cmd.Run(); err != nil {
+		panic("build vani-shop: " + err.Error())
+	}
+	pluginsDir = dir
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
+}
+
 type world struct {
-	dir string
-	db  *sql.DB
-	srv *httptest.Server
+	dir     string
+	plugins string
+	app     *app.App
+	srv     *httptest.Server
+	client  *http.Client // the owner's browser (keeps cookies, does not follow redirects)
+	last    *http.Response
+	body    string
+}
+
+func newClient() *http.Client {
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
 func (w *world) emptyDataFolder() error {
 	d, err := os.MkdirTemp("", "vanicms-test-*")
-	w.dir = d
+	w.dir, w.client = d, newClient()
 	return err
 }
 
-// start mirrors cmd/vanicms run() without the browser and real port.
-func (w *world) start() error {
-	if _, err := config.Load(w.dir); err != nil {
-		return err
-	}
-	db, err := sqlitex.Open(filepath.Join(w.dir, "site.db"))
+func (w *world) startWith(plugins string) error {
+	a, err := app.New(w.dir, plugins, "test")
 	if err != nil {
 		return err
 	}
-	if _, err := sqlitex.Migrate(db, "core", migrations.FS, "."); err != nil {
-		return err
-	}
-	w.db = db
-	w.srv = httptest.NewServer((&httpapi.Server{DB: db, Version: "test"}).Handler())
+	w.app, w.srv = a, httptest.NewServer(a.Handler)
 	return nil
+}
+
+func (w *world) start() error         { return w.startWith(filepath.Join(w.dir, "no-plugins")) }
+func (w *world) startWithShop() error { w.plugins = pluginsDir; return w.startWith(pluginsDir) }
+func (w *world) restart() error       { w.stop(); return w.startWith(w.pluginsOrNone()) }
+func (w *world) pluginsOrNone() string {
+	if w.plugins != "" {
+		return w.plugins
+	}
+	return filepath.Join(w.dir, "no-plugins")
 }
 
 func (w *world) stop() {
 	if w.srv != nil {
 		w.srv.Close()
+		w.srv = nil
 	}
-	if w.db != nil {
-		w.db.Close()
+	if w.app != nil {
+		w.app.Close()
+		w.app = nil
 	}
 }
 
-func (w *world) restart() error { w.stop(); return w.start() }
+func (w *world) do(c *http.Client, method, path string, form url.Values) error {
+	var res *http.Response
+	var err error
+	if method == "GET" {
+		res, err = c.Get(w.srv.URL + path)
+	} else {
+		res, err = c.PostForm(w.srv.URL+path, form)
+	}
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	w.last, w.body = res, string(b)
+	return nil
+}
+
+// csrf loads /setup in client c to obtain the CSRF cookie + form value.
+func (w *world) csrf(c *http.Client) (string, error) {
+	if err := w.do(c, "GET", "/setup", nil); err != nil {
+		return "", err
+	}
+	u, _ := url.Parse(w.srv.URL)
+	for _, ck := range c.Jar.Cookies(u) {
+		if ck.Name == "vani_csrf" {
+			return ck.Value, nil
+		}
+	}
+	return "", fmt.Errorf("no csrf cookie")
+}
+
+func (w *world) post(c *http.Client, path string, form url.Values) error {
+	tok, err := w.csrf(c)
+	if err != nil {
+		return err
+	}
+	form.Set("csrf", tok)
+	return w.do(c, "POST", path, form)
+}
+
+func (w *world) createAdmin(name, email, pw string) error {
+	return w.post(w.client, "/setup/admin", url.Values{"name": {name}, "email": {email}, "password": {pw}})
+}
+func (w *world) chooseVariant(v string) error {
+	return w.post(w.client, "/setup/variant", url.Values{"variant": {v}})
+}
+func (w *world) strangerVariant(v string) error {
+	return w.post(newClient(), "/setup/variant", url.Values{"variant": {v}})
+}
+func (w *world) chooseTheme(t string) error {
+	return w.post(w.client, "/setup/theme", url.Values{"theme": {t}})
+}
+
+func (w *world) setupCompleted() error {
+	for _, step := range []func() error{
+		func() error { return w.createAdmin("Lan", "owner@example.com", "correct horse 42") },
+		func() error { return w.chooseVariant("webshop") },
+		func() error { return w.chooseTheme("market") },
+	} {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+	return w.redirectedTo("/")
+}
+
+func (w *world) visit(p string) error { return w.do(w.client, "GET", p, nil) }
+
+func (w *world) redirectedTo(p string) error {
+	if w.last.StatusCode != http.StatusSeeOther || w.last.Header.Get("Location") != p {
+		return fmt.Errorf("got %d to %q, want 303 to %q (body %q)", w.last.StatusCode, w.last.Header.Get("Location"), p, w.body)
+	}
+	return nil
+}
+
+func (w *world) status(code int) error {
+	if w.last.StatusCode != code {
+		return fmt.Errorf("status %d, want %d (body %q)", w.last.StatusCode, code, w.body)
+	}
+	return nil
+}
+
+func (w *world) get(p string, code int, want string) error {
+	if err := w.visit(p); err != nil {
+		return err
+	}
+	if err := w.status(code); err != nil {
+		return err
+	}
+	if !strings.Contains(strings.ToLower(w.body), strings.ToLower(want)) {
+		return fmt.Errorf("body %q does not contain %q", w.body, want)
+	}
+	return nil
+}
+
+func (w *world) eventually(secs int, p string, code int, want string) error {
+	deadline := time.Now().Add(time.Duration(secs) * time.Second)
+	for {
+		err := w.get(p, code, want)
+		if err == nil || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+func (w *world) killShop() error { return w.app.Plugins.Plugins()[0].KillForTest() }
+
+func (w *world) shopRejectsWithoutToken() error {
+	code, err := w.app.Plugins.Plugins()[0].ProbeWithoutToken()
+	if err != nil {
+		return err
+	}
+	if code != http.StatusForbidden {
+		return fmt.Errorf("plugin answered %d without token", code)
+	}
+	return nil
+}
 
 func (w *world) containsFiles(a, b string) error {
 	for _, f := range []string{a, b} {
@@ -70,25 +225,9 @@ func (w *world) containsFiles(a, b string) error {
 	return nil
 }
 
-func (w *world) get(path string, code int, want string) error {
-	res, err := http.Get(w.srv.URL + path)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-	if res.StatusCode != code {
-		return fmt.Errorf("status %d, want %d", res.StatusCode, code)
-	}
-	if !strings.Contains(string(body), want) {
-		return fmt.Errorf("body %q does not contain %q", body, want)
-	}
-	return nil
-}
-
 func (w *world) migrationOnce(name string) error {
 	var n int
-	if err := w.db.QueryRow(`SELECT COUNT(*) FROM schema_migrations WHERE owner='core' AND name=?`, name).Scan(&n); err != nil {
+	if err := w.app.DB.QueryRow(`SELECT COUNT(*) FROM schema_migrations WHERE owner='core' AND name=?`, name).Scan(&n); err != nil {
 		return err
 	}
 	if n != 1 {
@@ -106,23 +245,32 @@ func initScenario(sc *godog.ScenarioContext) {
 	})
 	sc.Step(`^an empty data folder$`, w.emptyDataFolder)
 	sc.Step(`^VaniCMS starts$`, w.start)
+	sc.Step(`^VaniCMS starts with the shop plugin$`, w.startWithShop)
 	sc.Step(`^VaniCMS restarts$`, w.restart)
+	sc.Step(`^setup is completed$`, w.setupCompleted)
 	sc.Step(`^the data folder contains "([^"]*)" and "([^"]*)"$`, w.containsFiles)
+	sc.Step(`^core migration "([^"]*)" is recorded once$`, w.migrationOnce)
+	sc.Step(`^I visit "([^"]*)"$`, w.visit)
+	sc.Step(`^I am redirected to "([^"]*)"$`, w.redirectedTo)
+	sc.Step(`^the response status is (\d+)$`, w.status)
 	sc.Step(`^GET "([^"]*)" returns (\d+) containing "(.*)"$`, func(p string, c int, s string) error {
 		return w.get(p, c, strings.ReplaceAll(s, `\"`, `"`))
 	})
-	sc.Step(`^core migration "([^"]*)" is recorded once$`, w.migrationOnce)
+	sc.Step(`^within (\d+) seconds GET "([^"]*)" returns (\d+) containing "(.*)"$`, w.eventually)
+	sc.Step(`^I create the admin "([^"]*)" "([^"]*)" with password "([^"]*)"$`, w.createAdmin)
+	sc.Step(`^I choose the site type "([^"]*)"$`, w.chooseVariant)
+	sc.Step(`^a different browser chooses the site type "([^"]*)"$`, w.strangerVariant)
+	sc.Step(`^I choose the theme "([^"]*)"$`, w.chooseTheme)
+	sc.Step(`^the shop plugin process is killed$`, w.killShop)
+	sc.Step(`^the shop plugin rejects a request without the core token$`, w.shopRejectsWithoutToken)
 }
 
 func TestFeatures(t *testing.T) {
 	suite := godog.TestSuite{
 		ScenarioInitializer: initScenario,
 		Options: &godog.Options{
-			Format:   "pretty",
-			Paths:    []string{"features"},
-			Tags:     os.Getenv("GODOG_TAGS"),
-			Strict:   true,
-			TestingT: t,
+			Format: "pretty", Paths: []string{"features"}, Tags: os.Getenv("GODOG_TAGS"),
+			Strict: true, TestingT: t,
 		},
 	}
 	if suite.Run() != 0 {

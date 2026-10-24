@@ -1,0 +1,5 @@
+/* Phones only (max-width: 767px). Editing this never affects laptops. */
+.setup, .home { padding: 20px 16px 32px; }
+.steps { justify-content: space-between; }
+button, .button { width: 100%; min-height: 48px; }
+.choice { min-height: 64px; }

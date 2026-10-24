@@ -14,11 +14,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/vanicms/vanicms/core/app/httpapi"
-	"github.com/vanicms/vanicms/core/migrations"
+	"github.com/vanicms/vanicms/core/app"
 	"github.com/vanicms/vanicms/core/shared/browser"
-	"github.com/vanicms/vanicms/core/shared/config"
-	"github.com/vanicms/vanicms/core/shared/sqlitex"
 )
 
 var version = "dev"
@@ -36,27 +33,14 @@ func main() {
 
 func run(dataDir string, port int, openBrowser bool) error {
 	if dataDir == "" {
-		exe, err := os.Executable()
-		if err != nil {
-			return err
-		}
-		dataDir = filepath.Join(filepath.Dir(exe), "data")
+		dataDir = filepath.Join(filepath.Dir(exePath()), "data")
 	}
-	if err := os.MkdirAll(filepath.Join(dataDir, "uploads"), 0o755); err != nil {
+	a, err := app.New(dataDir, filepath.Join(filepath.Dir(exePath()), "plugins"), version)
+	if err != nil {
 		return err
 	}
-	cfg, err := config.Load(dataDir)
-	if err != nil {
-		return fmt.Errorf("config: %w", err)
-	}
-	db, err := sqlitex.Open(filepath.Join(dataDir, "site.db"))
-	if err != nil {
-		return fmt.Errorf("db: %w", err)
-	}
-	defer db.Close()
-	if _, err := sqlitex.Migrate(db, "core", migrations.FS, "."); err != nil {
-		return err
-	}
+	defer a.Close()
+	cfg := a.Config
 
 	if port == 0 {
 		port = cfg.Port
@@ -70,11 +54,11 @@ func run(dataDir string, port int, openBrowser bool) error {
 	fmt.Println("Data folder:", dataDir)
 
 	srv := &http.Server{
-		Handler:           (&httpapi.Server{DB: db, Version: version}).Handler(),
+		Handler:           a.Handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	if openBrowser {
-		_ = browser.Open(url)
+		_ = browser.Open(url + "/setup")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -98,4 +82,12 @@ func listen(port int) (net.Listener, error) {
 		return ln, nil
 	}
 	return net.Listen("tcp", "127.0.0.1:0")
+}
+
+func exePath() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "."
+	}
+	return exe
 }

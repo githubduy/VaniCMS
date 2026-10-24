@@ -211,11 +211,13 @@ Cách ly plugin bằng quy ước thay vì file: tiền tố bảng `<plugin>_`,
 **Cách chạy:**
 1. Module Manager tìm `data/plugins/*/plugin.json` (+ plugin nhúng sẵn: `shop`) → khởi động file chạy của plugin bật, truyền token bí mật qua biến môi trường.
 2. **Handshake:** plugin báo `protocol`, id, phiên bản, route, hook, block, quyền RBAC, settings schema, biến thể site, migration, template mặc định.
-3. **HTTP:** plugin nghe trên named pipe (Windows) / unix socket (Linux, macOS), không mở cổng mạng. Core nhận mọi request, kiểm tra auth + RBAC + CSRF, rồi reverse-proxy (`httputil.ReverseProxy`) các route thuộc plugin, kèm header user/quyền đã xác thực.
+3. **HTTP:** plugin nghe trên **unix socket** (Windows 10 1803+ hỗ trợ AF_UNIX, Go `net` dùng được trực tiếp — không cần thư viện named pipe), file socket ở thư mục tạm, không mở cổng mạng. Core nhận mọi request, kiểm tra auth + RBAC + CSRF, rồi reverse-proxy (`httputil.ReverseProxy`) các route thuộc plugin, kèm header user/quyền đã xác thực.
 4. **Render:** plugin trả *view-model JSON + tên template*; core render bằng theme đang dùng → theme ghi đè được giao diện của plugin, plugin không phải biết theme. (Trả HTML thẳng vẫn được cho trang đặc biệt.)
 5. **Hook:** core gọi plugin qua RPC JSON trên cùng kênh. Action chạy bất đồng bộ (hàng đợi, thử lại); filter đồng bộ, timeout 200ms, quá hạn thì bỏ qua và ghi log.
 6. **Dữ liệu:** plugin mở **cùng file SQLite** (WAL hỗ trợ nhiều process), chỉ được ghi bảng tiền tố của mình + bảng chung dạng ghi thêm (`audit_log`, `media_usage`) → giữ được giao dịch nguyên tử khi đặt hàng. Đọc core (user, media, settings) qua API của SDK. Migration của plugin do core chạy.
-7. **Vòng đời:** core giám sát, plugin chết thì khởi động lại (lùi dần); lỗi liên tục → tắt plugin, route trả 503 thân thiện, admin hiện cảnh báo. Tắt core thì tắt hết plugin (Windows Job Object).
+7. **Vòng đời:** core giám sát, plugin chết thì khởi động lại (lùi dần); 5 lần liên tiếp → tắt plugin, route trả 503 thân thiện. Core giữ stdin của plugin; core thoát → stdin đóng → plugin tự thoát (chạy mọi OS, không cần Job Object).
+
+**Trạng thái M1 (đã làm):** handshake, proxy route, token, tự khởi động lại, wizard. **Chưa:** gọi hook qua RPC từ core (SDK đã có endpoint), render view-model qua theme (M4 — M1 plugin trả HTML), quyền RBAC/user header (M2).
 
 **Repo (go.work):**
 ```

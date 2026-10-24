@@ -1,0 +1,111 @@
+package sdk
+
+import (
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"os"
+)
+
+// Environment variables the core sets when it starts a plugin.
+const (
+	EnvSocket = "VANI_SOCKET" // unix socket path the plugin must listen on
+	EnvToken  = "VANI_TOKEN"  // shared secret; every request from the core carries it
+	EnvDB     = "VANI_DB"     // path of the site SQLite file
+)
+
+// Headers set by the core on proxied requests.
+const (
+	HeaderToken = "X-Vani-Token"
+	HeaderUser  = "X-Vani-User" // authenticated user id, empty for visitors
+)
+
+// HookFunc handles a hook call. The return value is sent back as JSON (filters use it).
+type HookFunc func(payload json.RawMessage) (any, error)
+
+// Plugin collects routes and hooks, then serves them to the core.
+type Plugin struct {
+	manifest Manifest
+	mux      *http.ServeMux
+	hooks    map[string]HookFunc
+}
+
+// New starts describing a plugin.
+func New(m Manifest) *Plugin {
+	return &Plugin{manifest: m, mux: http.NewServeMux(), hooks: map[string]HookFunc{}}
+}
+
+// Handle registers a public route; the core mounts the same pattern and proxies it here.
+func (p *Plugin) Handle(pattern string, h http.HandlerFunc) {
+	p.manifest.Routes = append(p.manifest.Routes, pattern)
+	p.mux.HandleFunc(pattern, h)
+}
+
+// OnHook subscribes to a core hook.
+func (p *Plugin) OnHook(name string, fn HookFunc) {
+	p.manifest.Hooks = append(p.manifest.Hooks, name)
+	p.hooks[name] = fn
+}
+
+// Manifest returns what the plugin will announce.
+func (p *Plugin) Manifest() Manifest {
+	m := p.manifest
+	m.Protocol = ProtocolVersion
+	return m
+}
+
+// Run serves the plugin until the core goes away (stdin closes).
+func (p *Plugin) Run() error {
+	sock, token := os.Getenv(EnvSocket), os.Getenv(EnvToken)
+	if sock == "" || token == "" {
+		return errors.New("this plugin is started by vanicms; run with --manifest to inspect it")
+	}
+	_ = os.Remove(sock)
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		return err
+	}
+	// The core holds our stdin; EOF means it exited, so we exit too.
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		os.Exit(0)
+	}()
+	return http.Serve(ln, p.handler(token))
+}
+
+func (p *Plugin) handler(token string) http.Handler {
+	m := http.NewServeMux()
+	m.HandleFunc("GET /_vani/manifest", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, p.Manifest())
+	})
+	m.HandleFunc("POST /_vani/hook/{name}", func(w http.ResponseWriter, r *http.Request) {
+		fn, ok := p.hooks[r.PathValue("name")]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		out, err := fn(body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, out)
+	})
+	m.Handle("/", p.mux)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get(HeaderToken)), []byte(token)) != 1 {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		m.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}

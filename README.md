@@ -4,11 +4,11 @@ Open-source CMS in Go, following the WordPress philosophy: download one file, ru
 
 License: GPL-3.0. Plan: [docs/plan.md](docs/plan.md).
 
-## Status: M0 (skeleton)
+## Status: M1 (setup + plugin process)
 
-- `vanicms.exe` starts in ~50 ms, creates `data/` (config.json, site.db, uploads/) next to itself, applies core migrations, opens the browser.
-- `GET /` hello page, `GET /healthz` health check.
-- `plugins/shop/vani-shop.exe --manifest` prints the plugin manifest (plugin protocol lands in M1).
+- `vanicms.exe` starts the plugins in `plugins/<id>/vani-<id>.exe` as child processes (unix socket + token), proxies their routes, restarts them if they crash.
+- First run opens `/setup`: admin account (pbkdf2, session cookie) → site type (Web Shop from the shop plugin; News/Business coming soon) → theme. Then `/setup` is closed.
+- `/shop` is served by `vani-shop.exe` through the core. Products arrive in M2.
 
 ## Layout (go.work)
 

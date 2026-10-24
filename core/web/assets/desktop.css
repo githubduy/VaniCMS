@@ -1,0 +1,5 @@
+/* Laptops and larger (min-width: 768px). Editing this never affects phones. */
+.setup, .home { max-width: 760px; margin: 0 auto; padding: 48px 24px; }
+.card { max-width: 440px; }
+.choices { grid-template-columns: repeat(3, 1fr); }
+.choice { padding: 1rem; }

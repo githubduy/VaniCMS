@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS users (
+	id INTEGER PRIMARY KEY,
+	email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+	name TEXT NOT NULL,
+	password_hash TEXT NOT NULL,
+	role TEXT NOT NULL DEFAULT 'admin',
+	created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+	id_hash TEXT PRIMARY KEY,
+	user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS plugins (
+	id TEXT PRIMARY KEY,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	version TEXT NOT NULL DEFAULT '',
+	installed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

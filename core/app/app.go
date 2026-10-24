@@ -1,0 +1,62 @@
+// Package app assembles a running VaniCMS instance (data folder, DB, plugins, router). Used by cmd and tests.
+package app
+
+import (
+	"database/sql"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+
+	"github.com/vanicms/vanicms/core/app/httpapi"
+	"github.com/vanicms/vanicms/core/features/plugins"
+	"github.com/vanicms/vanicms/core/migrations"
+	"github.com/vanicms/vanicms/core/shared/config"
+	"github.com/vanicms/vanicms/core/shared/sqlitex"
+)
+
+// App is one site.
+type App struct {
+	Config  config.Config
+	DB      *sql.DB
+	Plugins *plugins.Manager
+	Handler http.Handler
+}
+
+// New prepares dataDir, migrates, starts plugins from pluginsDir and builds the router.
+func New(dataDir, pluginsDir, version string) (*App, error) {
+	if err := os.MkdirAll(filepath.Join(dataDir, "uploads"), 0o755); err != nil {
+		return nil, err
+	}
+	cfg, err := config.Load(dataDir)
+	if err != nil {
+		return nil, fmt.Errorf("config: %w", err)
+	}
+	dbPath := filepath.Join(dataDir, "site.db")
+	db, err := sqlitex.Open(dbPath)
+	if err != nil {
+		return nil, fmt.Errorf("db: %w", err)
+	}
+	if _, err := sqlitex.Migrate(db, "core", migrations.FS, "."); err != nil {
+		db.Close()
+		return nil, err
+	}
+	pm := &plugins.Manager{Dir: pluginsDir, DBPath: dbPath}
+	if err := pm.StartAll(); err != nil {
+		pm.StopAll()
+		db.Close()
+		return nil, err
+	}
+	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm}).Handler()
+	for _, e := range errs {
+		log.Println(e)
+	}
+	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h}, nil
+}
+
+// Close stops plugins and closes the DB.
+func (a *App) Close() {
+	a.Plugins.StopAll()
+	a.DB.Close()
+}
