@@ -25,7 +25,11 @@ func (p *Pages) Register(m *http.ServeMux) {
 }
 
 func (p *Pages) form(w http.ResponseWriter, r *http.Request, status int, email, msg string) {
-	web.Render(w, r, status, "login.html", map[string]any{"Title": "login.title", "Email": email, "Error": msg})
+	notice := ""
+	if r.URL.Query().Get("reset") == "1" {
+		notice = "password.reset.done"
+	}
+	web.Render(w, r, status, "login.html", map[string]any{"Title": "login.title", "Email": email, "Error": msg, "Notice": notice})
 }
 
 func (p *Pages) login(w http.ResponseWriter, r *http.Request) {

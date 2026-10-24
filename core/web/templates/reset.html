@@ -1,0 +1,19 @@
+{{define "reset.html"}}{{template "head" .}}
+<main class="setup">
+  <p class="brand">VaniCMS</p>
+  <h1>{{t .L .Title}}</h1>
+  {{if .Invalid}}
+  <p class="error" role="alert">{{t .L "password.reset.invalid"}}</p>
+  <p><a href="/password/forgot">{{t .L "password.forgot.title"}}</a></p>
+  {{else}}
+  <p class="hint">{{t .L "password.reset.hint"}}</p>
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" action="/password/reset" class="card">
+    <input type="hidden" name="token" value="{{.Token}}">
+    <label>{{t .L "password.reset.password"}} <input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+    <label>{{t .L "password.reset.confirm"}} <input name="confirm" type="password" required minlength="10" autocomplete="new-password"></label>
+    <button>{{t .L "password.reset.submit"}}</button>
+  </form>
+  {{end}}
+</main>
+{{template "foot"}}{{end}}

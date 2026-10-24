@@ -17,6 +17,7 @@ var capabilityFor = []struct{ prefix, capability string }{
 	{"/admin/appearance", sdk.CapManageSettings},
 	{"/admin/pages", sdk.CapEditContent},
 	{"/admin/menus", sdk.CapEditContent},
+	{"/admin/mail", sdk.CapManageSettings},
 	{"/admin/settings", sdk.CapManageSettings},
 	{"/admin/shop/settings", sdk.CapManageSettings},
 	{"/admin/publish", sdk.CapPublish},

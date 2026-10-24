@@ -63,6 +63,7 @@ type world struct {
 	look     map[string]string // appearance form values (M4)
 	backup   []byte            // a downloaded backup (M5b)
 	started  int64             // journey clock, unix nanoseconds (M5d)
+	mailbox  *fakeSMTP         // a fake mail server for the mail features
 }
 
 func newClient() *http.Client {
@@ -262,6 +263,9 @@ func initScenario(sc *godog.ScenarioContext) {
 	sc.After(func(ctx context.Context, _ *godog.Scenario, err error) (context.Context, error) {
 		w.stop()
 		os.RemoveAll(w.dir)
+		if w.mailbox != nil {
+			w.mailbox.Close()
+		}
 		return ctx, err
 	})
 	sc.Step(`^an empty data folder$`, w.emptyDataFolder)

@@ -1,0 +1,32 @@
+{{define "mail.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  <p class="hint">{{t .L "mail.hint"}}</p>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "mail.saved"}}</p>{{end}}
+  {{if .Queued}}<p class="ok" role="status">{{t .L "mail.queued"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" action="/admin/mail" class="card form-wide">
+    <label>{{t .L "mail.host"}} <input name="host" value="{{.Form.Host}}" required maxlength="255"></label>
+    <label>{{t .L "mail.port"}} <input name="port" type="number" min="1" max="65535" value="{{.Form.Port}}" required></label>
+    <label>{{t .L "mail.security"}}
+      <select name="security">
+        <option value="none"{{if eq .Form.Security "none"}} selected{{end}}>{{t .L "mail.security.none"}}</option>
+        <option value="starttls"{{if eq .Form.Security "starttls"}} selected{{end}}>{{t .L "mail.security.starttls"}}</option>
+        <option value="tls"{{if eq .Form.Security "tls"}} selected{{end}}>{{t .L "mail.security.tls"}}</option>
+      </select>
+    </label>
+    <label>{{t .L "mail.user"}} <input name="user" value="{{.Form.User}}" maxlength="255" autocomplete="off"></label>
+    <label>{{t .L "mail.password"}} <input name="password" type="password" maxlength="255" autocomplete="new-password" placeholder="{{t .L "mail.password_keep"}}"></label>
+    <label>{{t .L "mail.from_name"}} <input name="from_name" value="{{.Form.FromName}}" maxlength="120"></label>
+    <label>{{t .L "mail.from_email"}} <input name="from_email" type="email" value="{{.Form.FromEmail}}" maxlength="255"></label>
+    <button>{{t .L "mail.save"}}</button>
+  </form>
+  <form method="post" action="/admin/mail/test" class="actions"><button class="secondary">{{t .L "mail.test"}}</button></form>
+  <h2>{{t .L "mail.outbox"}}</h2>
+  {{if .Outbox}}<ul class="rows">
+    {{range .Outbox}}<li><span><strong>{{.Subject}}</strong>
+      <small>{{.To}} · {{t $.L (printf "mail.status.%s" .Status)}}{{if .LastError}} · {{.LastError}}{{end}} · {{.Created}}</small></span></li>{{end}}
+  </ul>{{else}}<p class="hint">{{t .L "mail.empty"}}</p>{{end}}
+</main>
+{{template "foot"}}{{end}}

@@ -32,7 +32,7 @@ func (s *Server) publicGate(next http.Handler) http.Handler {
 
 // isStorefront reports whether a path belongs to the public shop. Owner, setup, login and assets stay open.
 func isStorefront(p string) bool {
-	for _, prefix := range []string{"/admin", "/setup", "/login", "/logout", "/assets/", "/theme/", "/uploads/", "/healthz", "/robots.txt"} {
+	for _, prefix := range []string{"/admin", "/setup", "/login", "/logout", "/assets/", "/theme/", "/uploads/", "/healthz", "/robots.txt", "/password"} {
 		if httpx.Under(p, strings.TrimSuffix(prefix, "/")) {
 			return false
 		}

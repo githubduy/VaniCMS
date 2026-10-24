@@ -14,6 +14,7 @@ import (
 	"github.com/vanicms/vanicms/core/app/httpapi"
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
+	"github.com/vanicms/vanicms/core/features/mail"
 	"github.com/vanicms/vanicms/core/features/menu"
 	"github.com/vanicms/vanicms/core/features/plugins"
 	"github.com/vanicms/vanicms/core/features/settings"
@@ -30,6 +31,7 @@ type App struct {
 	Config  config.Config
 	DB      *sql.DB
 	Plugins *plugins.Manager
+	Mail    *mail.Service
 	Handler http.Handler
 }
 
@@ -61,6 +63,7 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		}
 		return id, auth.Role(r, db, id)
 	}}
+	mailer := mail.New(db, cfg.Secret)
 	web.AssetVersion = fmt.Sprintf("%s-%d", version, time.Now().Unix())
 	web.Locale = func(r *http.Request) string {
 		return i18n.FromRequest(r, settings.Get(r.Context(), db, "core", "locale", i18n.Default))
@@ -76,11 +79,12 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	for _, p := range pm.Plugins() {
 		i18n.Merge(p.Manifest.Strings)
 	}
-	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm}}).Handler()
+	mailer.Start()
+	h, errs := (&httpapi.Server{DB: db, Mail: mailer, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm}}).Handler()
 	for _, e := range errs {
 		log.Println(e)
 	}
-	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h}, nil
+	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h, Mail: mailer}, nil
 }
 
 // StartPath is the page the browser opens on start: setup until the first owner exists, then the dashboard.
@@ -93,6 +97,7 @@ func (a *App) StartPath() string {
 
 // Close stops plugins and closes the DB.
 func (a *App) Close() {
+	a.Mail.Close()
 	a.Plugins.StopAll()
 	a.DB.Close()
 }

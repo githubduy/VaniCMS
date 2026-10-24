@@ -10,6 +10,7 @@ import (
 
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
+	"github.com/vanicms/vanicms/core/features/mail"
 	"github.com/vanicms/vanicms/core/features/media"
 	"github.com/vanicms/vanicms/core/features/menu"
 	"github.com/vanicms/vanicms/core/features/pages"
@@ -43,6 +44,7 @@ type Server struct {
 	DataDir string
 	Theme   *theme.Engine
 	Modules *plugins.Admin // the Module Manager's page; nil leaves it out
+	Mail    *mail.Service  // the outbox and the password reset; nil leaves them out
 }
 
 // Handler returns the root handler and any plugin route conflicts.
@@ -65,6 +67,10 @@ func (s *Server) Handler() (http.Handler, []error) {
 	m.HandleFunc("GET /admin", s.admin)
 	m.HandleFunc("POST /admin/publish", s.publish)
 	m.HandleFunc("POST /admin/unpublish", s.unpublish)
+	if s.Mail != nil {
+		(&mail.Admin{Svc: s.Mail, UserEmail: s.ownerEmail}).Register(m)
+		(&auth.Reset{DB: s.DB, Mail: s.Mail}).Register(m)
+	}
 	if s.Modules != nil {
 		s.Modules.Register(m)
 	}
@@ -110,6 +116,13 @@ func markdown(next http.Handler) http.Handler {
 // entries lists the public URLs of the plugins and of the published pages, for sitemap.xml and llms.txt.
 func (s *Server) entries(ctx context.Context) []sdk.Entry {
 	return append(s.Plugins.Index(ctx), pages.Index(ctx, s.DB)...)
+}
+
+// ownerEmail returns the address of the signed-in user, or "".
+func (s *Server) ownerEmail(r *http.Request) string {
+	var email string
+	_ = s.DB.QueryRowContext(r.Context(), `SELECT email FROM users WHERE id = ?`, auth.UserID(r, s.DB)).Scan(&email)
+	return email
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {

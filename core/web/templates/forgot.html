@@ -1,0 +1,16 @@
+{{define "forgot.html"}}{{template "head" .}}
+<main class="setup">
+  <p class="brand">VaniCMS</p>
+  <h1>{{t .L .Title}}</h1>
+  {{if .Sent}}
+  <p class="ok" role="status">{{t .L "password.forgot.sent"}}</p>
+  <p><a href="/login">{{t .L "login.submit"}}</a></p>
+  {{else}}
+  <p class="hint">{{t .L "password.forgot.hint"}}</p>
+  <form method="post" action="/password/forgot" class="card">
+    <label>{{t .L "password.forgot.email"}} <input name="email" type="email" required autocomplete="username" autofocus></label>
+    <button>{{t .L "password.forgot.submit"}}</button>
+  </form>
+  {{end}}
+</main>
+{{template "foot"}}{{end}}

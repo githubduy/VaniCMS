@@ -2,11 +2,13 @@
 <main class="setup">
   <p class="brand">VaniCMS</p>
   <h1>{{t .L .Title}}</h1>
+  {{if .Notice}}<p class="ok" role="status">{{t .L .Notice}}</p>{{end}}
   {{if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
   <form method="post" action="/login" class="card">
     <label>{{t .L "login.email"}} <input name="email" type="email" required autocomplete="username" value="{{.Email}}" autofocus></label>
     <label>{{t .L "login.password"}} <input name="password" type="password" required autocomplete="current-password"></label>
     <button>{{t .L "login.submit"}}</button>
   </form>
+  <p class="hint"><a href="/password/forgot">{{t .L "login.forgot_link"}}</a></p>
 </main>
 {{template "foot"}}{{end}}
