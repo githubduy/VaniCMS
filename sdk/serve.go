@@ -84,6 +84,9 @@ func (p *Plugin) Manifest() Manifest {
 
 // Run serves the plugin until the core goes away (stdin closes).
 func (p *Plugin) Run() error {
+	if len(os.Args) > 1 && os.Args[1] == "--manifest" {
+		return WriteManifest(os.Stdout, p.Manifest())
+	}
 	sock, token := os.Getenv(EnvSocket), os.Getenv(EnvToken)
 	if sock == "" || token == "" {
 		return errors.New("this plugin is started by vanicms; run with --manifest to inspect it")
