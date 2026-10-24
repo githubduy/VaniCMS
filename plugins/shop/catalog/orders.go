@@ -150,7 +150,11 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 		o.ID, o.Code); err != nil {
 		return o, err
 	}
-	return o, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return o, err
+	}
+	s.announce(o)
+	return o, nil
 }
 
 func (s *Shop) loadOrder(ctx context.Context, where string, arg any) (Order, error) {

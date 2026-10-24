@@ -260,5 +260,7 @@
   "password.reset.invalid": "Liên kết này không hợp lệ hoặc đã hết hạn.",
   "password.reset.done": "Đã lưu mật khẩu. Hãy đăng nhập bằng mật khẩu mới.",
   "password.error.mismatch": "Hai mật khẩu không giống nhau.",
-  "login.forgot_link": "Quên mật khẩu?"
+  "login.forgot_link": "Quên mật khẩu?",
+  "order.notify.subject": "Đơn hàng mới %s",
+  "order.notify.body": "Đơn hàng mới %s\n\nKhách: %s\nĐiện thoại: %s\nĐịa chỉ: %s\nThanh toán: %s\nTổng: %s %s\n\nMở trang đơn hàng trong quản trị để xác nhận."
 }

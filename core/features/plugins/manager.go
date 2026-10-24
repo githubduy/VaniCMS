@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/vanicms/vanicms/core/shared/hooks"
 	"github.com/vanicms/vanicms/core/shared/sqlitex"
 	"github.com/vanicms/vanicms/sdk"
 )
@@ -31,6 +32,8 @@ type Plugin struct {
 	sock     string
 	token    string
 	client   *http.Client
+	callback string       // unix socket where the plugin sends its events
+	cbSrv    *http.Server // serves callback
 
 	mu     sync.Mutex
 	cmd    *exec.Cmd
@@ -54,9 +57,11 @@ type Manager struct {
 	Locale func(*http.Request) string
 	// Render wraps plugin page envelopes in the active theme.
 	Render Renderer
-	ctx    context.Context
-	stop   context.CancelFunc
-	list   []*Plugin
+	// Bus receives the events plugins emit. Nil drops them.
+	Bus  *hooks.Bus
+	ctx  context.Context
+	stop context.CancelFunc
+	list []*Plugin
 }
 
 // MaxFails is how many crashes in a row disable a plugin.
@@ -86,7 +91,10 @@ func (m *Manager) StartAll() error {
 		if !m.enabled(id) { // switched off in the Module Manager: not started, data kept
 			continue
 		}
-		p := &Plugin{exe: exe, token: randomHex(24), sock: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock")}
+		p := &Plugin{exe: exe, token: randomHex(24), sock: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock"), callback: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock")}
+		if err := m.listenEvents(p); err != nil {
+			return fmt.Errorf("plugin %s: %w", filepath.Base(exe), err)
+		}
 		p.client = &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{
 			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 				return (&net.Dialer{}).DialContext(ctx, "unix", p.sock)
@@ -125,7 +133,7 @@ func (m *Manager) StopAll() {
 
 func (m *Manager) launch(p *Plugin) error {
 	cmd := exec.Command(p.exe)
-	cmd.Env = append(os.Environ(), sdk.EnvSocket+"="+p.sock, sdk.EnvToken+"="+p.token, sdk.EnvDB+"="+m.DBPath)
+	cmd.Env = append(os.Environ(), sdk.EnvSocket+"="+p.sock, sdk.EnvToken+"="+p.token, sdk.EnvDB+"="+m.DBPath, sdk.EnvCallback+"="+p.callback)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -215,6 +223,7 @@ func (m *Manager) kill(p *Plugin) {
 		}
 	}
 	_ = os.Remove(p.sock)
+	p.stopEvents()
 }
 
 func exeSuffix() string {

@@ -22,6 +22,7 @@ import (
 	"github.com/vanicms/vanicms/core/i18n"
 	"github.com/vanicms/vanicms/core/migrations"
 	"github.com/vanicms/vanicms/core/shared/config"
+	"github.com/vanicms/vanicms/core/shared/hooks"
 	"github.com/vanicms/vanicms/core/shared/sqlitex"
 	"github.com/vanicms/vanicms/core/web"
 )
@@ -64,6 +65,9 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		return id, auth.Role(r, db, id)
 	}}
 	mailer := mail.New(db, cfg.Secret)
+	bus := hooks.New()
+	bus.On("order.created", mail.OrderNotifier(db, mailer))
+	pm.Bus = bus
 	web.AssetVersion = fmt.Sprintf("%s-%d", version, time.Now().Unix())
 	web.Locale = func(r *http.Request) string {
 		return i18n.FromRequest(r, settings.Get(r.Context(), db, "core", "locale", i18n.Default))

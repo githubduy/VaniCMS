@@ -14,9 +14,10 @@ import (
 
 // Environment variables the core sets when it starts a plugin.
 const (
-	EnvSocket = "VANI_SOCKET" // unix socket path the plugin must listen on
-	EnvToken  = "VANI_TOKEN"  // shared secret; every request from the core carries it
-	EnvDB     = "VANI_DB"     // path of the site SQLite file
+	EnvSocket   = "VANI_SOCKET"   // unix socket path the plugin must listen on
+	EnvToken    = "VANI_TOKEN"    // shared secret; every request from the core carries it
+	EnvDB       = "VANI_DB"       // path of the site SQLite file
+	EnvCallback = "VANI_CALLBACK" // unix socket the plugin sends its events to
 )
 
 // Headers set by the core on proxied requests.

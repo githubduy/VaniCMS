@@ -260,5 +260,7 @@
   "password.reset.invalid": "This link is not valid or has expired.",
   "password.reset.done": "Password saved. Sign in with the new password.",
   "password.error.mismatch": "The two passwords are not the same.",
-  "login.forgot_link": "Forgot your password?"
+  "login.forgot_link": "Forgot your password?",
+  "order.notify.subject": "New order %s",
+  "order.notify.body": "New order %s\n\nCustomer: %s\nPhone: %s\nAddress: %s\nPayment: %s\nTotal: %s %s\n\nOpen the orders page in the admin to confirm it."
 }
