@@ -1,6 +1,7 @@
 package sdk
 
 import (
+	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -33,6 +34,7 @@ type Plugin struct {
 	manifest Manifest
 	mux      *http.ServeMux
 	hooks    map[string]HookFunc
+	index    func(context.Context) ([]Entry, error)
 }
 
 // New starts describing a plugin.
@@ -116,6 +118,18 @@ func (p *Plugin) handler(token string) http.Handler {
 			return
 		}
 		writeJSON(w, out)
+	})
+	m.HandleFunc("GET /_vani/index", func(w http.ResponseWriter, r *http.Request) {
+		if p.index == nil {
+			writeJSON(w, []Entry{})
+			return
+		}
+		entries, err := p.index(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, entries)
 	})
 	m.Handle("/", p.mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

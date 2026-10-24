@@ -13,7 +13,7 @@ import (
 // A route that clashes with an existing pattern is reported instead of panicking.
 func (m *Manager) Mount(mux *http.ServeMux) (errs []error) {
 	for _, p := range m.list {
-		h := p.proxy(m.UserOf)
+		h := p.proxy(m)
 		for _, route := range p.Manifest.Routes {
 			func() {
 				defer func() {
@@ -48,7 +48,8 @@ func (m *Manager) AdminLinks() []sdk.Link {
 	return out
 }
 
-func (p *Plugin) proxy(userOf func(*http.Request) (int64, string)) http.Handler {
+func (p *Plugin) proxy(m *Manager) http.Handler {
+	userOf := m.UserOf
 	rp := &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.Out.URL.Scheme, r.Out.URL.Host = "http", "plugin"
@@ -63,7 +64,8 @@ func (p *Plugin) proxy(userOf func(*http.Request) (int64, string)) http.Handler 
 				}
 			}
 		},
-		Transport: p.client.Transport,
+		Transport:      p.client.Transport,
+		ModifyResponse: m.themeResponse,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			unavailable(w, p.Manifest.Name)
 		},
@@ -73,7 +75,7 @@ func (p *Plugin) proxy(userOf func(*http.Request) (int64, string)) http.Handler 
 			unavailable(w, p.Manifest.Name)
 			return
 		}
-		rp.ServeHTTP(w, r)
+		rp.ServeHTTP(w, withOriginal(r))
 	})
 }
 

@@ -1,0 +1,7 @@
+/* Minimal: monochrome, generous white space, serif headings. */
+:root { --bg: #ffffff; --surface: #ffffff; --fg: #111111; --muted: #6b6b6b; --line: #e6e6e6; --radius: 0; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d0d0d; --surface: #0d0d0d; --fg: #f2f2f2; --muted: #9a9a9a; --line: #262626; } }
+h1, h2, .brand-name { font-family: Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: -.01em; }
+.site-header { border-bottom: 1px solid var(--line); }
+.grid a strong { font-weight: 400; }
+button, .button { border-radius: 0; }

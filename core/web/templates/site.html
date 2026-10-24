@@ -1,0 +1,33 @@
+{{define "site.html"}}<!doctype html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.FullTitle}}</title>
+{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
+{{if .NoIndex}}<meta name="robots" content="noindex">{{else}}<link rel="canonical" href="{{.Canonical}}">
+<link rel="alternate" type="text/markdown" href="{{.Canonical}}.md">{{end}}
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:type" content="{{.OGType}}">
+<meta property="og:url" content="{{.Canonical}}">
+<meta property="og:site_name" content="{{.SiteName}}">
+{{if .Description}}<meta property="og:description" content="{{.Description}}">{{end}}
+{{if .Image}}<meta property="og:image" content="{{.Image}}"><meta name="twitter:card" content="summary_large_image">{{else}}<meta name="twitter:card" content="summary">{{end}}
+<link rel="stylesheet" href="/assets/base.css?v={{v}}">
+<link rel="stylesheet" href="/theme/{{.Theme}}/theme.css?v={{v}}">
+<link rel="stylesheet" href="/theme/{{.Theme}}/mobile.css?v={{v}}" media="(max-width: 767px)">
+<link rel="stylesheet" href="/theme/{{.Theme}}/desktop.css?v={{v}}" media="(min-width: 768px)">
+<style>:root { --accent: {{.Accent}}; --font: {{.Font}}; }</style>
+{{range .JSONLD}}<script type="application/ld+json">{{.}}</script>
+{{end}}</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="inner">
+  <a class="brand-name" href="/">{{if .Logo}}<img src="{{.Logo}}" alt="" width="36" height="36">{{end}}{{.SiteName}}</a>
+  <nav class="site-nav" aria-label="Main"><ul>
+    {{range .Nav}}<li><a href="{{.URL}}" {{if eq .URL $.Path}}aria-current="page"{{end}}>{{.Name}}</a></li>{{end}}
+  </ul></nav>
+</div></header>
+<main id="main" class="site-main">
+  {{if .Breadcrumbs}}<nav class="crumbs" aria-label="Breadcrumb">{{range $i, $b := .Breadcrumbs}}{{if $i}} › {{end}}<a href="{{$b.URL}}">{{$b.Name}}</a>{{end}}</nav>{{end}}
+  {{.Body}}
+</main>
+<footer class="site-footer"><div class="inner">© {{.Year}} {{.SiteName}} · Powered by VaniCMS</div></footer>
+</body></html>{{end}}

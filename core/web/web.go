@@ -8,11 +8,18 @@ import (
 	"net/http"
 )
 
-//go:embed templates/*.html assets/*
+//go:embed templates/*.html assets/* themes
 var files embed.FS
 
+// Themes holds the built-in themes: themes/<id>/{theme.json,theme.css,mobile.css,desktop.css}.
+var Themes, _ = fs.Sub(files, "themes")
+
+// AssetVersion is appended to CSS/JS URLs (?v=) so browsers fetch new files after an upgrade.
+var AssetVersion = "dev"
+
 // T holds all parsed templates; execute by file name, e.g. "setup.html".
-var T = template.Must(template.ParseFS(files, "templates/*.html"))
+var T = template.Must(template.New("").Funcs(template.FuncMap{"v": func() string { return AssetVersion }}).
+	ParseFS(files, "templates/*.html"))
 
 // Assets serves /assets/* with a long cache (file names change when content changes from M4).
 func Assets() http.Handler {

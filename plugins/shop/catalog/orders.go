@@ -14,6 +14,8 @@ import (
 	"strings"
 
 	qrcode "github.com/skip2/go-qrcode"
+
+	"github.com/vanicms/vanicms/sdk"
 )
 
 // Order is a placed order with its lines.
@@ -58,8 +60,8 @@ func (s *Shop) checkoutRender(w http.ResponseWriter, r *http.Request, status int
 	if form == nil {
 		form = url.Values{}
 	}
-	render(w, status, "checkout", map[string]any{"Title": "Checkout", "Lines": lines, "Total": total(lines),
-		"Cur": CurrencyOf(st.Currency), "S": st, "F": form, "Errors": errs})
+	page(w, status, "checkout", map[string]any{"Lines": lines, "Total": total(lines),
+		"Cur": CurrencyOf(st.Currency), "S": st, "F": form, "Errors": errs}, sdk.Page{Title: "Checkout", NoIndex: true})
 }
 
 func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
@@ -185,13 +187,13 @@ func (s *Shop) customerOrder(r *http.Request) (Order, bool) {
 func (s *Shop) orderPage(w http.ResponseWriter, r *http.Request) {
 	o, ok := s.customerOrder(r)
 	if !ok {
-		http.Error(w, "Order not found", http.StatusNotFound)
+		sdk.WritePage(w, sdk.Page{Status: http.StatusNotFound, Title: "Not found", NoIndex: true, Body: "<h1>Order not found</h1>"})
 		return
 	}
 	st := s.StoreSettings(r.Context())
 	cur := CurrencyOf(o.Currency)
-	render(w, http.StatusOK, "order", map[string]any{"Title": "Order " + o.Code, "O": o, "Cur": cur, "S": st,
-		"BankName": bankName(st.BankBIN), "MsgLink": messageLink(st, o, cur)})
+	page(w, http.StatusOK, "order", map[string]any{"O": o, "Cur": cur, "S": st,
+		"BankName": bankName(st.BankBIN), "MsgLink": messageLink(st, o, cur)}, sdk.Page{Title: "Order " + o.Code, NoIndex: true})
 }
 
 func (s *Shop) orderQR(w http.ResponseWriter, r *http.Request) {

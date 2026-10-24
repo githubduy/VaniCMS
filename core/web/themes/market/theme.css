@@ -1,0 +1,7 @@
+/* Market: dense, practical, many products per screen. */
+:root { --bg: #f4f1e8; --surface: #ffffff; --fg: #1b1f1c; --muted: #5f675f; --line: #ddd8ca; --radius: 8px; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141714; --surface: #1d211d; --fg: #e9ece6; --muted: #9aa39a; --line: #2f352f; } }
+.site-header { background: var(--accent); }
+.site-header a, .site-header .brand-name { color: #fff; }
+.grid a { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem; font-size: .95rem; }
+.price { color: var(--accent); }

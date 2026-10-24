@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/vanicms/vanicms/sdk"
 )
 
 const cartCookie = "vani_cart"
@@ -133,6 +135,6 @@ func (s *Shop) cartPage(w http.ResponseWriter, r *http.Request) {
 		lines, _ = s.Lines(ctx, s.DB, cart)
 	}
 	st := s.StoreSettings(ctx)
-	render(w, http.StatusOK, "cart", map[string]any{"Title": "Cart", "Lines": lines, "Total": total(lines),
-		"Cur": CurrencyOf(st.Currency), "S": st})
+	page(w, http.StatusOK, "cart", map[string]any{"Lines": lines, "Total": total(lines), "Cur": CurrencyOf(st.Currency), "S": st},
+		sdk.Page{Title: "Cart", NoIndex: true})
 }

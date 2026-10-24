@@ -59,6 +59,7 @@ type world struct {
 	// M3: the shopper's browser and the link of the order they placed.
 	visitor  *http.Client
 	orderURL string
+	look     map[string]string // appearance form values (M4)
 }
 
 func newClient() *http.Client {
@@ -270,6 +271,7 @@ func initScenario(sc *godog.ScenarioContext) {
 	sc.Step(`^the shop plugin rejects a request without the core token$`, w.shopRejectsWithoutToken)
 	registerM2(sc, w)
 	registerM3(sc, w)
+	registerM4(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

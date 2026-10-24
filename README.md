@@ -4,15 +4,14 @@ Open-source CMS in Go, following the WordPress philosophy: download one file, ru
 
 License: GPL-3.0. Plan: [docs/plan.md](docs/plan.md).
 
-## Status: M3 (cart, checkout, orders)
+## Status: M4 (themes, SEO, AI-readable)
 
-- Setup wizard, admin login with lockout, media upload (paste/drag-drop, < 900 KB), products with variants (M1–M2).
-- Cart kept on the server (cookie), checkout without an account, works with JavaScript off.
-- Payment: cash on delivery, bank transfer (VietQR code for Vietnamese banks, free-text IBAN/SWIFT elsewhere), or confirm by message (Zalo, WhatsApp, Messenger, Telegram link).
-- Stock checked and reduced in the same transaction as the order; cancelling puts it back.
-- Customer order page needs the secret link; admin order list with status filter, new-order count, status changes logged in `audit_log`.
-- Store settings: name, country, currency (VND, USD, EUR, JPY, GBP), payment methods.
-- Not yet: e-mail/notification on new orders (needs core hook calls), themes (M4).
+- M1–M3: setup wizard, login, media, products with variants, cart, checkout, orders, VietQR.
+- Themes: Aurora, Market, Minimal (embedded; a folder `data/themes/<id>/` overrides any file). Each theme has `theme.css`, `mobile.css`, `desktop.css`. Admin → Appearance: theme, accent colour, font, logo, site name/description.
+- Plugin public pages are sent to the core as a page envelope (`sdk.Page`: title, description, body, Markdown, JSON-LD) and wrapped in the active theme; the web-shop home page is the shop.
+- SEO: one `<h1>`, `<title>`, meta description, canonical, Open Graph/Twitter, JSON-LD (WebSite, Organization, BreadcrumbList, Product+Offer), `noindex` on cart/checkout/order, `sitemap.xml`, `robots.txt`, responsive `srcset` images.
+- AI-readable: `/llms.txt`, any page + `.md` returns Markdown, `/feed.json` (JSON Feed 1.1), `/products.json`; one switch blocks AI crawlers in `robots.txt`.
+- Product page: 4 KB HTML, ~9 KB CSS, no JavaScript. Lighthouse not measured yet (no Chrome on the build machine).
 
 ## Layout (go.work)
 

@@ -14,7 +14,7 @@ Feature: First-run setup wizard (journey 00:25 → 01:30)
     And I choose the site type "webshop"
     And I choose the theme "market"
     Then I am redirected to "/"
-    And GET "/" returns 200 containing "Open the shop"
+    And GET "/" returns 200 containing "/theme/market/theme.css"
     And GET "/setup" returns 404 containing "not found"
 
   Scenario: A weak password is refused

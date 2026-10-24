@@ -22,6 +22,9 @@ type Manifest struct {
 	// Migrations are applied by the core (owner = ID) before any route is mounted.
 	Migrations map[string]string `json:"migrations,omitempty"`
 	Admin      []Link            `json:"admin,omitempty"` // entries for the admin dashboard
+	Nav        []Link            `json:"nav,omitempty"`   // public navigation links
+	Home       string            `json:"home,omitempty"`  // path rendered as the site home page
+	HasIndex   bool              `json:"has_index,omitempty"`
 }
 
 // Link is an admin menu entry.

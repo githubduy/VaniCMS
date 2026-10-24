@@ -1,0 +1,35 @@
+{{define "appearance.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">VaniCMS admin</a></p>
+  <h1>Appearance</h1>
+  {{if .Saved}}<p class="ok" role="status">Saved. <a href="/">View site</a></p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <form method="post" class="card form-wide">
+    <fieldset><legend>Theme</legend>
+      <div class="choices">
+      {{range .Themes}}
+        <label class="choice theme"><input type="radio" name="theme" value="{{.ID}}" {{if eq .ID $.V.theme}}checked{{end}}>
+          <span class="swatch" style="--a:{{index .Preview 0}};--b:{{index .Preview 1}}"></span><strong>{{.Name}}</strong><span>{{.Description}}</span></label>
+      {{end}}
+      </div>
+      <p class="hint">Changing the theme never touches your products or pages.</p>
+    </fieldset>
+    <div class="row2">
+      <label>Accent colour <input name="accent" type="color" value="{{.V.accent}}"></label>
+      <label>Font <select name="font">{{range .Fonts}}<option {{if eq . $.V.font}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+    </div>
+    <fieldset class="media" data-media><legend>Logo</legend>
+      <input type="hidden" name="logo_media" value="">
+      <div class="thumbs">{{if .V.logo}}<img src="{{.V.logo}}" alt="Current logo">{{end}}</div>
+      <label class="drop">Paste, drop or <u>choose an image</u><input type="file" accept="image/*" hidden></label>
+      <label class="radio"><input type="checkbox" name="logo_clear" value="1"> Remove logo</label>
+      <p class="hint" data-status></p>
+    </fieldset>
+    <label>Site name <input name="site_name" value="{{.V.site_name}}" required maxlength="80"></label>
+    <label>Short description (search engines and AI assistants) <textarea name="site_description" rows="2" maxlength="300">{{.V.site_description}}</textarea></label>
+    <label class="radio"><input type="checkbox" name="ai_bots" value="block" {{if eq .V.ai_bots "block"}}checked{{end}}> Block AI crawlers (GPTBot, ClaudeBot, PerplexityBot…)</label>
+    <button>Save</button>
+  </form>
+</main>
+<script src="/assets/media.js?v={{v}}" defer></script>
+{{template "foot"}}{{end}}

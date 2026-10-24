@@ -1,0 +1,2 @@
+.grid { grid-template-columns: repeat(3, 1fr); gap: 3rem 2rem; }
+.site-main { max-width: 1000px; }

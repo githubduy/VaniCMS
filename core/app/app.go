@@ -8,13 +8,16 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/vanicms/vanicms/core/app/httpapi"
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/plugins"
+	"github.com/vanicms/vanicms/core/features/theme"
 	"github.com/vanicms/vanicms/core/migrations"
 	"github.com/vanicms/vanicms/core/shared/config"
 	"github.com/vanicms/vanicms/core/shared/sqlitex"
+	"github.com/vanicms/vanicms/core/web"
 )
 
 // App is one site.
@@ -50,12 +53,15 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		}
 		return id, auth.Role(r, db, id)
 	}}
+	web.AssetVersion = fmt.Sprintf("%s-%d", version, time.Now().Unix())
+	eng := &theme.Engine{DB: db, DataDir: dataDir, Nav: pm.Nav}
+	pm.Render = eng.Render
 	if err := pm.StartAll(); err != nil {
 		pm.StopAll()
 		db.Close()
 		return nil, err
 	}
-	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm, DataDir: dataDir}).Handler()
+	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng}).Handler()
 	for _, e := range errs {
 		log.Println(e)
 	}

@@ -1,0 +1,8 @@
+/* Aurora: soft gradient background, round cards. Shared by phone and laptop. */
+:root { --bg: #fbf8ff; --surface: #ffffff; --fg: #221a33; --muted: #6b6380; --line: #e7e0f5; --radius: 18px; }
+@media (prefers-color-scheme: dark) { :root { --bg: #17131f; --surface: #211b2d; --fg: #efeaf8; --muted: #a49cb8; --line: #352c47; } }
+body { background: radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent), var(--bg); }
+.site-header { background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(8px); }
+.grid a { background: var(--surface); border-radius: var(--radius); padding: .6rem; box-shadow: 0 6px 24px rgb(60 30 120 / .08); }
+.grid img, .grid .noimg { border-radius: calc(var(--radius) - 6px); }
+button, .button { border-radius: 999px; }

@@ -15,6 +15,11 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	for name, sql := range Migrations {
 		p.Migration(name, sql)
 	}
+	p.Nav("Shop", "/shop")
+	p.Nav("Cart", "/shop/cart")
+	p.Home("/shop")
+	p.Index(s.Index)
+	p.Handle("GET /products.json", s.productsJSON)
 	p.AdminLink("Orders", "/admin/shop/orders")
 	p.AdminLink("Products", "/admin/shop/products")
 	p.AdminLink("Store settings", "/admin/shop/settings")

@@ -28,7 +28,8 @@ type Input struct {
 // Image is a product picture with its URLs.
 type Image struct {
 	MediaID       int64
-	URL, Thumb    string
+	URL, Thumb    string // 1600 and 400 px versions
+	Mid           string // 800 px version
 	Width, Height int
 }
 
@@ -229,9 +230,12 @@ func (s *Shop) images(ctx context.Context, productID int64) ([]Image, error) {
 		}
 		var v map[string]string
 		_ = json.Unmarshal([]byte(variants), &v)
-		im.URL, im.Thumb = "/"+path, "/"+path
+		im.URL, im.Thumb, im.Mid = "/"+path, "/"+path, "/"+path
 		if t := v["400"]; t != "" {
 			im.Thumb = "/" + t
+		}
+		if t := v["800"]; t != "" {
+			im.Mid = "/" + t
 		}
 		out = append(out, im)
 	}

@@ -2,13 +2,18 @@
 package httpapi
 
 import (
+	"context"
 	"database/sql"
+	"html/template"
 	"net/http"
+	"strings"
 
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/media"
+	"github.com/vanicms/vanicms/core/features/seo"
 	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/features/setup"
+	"github.com/vanicms/vanicms/core/features/theme"
 	"github.com/vanicms/vanicms/core/web"
 	"github.com/vanicms/vanicms/sdk"
 )
@@ -18,6 +23,9 @@ type Mounter interface {
 	Mount(*http.ServeMux) []error
 	Variants() map[string]string
 	AdminLinks() []sdk.Link
+	Nav() []sdk.Link
+	Home(variant string) http.Handler
+	Index(context.Context) []sdk.Entry
 }
 
 // Server holds what handlers need.
@@ -26,6 +34,7 @@ type Server struct {
 	Version string
 	Plugins Mounter
 	DataDir string
+	Theme   *theme.Engine
 }
 
 // Handler returns the root handler and any plugin route conflicts.
@@ -38,22 +47,44 @@ func (s *Server) Handler() (http.Handler, []error) {
 	wiz.Register(m)
 	(&auth.Pages{DB: s.DB}).Register(m)
 	(&media.Service{DB: s.DB, DataDir: s.DataDir}).Register(m)
+	s.Theme.Register(m)
+	(&seo.Service{DB: s.DB, Entries: s.Plugins.Index}).Register(m)
 	m.HandleFunc("GET /admin", s.admin)
 	errs := s.Plugins.Mount(m)
-	return auth.SameOrigin(wiz.Guard(auth.RequireAdmin(s.DB, m))), errs
+	return markdown(auth.SameOrigin(wiz.Guard(auth.RequireAdmin(s.DB, m)))), errs
 }
 
 func (s *Server) admin(w http.ResponseWriter, r *http.Request) {
 	web.Render(w, http.StatusOK, "admin.html", map[string]any{"Title": "Admin", "Links": s.Plugins.AdminLinks()})
 }
 
+// home shows the home page of the chosen site variant's plugin, or a simple core page.
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	web.Render(w, http.StatusOK, "home.html", map[string]string{
-		"Title":   settings.Get(ctx, s.DB, "core", "site_name", "VaniCMS"),
-		"Theme":   settings.Get(ctx, s.DB, "core", "theme", ""),
-		"Variant": settings.Get(ctx, s.DB, "core", "site_variant", ""),
-		"Version": s.Version,
+	if h := s.Plugins.Home(settings.Get(r.Context(), s.DB, "core", "site_variant", "")); h != nil {
+		h.ServeHTTP(w, r)
+		return
+	}
+	name := settings.Get(r.Context(), s.DB, "core", "site_name", "VaniCMS")
+	desc := settings.Get(r.Context(), s.DB, "core", "site_description", "")
+	s.Theme.Write(w, r, sdk.Page{Title: name, Description: desc,
+		Body:     "<h1>" + template.HTMLEscapeString(name) + "</h1><p>" + template.HTMLEscapeString(desc) + "</p>",
+		Markdown: "# " + name + "\n\n" + desc + "\n"})
+}
+
+// markdown serves "/any/page.md" as the Markdown version of "/any/page" (see sdk.WantsMarkdown).
+func markdown(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if p := r.URL.Path; r.Method == http.MethodGet && strings.HasSuffix(p, ".md") && !strings.HasPrefix(p, "/uploads/") && !strings.HasPrefix(p, "/admin") {
+			r = r.Clone(r.Context())
+			r.URL.Path, r.URL.RawPath = strings.TrimSuffix(p, ".md"), ""
+			if r.URL.Path == "/index" {
+				r.URL.Path = "/"
+			}
+			r.Header.Set(sdk.HeaderWant, "markdown")
+		} else {
+			r.Header.Del(sdk.HeaderWant)
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

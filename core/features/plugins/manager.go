@@ -50,6 +50,8 @@ type Manager struct {
 	DB     *sql.DB
 	// UserOf returns the authenticated user of a request; passed to plugins as headers.
 	UserOf func(*http.Request) (int64, string)
+	// Render wraps plugin page envelopes in the active theme.
+	Render Renderer
 	ctx    context.Context
 	stop   context.CancelFunc
 	list   []*Plugin

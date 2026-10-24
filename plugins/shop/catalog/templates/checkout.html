@@ -1,5 +1,5 @@
-{{define "cart"}}{{template "head" .}}
-<main class="home wide">
+{{define "cart"}}
+<div class="page">
   <p><a href="/shop">← Continue shopping</a></p>
   <h1>Cart</h1>
   {{if not .Lines}}<p class="hint">Your cart is empty.</p>{{else}}
@@ -13,11 +13,11 @@
     <div class="actions"><button class="secondary">Update cart</button><a class="button" href="/shop/checkout">Checkout</a></div>
   </form>
   {{end}}
-</main>
-{{template "foot"}}{{end}}
+</div>
+{{end}}
 
-{{define "checkout"}}{{template "head" .}}
-<main class="home wide">
+{{define "checkout"}}
+<div class="page">
   <p><a href="/shop/cart">← Cart</a></p>
   <h1>Checkout</h1>
   {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
@@ -36,11 +36,11 @@
     <p class="price">Total: {{money .Cur .Total}}</p>
     <button>Place order</button>
   </form>
-</main>
-{{template "foot"}}{{end}}
+</div>
+{{end}}
 
-{{define "order"}}{{template "head" .}}
-<main class="home wide">
+{{define "order"}}
+<div class="page">
   <h1>Thank you, {{.O.Name}}!</h1>
   <p>Order <strong>{{.O.Code}}</strong> · Status: {{.O.Status}} · Keep this page's link to check your order.</p>
   <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
@@ -57,5 +57,5 @@
   {{end}}
   {{if and (eq .O.Payment "message") .MsgLink}}<p><a class="button" href="{{.MsgLink}}" rel="noopener" target="_blank">Send the order by {{.S.MsgApp}}</a></p>{{end}}
   <p><a href="/shop">Back to the shop</a></p>
-</main>
-{{template "foot"}}{{end}}
+</div>
+{{end}}
