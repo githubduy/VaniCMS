@@ -33,7 +33,7 @@ func (s *Server) publicGate(next http.Handler) http.Handler {
 // isStorefront reports whether a path belongs to the public shop. Owner, setup, login and assets stay open.
 func isStorefront(p string) bool {
 	for _, prefix := range []string{"/admin", "/setup", "/login", "/logout", "/assets/", "/theme/", "/uploads/", "/healthz", "/robots.txt"} {
-		if p == prefix || strings.HasPrefix(p, prefix) {
+		if httpx.Under(p, strings.TrimSuffix(prefix, "/")) {
 			return false
 		}
 	}
@@ -51,6 +51,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, status int, p
 		"CanSettings":   auth.Can(r, s.DB, sdk.CapManageSettings),
 		"CanUsers":      auth.Can(r, s.DB, sdk.CapManageUsers),
 		"CanBackup":     auth.Can(r, s.DB, sdk.CapManageBackup),
+		"CanContent":    auth.Can(r, s.DB, sdk.CapEditContent),
 		"Checks":        s.Plugins.Checks(ctx),
 		"Problems":      problems,
 		"Published":     get("published") == "1",

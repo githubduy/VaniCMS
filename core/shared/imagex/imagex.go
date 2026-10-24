@@ -80,17 +80,22 @@ func Process(src []byte) ([]Variant, error) {
 	return out, nil
 }
 
+// FitDims returns the size of a w×h picture scaled so that its longest side is at most side. A smaller picture keeps
+// its size. The media library uses it to give the size of the 800 px copy.
+func FitDims(w, h, side int) (int, int) {
+	if w <= side && h <= side {
+		return w, h
+	}
+	if w >= h {
+		return side, h * side / w
+	}
+	return w * side / h, side
+}
+
 // fit scales img down so its longest side is ≤ side, drawing onto white (no alpha in JPEG).
 func fit(img image.Image, side int) *image.RGBA {
 	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	if w > side || h > side {
-		if w >= h {
-			w, h = side, h*side/w
-		} else {
-			w, h = w*side/h, side
-		}
-	}
+	w, h := FitDims(b.Dx(), b.Dy(), side)
 	dst := image.NewRGBA(image.Rect(0, 0, max(w, 1), max(h, 1)))
 	draw.Draw(dst, dst.Bounds(), &image.Uniform{color.White}, image.Point{}, draw.Src)
 	if w == b.Dx() && h == b.Dy() {

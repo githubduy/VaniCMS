@@ -1,0 +1,52 @@
+{{define "page_edit.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <p><a href="/admin/pages">{{t .L "pages.title"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "pages.saved"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+
+  <form method="post" action="{{.Action}}" class="card form-wide">
+    <button name="action" value="save">{{t .L "pages.save"}}</button>
+    <label>{{t .L "pages.name"}} <input name="title" value="{{.Name}}" required maxlength="200"></label>
+    <label>{{t .L "pages.slug"}} <input name="slug" value="{{.Slug}}" maxlength="120" aria-describedby="slug-hint"></label>
+    <p id="slug-hint" class="hint">{{t .L "pages.slug_hint"}}{{if .Public}} <a href="{{.Public}}">{{.Public}}</a>{{end}}</p>
+    <label>{{t .L "pages.summary"}} <textarea name="summary" rows="2" maxlength="300">{{.Summary}}</textarea></label>
+    <label>{{t .L "pages.status"}}
+      <select name="status">
+        <option value="draft"{{if ne .Status "published"}} selected{{end}}>{{t .L "pages.status.draft"}}</option>
+        <option value="published"{{if eq .Status "published"}} selected{{end}}>{{t .L "pages.status.published"}}</option>
+      </select>
+    </label>
+
+    <h2>{{t .L "pages.blocks"}}</h2>
+    {{range .Blocks}}
+    <fieldset id="block-{{.Number}}">
+      <legend>{{.Number}}. {{t $.L .Label}}</legend>
+      <input type="hidden" name="b{{.Index}}_type" value="{{.TypeID}}">
+      {{range .Fields}}
+      <label>{{t $.L .Label}}
+        {{if eq .Kind "textarea"}}<textarea name="{{.Input}}" rows="4"{{if .Required}} required{{end}}{{if .Max}} maxlength="{{.Max}}"{{end}}>{{.Value}}</textarea>
+        {{else if or (eq .Kind "select") (eq .Kind "image")}}<select name="{{.Input}}">{{range .Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{t $.L .Label}}</option>{{end}}</select>
+        {{else}}<input name="{{.Input}}" value="{{.Value}}"{{if .Required}} required{{end}}{{if .Max}} maxlength="{{.Max}}"{{end}}>{{end}}
+      </label>
+      {{if .Preview}}<img class="preview" src="{{.Preview}}" alt="" loading="lazy">{{end}}
+      {{end}}
+      <p class="inline">
+        <button name="action" value="up:{{.Index}}" class="secondary" formnovalidate>{{t $.L "pages.up"}}</button>
+        <button name="action" value="down:{{.Index}}" class="secondary" formnovalidate>{{t $.L "pages.down"}}</button>
+        <button name="action" value="remove:{{.Index}}" class="secondary" formnovalidate>{{t $.L "pages.remove"}}</button>
+      </p>
+    </fieldset>
+    {{else}}
+    <p class="hint">{{t .L "pages.no_blocks"}}</p>
+    {{end}}
+
+    <p class="inline">
+      <select name="newtype" aria-label="{{t .L "pages.add_block"}}">{{range .Types}}<option value="{{.ID}}">{{t $.L .Label}}</option>{{end}}</select>
+      <button name="action" value="add" class="secondary" formnovalidate>{{t .L "pages.add_block"}}</button>
+    </p>
+    <button name="action" value="save">{{t .L "pages.save"}}</button>
+  </form>
+</main>
+{{template "foot"}}{{end}}

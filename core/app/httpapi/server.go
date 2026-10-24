@@ -11,6 +11,7 @@ import (
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
 	"github.com/vanicms/vanicms/core/features/media"
+	"github.com/vanicms/vanicms/core/features/pages"
 	"github.com/vanicms/vanicms/core/features/seo"
 	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/features/setup"
@@ -54,8 +55,9 @@ func (s *Server) Handler() (http.Handler, []error) {
 	(&auth.Users{DB: s.DB}).Register(m)
 	(&media.Service{DB: s.DB, DataDir: s.DataDir}).Register(m)
 	s.Theme.Register(m)
-	(&seo.Service{DB: s.DB, Entries: s.Plugins.Index}).Register(m)
+	(&seo.Service{DB: s.DB, Entries: s.entries}).Register(m)
 	(&backup.Service{DB: s.DB, DataDir: s.DataDir, Version: s.Version}).Register(m)
+	(&pages.Service{DB: s.DB, Theme: s.Theme}).Register(m)
 	m.HandleFunc("GET /admin", s.admin)
 	m.HandleFunc("POST /admin/publish", s.publish)
 	m.HandleFunc("POST /admin/unpublish", s.unpublish)
@@ -84,7 +86,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 // markdown serves "/any/page.md" as the Markdown version of "/any/page" (see sdk.WantsMarkdown).
 func markdown(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if p := r.URL.Path; r.Method == http.MethodGet && strings.HasSuffix(p, ".md") && !strings.HasPrefix(p, "/uploads/") && !strings.HasPrefix(p, "/admin") {
+		if p := r.URL.Path; r.Method == http.MethodGet && strings.HasSuffix(p, ".md") && !httpx.Under(p, "/uploads") && !httpx.Under(p, "/admin") {
 			r = r.Clone(r.Context())
 			r.URL.Path, r.URL.RawPath = strings.TrimSuffix(p, ".md"), ""
 			if r.URL.Path == "/index" {
@@ -96,6 +98,11 @@ func markdown(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// entries lists the public URLs of the plugins and of the published pages, for sitemap.xml and llms.txt.
+func (s *Server) entries(ctx context.Context) []sdk.Entry {
+	return append(s.Plugins.Index(ctx), pages.Index(ctx, s.DB)...)
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {

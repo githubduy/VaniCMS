@@ -138,7 +138,7 @@ Mỗi feature: `types.go` (doc comment liệt kê file), logic thuần tách kh�
 plugins      id, enabled, version, installed_at
 users        id, email, name, password_hash, role[admin|editor], created_at
 settings     key, value                     (tên shop, tiền tệ, theme, logo, màu, cách nhận đơn...)
-pages        id, slug, title, content, status
+content      id, type, slug, title, summary, blocks (JSON), status   (trang là type 'page'; loại khác dùng chung bảng)
 media        id, path, width, height, bytes, created_at
 sessions     id_hash, user_id, expires_at
 audit_log    id, user_id, action, entity, entity_id, detail, created_at
@@ -399,9 +399,11 @@ Feature: Webshop in 4 minutes 20 seconds
 | M3 Bán hàng | Xong | giỏ, thanh toán không tài khoản, COD / VietQR / tin nhắn, đơn hàng |
 | M4 Theme + SEO | Xong | 3 theme, SEO, llms.txt, .md, feed |
 | M5 Hoàn thiện | Xong (trừ trình duyệt 4:20 và Lighthouse) | bảo mật, sao lưu/khôi phục, xuất bản, hành trình 11 bước (HTTP), i18n vi/en, build 5 nền tảng, CI, tài liệu |
+| Core: người dùng và phân quyền | Xong | vai trò quản trị viên và biên tập viên, khoá tài khoản, kiểm tra quyền ở mọi trang quản trị (3316631) |
+| Core: trang và khối nội dung | Xong | bảng `content` (trang là type `page`), 6 loại khối, ảnh từ thư viện ở 800 px, Markdown `.md`, sitemap; gói `core/features/pages` và `core/features/blocks`; 15 kịch bản godog trong `pages.feature` |
 | M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14) |
 
-Chưa làm và ghi nhận: hook của plugin (core chưa phát sự kiện); SMTP và quên mật khẩu; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
+Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiện mới có nút lên/xuống; khối cột và HTML đã lọc; xoá trang; xem trước bản nháp); menu; hook của plugin (core chưa phát sự kiện); SMTP và quên mật khẩu; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
 
 ---
 
@@ -417,9 +419,9 @@ Chưa làm và ghi nhận: hook của plugin (core chưa phát sự kiện); SMT
 
 **M6 — 5 người thật thử nghĩa là gì:** tìm 5 người chưa từng dùng VaniCMS (không phải lập trình viên). Mỗi người làm trên máy sạch, chỉ có file zip và hướng dẫn trên màn hình, không ai chỉ dẫn. Chúng tôi quay màn hình và bấm giờ từ lúc tải về đến khi có một đơn hàng thử. Đạt: ít nhất 4/5 người hoàn thành trong 4 phút 20 giây. Mục đích: kiểm chứng lời hứa sản phẩm, không phải kiểm thử kỹ thuật.
 
-**Việc tiếp theo, theo thứ tự:**
-1. Người dùng và phân quyền (vai trò admin/biên tập viên, quản lý người dùng, khoá tài khoản).
-2. Page, Content và Block Engine (trang Giới thiệu/Liên hệ, khối nội dung).
+**Việc tiếp theo, theo thứ tự** (mục 1 và 2 đã xong, xem mục 13):
+1. ~~Người dùng và phân quyền~~ — xong.
+2. ~~Page, Content và Block Engine~~ — xong.
 3. Menu (menu đầu trang và chân trang, sắp xếp bằng kéo thả).
 4. Module Manager (bật/tắt plugin trong quản trị).
 5. Event/Hook thật và Mail (SMTP tuỳ chỉnh, hàng đợi thư, quên mật khẩu, thông báo đơn hàng).

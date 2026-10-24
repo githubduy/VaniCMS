@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/vanicms/vanicms/core/shared/httpx"
 	"github.com/vanicms/vanicms/sdk"
 )
 
@@ -14,6 +15,7 @@ var capabilityFor = []struct{ prefix, capability string }{
 	{"/admin/backup", sdk.CapManageBackup},
 	{"/admin/plugins", sdk.CapManagePlugins},
 	{"/admin/appearance", sdk.CapManageSettings},
+	{"/admin/pages", sdk.CapEditContent},
 	{"/admin/settings", sdk.CapManageSettings},
 	{"/admin/shop/settings", sdk.CapManageSettings},
 	{"/admin/publish", sdk.CapPublish},
@@ -42,7 +44,7 @@ func requiredCapability(path string) string {
 // users without the capability for a page get 403. Public pages pass through.
 func Guard(db *sql.DB, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/admin") {
+		if !httpx.Under(r.URL.Path, "/admin") {
 			next.ServeHTTP(w, r)
 			return
 		}

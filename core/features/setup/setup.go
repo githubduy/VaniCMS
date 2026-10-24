@@ -10,6 +10,7 @@ import (
 
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/settings"
+	"github.com/vanicms/vanicms/core/shared/httpx"
 	"github.com/vanicms/vanicms/core/web"
 )
 
@@ -44,7 +45,7 @@ func (s *Wizard) Done(r *http.Request) bool {
 func (s *Wizard) Guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if !strings.HasPrefix(p, "/setup") && !strings.HasPrefix(p, "/assets/") && p != "/healthz" && !s.Done(r) {
+		if !httpx.Under(p, "/setup") && !strings.HasPrefix(p, "/assets/") && p != "/healthz" && !s.Done(r) {
 			http.Redirect(w, r, "/setup", http.StatusSeeOther)
 			return
 		}

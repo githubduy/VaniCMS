@@ -37,4 +37,5 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerI18n(sc, w)
 	registerPricing(sc, w)
 	registerUsers(sc, w)
+	registerPages(sc, w)
 }

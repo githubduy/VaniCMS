@@ -3,6 +3,7 @@
 package media
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -21,14 +22,17 @@ import (
 
 // Item is what the API returns for one media file.
 type Item struct {
-	ID     int64  `json:"id"`
-	URL    string `json:"url"`
-	Thumb  string `json:"thumb"`
-	Width  int    `json:"width"`
-	Height int    `json:"height"`
-	Bytes  int    `json:"bytes"`
-	Dup    bool   `json:"duplicate,omitempty"`
-	Ms     int64  `json:"ms"` // processing time, shown in admin and checked by tests
+	ID           int64  `json:"id"`
+	URL          string `json:"url"`
+	Thumb        string `json:"thumb"`
+	Width        int    `json:"width"`
+	Height       int    `json:"height"`
+	Bytes        int    `json:"bytes"`
+	Medium       string `json:"medium"`      // the 800 px copy, when there is one
+	MediumWidth  int    `json:"mediumWidth"` // size of Medium
+	MediumHeight int    `json:"mediumHeight"`
+	Dup          bool   `json:"duplicate,omitempty"`
+	Ms           int64  `json:"ms"` // processing time, shown in admin and checked by tests
 }
 
 // Service stores media in DataDir/uploads and the media table.
@@ -141,6 +145,36 @@ func (s *Service) byHash(hash string) (Item, error) {
 	return item(id, path, variants, w, h, n), nil
 }
 
+// Find returns one photo, unless it was deleted.
+func Find(ctx context.Context, db *sql.DB, id int64) (Item, bool) {
+	var path, variants string
+	var w, h, n int
+	err := db.QueryRowContext(ctx, `SELECT path, variants, width, height, bytes FROM media WHERE id = ? AND deleted_at IS NULL`, id).
+		Scan(&path, &variants, &w, &h, &n)
+	return item(id, path, variants, w, h, n), err == nil
+}
+
+// List returns the newest photos that were not deleted, for the pickers in the editors.
+func List(ctx context.Context, db *sql.DB, limit int) ([]Item, error) {
+	rows, err := db.QueryContext(ctx, `SELECT id, path, variants, width, height, bytes FROM media WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Item
+	for rows.Next() {
+		var id int64
+		var path, variants string
+		var w, h, n int
+		if err := rows.Scan(&id, &path, &variants, &w, &h, &n); err != nil {
+			return nil, err
+		}
+		out = append(out, item(id, path, variants, w, h, n))
+	}
+	return out, rows.Err()
+}
+
+// item is the API view of a stored photo. The 800 px copy has the size that imagex gives it.
 func item(id int64, path, variants string, w, h, n int) Item {
 	var v map[string]string
 	_ = json.Unmarshal([]byte(variants), &v)
@@ -148,7 +182,12 @@ func item(id int64, path, variants string, w, h, n int) Item {
 	if t := v["400"]; t != "" {
 		thumb = t
 	}
-	return Item{ID: id, URL: "/" + path, Thumb: "/" + thumb, Width: w, Height: h, Bytes: n}
+	it := Item{ID: id, URL: "/" + path, Thumb: "/" + thumb, Width: w, Height: h, Bytes: n}
+	if m := v["800"]; m != "" {
+		it.Medium = "/" + m
+		it.MediumWidth, it.MediumHeight = imagex.FitDims(w, h, 800)
+	}
+	return it
 }
 
 func randomName() string {

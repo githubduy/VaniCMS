@@ -1,0 +1,22 @@
+{{define "pages.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  <p class="hint">{{t .L "pages.hint"}}</p>
+  <p><a class="button" href="/admin/pages/new">{{t .L "pages.new"}}</a></p>
+  {{if .Pages}}
+  <ul class="rows">
+    {{range .Pages}}
+    <li>
+      <a href="/admin/pages/{{.ID}}">
+        <span><strong>{{.Title}}</strong>
+          <small>/{{.Slug}} · {{if eq .Status "published"}}{{t $.L "pages.status.published"}}{{else}}{{t $.L "pages.status.draft"}}{{end}} · {{t $.L "pages.updated"}} {{.Updated}}</small></span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="hint">{{t .L "pages.empty"}}</p>
+  {{end}}
+</main>
+{{template "foot"}}{{end}}
