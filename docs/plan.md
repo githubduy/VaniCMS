@@ -399,7 +399,30 @@ Feature: Webshop in 4 minutes 20 seconds
 | M3 Bán hàng | Xong | giỏ, thanh toán không tài khoản, COD / VietQR / tin nhắn, đơn hàng |
 | M4 Theme + SEO | Xong | 3 theme, SEO, llms.txt, .md, feed |
 | M5 Hoàn thiện | Xong (trừ trình duyệt 4:20 và Lighthouse) | bảo mật, sao lưu/khôi phục, xuất bản, hành trình 11 bước (HTTP), i18n vi/en, build 5 nền tảng, CI, tài liệu |
-| M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 |
+| M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14) |
 
 Chưa làm và ghi nhận: hook của plugin (core chưa phát sự kiện); SMTP và quên mật khẩu; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
+
+---
+
+## 14. Quyết định và việc tiếp theo (2026-10-24)
+
+**Đã quyết định:**
+- Lỗi giá và tồn kho: **đã sửa** (`feea7eb`). Cách tính được giải thích ngay trong form sản phẩm, nút **[?]**.
+- **SMTP có ô cấu hình tuỳ ý** trong quản trị: máy chủ, cổng, kiểu bảo mật (không mã hoá / STARTTLS / TLS), tài khoản, mật khẩu (mã hoá khi lưu), tên và địa chỉ người gửi, nút **gửi thử**. Không cố định nhà cung cấp. Dùng cho: quên mật khẩu, thông báo đơn hàng cho chủ shop, mời người dùng mới.
+- **Chữ ký số Windows:** chưa có chứng chỉ. Khi phát hành, file `.exe` chưa ký sẽ bị SmartScreen cảnh báo. Đưa vào kế hoạch phát hành: mua chứng chỉ ký mã hoặc chấp nhận cảnh báo và ghi rõ trong hướng dẫn.
+- **GitHub:** chưa tạo repo. CI sẽ chạy khi repo được đẩy lên.
+- **Tài liệu tiếng Việt:** chưa cần.
+- **Ưu tiên core**, theo thứ tự danh sách: người dùng và phân quyền (RBAC), Page và Content cùng Block Engine, Menu, Module Manager (bật/tắt plugin), Event/Hook thật, Settings chung. Media thư viện và các tính năng cửa hàng làm sau.
+
+**M6 — 5 người thật thử nghĩa là gì:** tìm 5 người chưa từng dùng VaniCMS (không phải lập trình viên). Mỗi người làm trên máy sạch, chỉ có file zip và hướng dẫn trên màn hình, không ai chỉ dẫn. Chúng tôi quay màn hình và bấm giờ từ lúc tải về đến khi có một đơn hàng thử. Đạt: ít nhất 4/5 người hoàn thành trong 4 phút 20 giây. Mục đích: kiểm chứng lời hứa sản phẩm, không phải kiểm thử kỹ thuật.
+
+**Việc tiếp theo, theo thứ tự:**
+1. Người dùng và phân quyền (vai trò admin/biên tập viên, quản lý người dùng, khoá tài khoản).
+2. Page, Content và Block Engine (trang Giới thiệu/Liên hệ, khối nội dung).
+3. Menu (menu đầu trang và chân trang, sắp xếp bằng kéo thả).
+4. Module Manager (bật/tắt plugin trong quản trị).
+5. Event/Hook thật và Mail (SMTP tuỳ chỉnh, hàng đợi thư, quên mật khẩu, thông báo đơn hàng).
+6. Settings chung (múi giờ, định dạng ngày và số theo ngôn ngữ).
+7. Media thư viện, rồi tính năng cửa hàng còn lại.
 
