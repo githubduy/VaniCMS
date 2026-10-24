@@ -268,7 +268,7 @@ func (s *Shop) adminOrders(w http.ResponseWriter, r *http.Request) {
 	}
 	var newCount int
 	_ = s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM shop_orders WHERE status = 'new'`).Scan(&newCount)
-	render(w, http.StatusOK, "admin_orders", map[string]any{"Title": "Orders", "Orders": list, "Status": status,
+	render(w, r, http.StatusOK, "admin_orders", map[string]any{"Title": "shop.admin.orders", "Orders": list, "Status": status,
 		"Statuses": Statuses, "New": newCount, "Cur": CurrencyOf(s.StoreSettings(r.Context()).Currency)})
 }
 
@@ -279,7 +279,7 @@ func (s *Shop) adminOrder(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	render(w, http.StatusOK, "admin_order", map[string]any{"Title": "Order " + o.Code, "O": o, "Cur": CurrencyOf(o.Currency), "Statuses": Statuses})
+	render(w, r, http.StatusOK, "admin_order", map[string]any{"Title": "shop.admin.order", "O": o, "Cur": CurrencyOf(o.Currency), "Statuses": Statuses})
 }
 
 func (s *Shop) adminOrderStatus(w http.ResponseWriter, r *http.Request) {

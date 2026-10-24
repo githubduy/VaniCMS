@@ -38,7 +38,8 @@ var tpl = template.Must(template.New("").Funcs(template.FuncMap{
 }).ParseFS(tplFS, "templates/*.html"))
 
 // render writes a full admin page (admin pages are not themed).
-func render(w http.ResponseWriter, status int, name string, data any) {
+func render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
+	data["L"] = sdk.Locale(r)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = tpl.ExecuteTemplate(w, name, data)

@@ -1,28 +1,28 @@
 {{define "admin_orders"}}{{template "head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">VaniCMS admin</a></p>
-  <h1>Orders {{if .New}}<span class="badge">{{.New}} new</span>{{end}}</h1>
-  <p class="filters"><a href="/admin/shop/orders" {{if not .Status}}aria-current="page"{{end}}>All</a>
-    {{range .Statuses}} · <a href="?status={{.}}" {{if eq $.Status .}}aria-current="page"{{end}}>{{.}}</a>{{end}}</p>
-  {{if not .Orders}}<p class="hint">No orders yet.</p>{{end}}
+  <p class="brand"><a href="/admin">{{t .L "shop.admin.brand"}}</a></p>
+  <h1>{{t .L "shop.admin.orders"}} {{if .New}}<span class="badge">{{.New}} {{t .L "shop.admin.newlabel"}}</span>{{end}}</h1>
+  <p class="filters"><a href="/admin/shop/orders" {{if not .Status}}aria-current="page"{{end}}>{{t .L "shop.admin.all"}}</a>
+    {{range .Statuses}} · <a href="?status={{.}}" {{if eq $.Status .}}aria-current="page"{{end}}>{{t $.L (printf "shop.status.%s" .)}}</a>{{end}}</p>
+  {{if not .Orders}}<p class="hint">{{t .L "shop.admin.noorders"}}</p>{{end}}
   <ul class="rows">{{range .Orders}}
     <li><a href="/admin/shop/orders/{{.ID}}"><span><strong>{{.Code}}</strong> · {{.Name}} · {{.Phone}}
-      <small>{{.Created}} · {{.Payment}} · <span class="status s-{{.Status}}">{{.Status}}</span> · {{money $.Cur .Total}}</small></span></a></li>
+      <small>{{.Created}} · {{t $.L (printf "shop.pay.%s" .Payment)}} · <span class="status s-{{.Status}}">{{t $.L (printf "shop.status.%s" .Status)}}</span> · {{money $.Cur .Total}}</small></span></a></li>
   {{end}}</ul>
 </main>
 {{template "foot"}}{{end}}
 
 {{define "admin_order"}}{{template "head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin/shop/orders">← Orders</a></p>
-  <h1>Order {{.O.Code}} <span class="status s-{{.O.Status}}">{{.O.Status}}</span></h1>
-  <p>{{.O.Name}} · <a href="tel:{{.O.Phone}}">{{.O.Phone}}</a><br>{{.O.Address}}{{if .O.Note}}<br>Note: {{.O.Note}}{{end}}</p>
-  <p>Payment: {{.O.Payment}} · Placed {{.O.Created}}</p>
+  <p class="brand"><a href="/admin/shop/orders">{{t .L "shop.admin.back.orders"}}</a></p>
+  <h1>{{t .L "shop.admin.order"}} {{.O.Code}} <span class="status s-{{.O.Status}}">{{t .L (printf "shop.status.%s" .O.Status)}}</span></h1>
+  <p>{{.O.Name}} · <a href="tel:{{.O.Phone}}">{{.O.Phone}}</a><br>{{.O.Address}}{{if .O.Note}}<br>{{t .L "shop.admin.note"}} {{.O.Note}}{{end}}</p>
+  <p>{{t .L "shop.order.payment"}} {{t .L (printf "shop.pay.%s" .O.Payment)}} · {{t .L "shop.admin.placed"}} {{.O.Created}}</p>
   <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
-  <p class="price">Total: {{money .Cur .O.Total}}</p>
+  <p class="price">{{t .L "shop.total"}} {{money .Cur .O.Total}}</p>
   {{if and (ne .O.Status "cancelled") (ne .O.Status "done")}}
   <form method="post" action="/admin/shop/orders/{{.O.ID}}/status" class="actions">
-    {{range .Statuses}}{{if ne . $.O.Status}}<button name="status" value="{{.}}" {{if eq . "cancelled"}}class="secondary"{{end}}>Mark {{.}}</button>{{end}}{{end}}
+    {{range .Statuses}}{{if ne . $.O.Status}}<button name="status" value="{{.}}" {{if eq . "cancelled"}}class="secondary"{{end}}>{{t $.L "shop.admin.mark"}} {{t $.L (printf "shop.status.%s" .)}}</button>{{end}}{{end}}
   </form>
   {{end}}
 </main>
@@ -30,36 +30,36 @@
 
 {{define "admin_store"}}{{template "head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">VaniCMS admin</a></p>
-  <h1>Store settings</h1>
-  {{if .Saved}}<p class="ok" role="status">Saved.</p>{{end}}
-  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <p class="brand"><a href="/admin">{{t .L "shop.admin.brand"}}</a></p>
+  <h1>{{t .L "shop.admin.store"}}</h1>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "shop.admin.saved"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
   <form method="post" class="card form-wide">
-    <label>Shop name <input name="name" value="{{.S.Name}}" required></label>
+    <label>{{t .L "shop.admin.shopname"}} <input name="name" value="{{.S.Name}}" required></label>
     <div class="row2">
-      <label>Country (ISO code) <input name="country" value="{{.S.Country}}" maxlength="2" required></label>
-      <label>Currency <select name="currency">{{range $code, $c := .Currencies}}<option {{if eq $code $.S.Currency}}selected{{end}}>{{$code}}</option>{{end}}</select></label>
+      <label>{{t .L "shop.admin.country"}} <input name="country" value="{{.S.Country}}" maxlength="2" required></label>
+      <label>{{t .L "shop.admin.currency"}} <select name="currency">{{range $code, $c := .Currencies}}<option {{if eq $code $.S.Currency}}selected{{end}}>{{$code}}</option>{{end}}</select></label>
     </div>
-    <fieldset><legend>How customers pay</legend>
-      <label class="radio"><input type="checkbox" name="cod" value="1" {{if .S.COD}}checked{{end}}> Cash on delivery</label>
-      <label class="radio"><input type="checkbox" name="bank" value="1" {{if .S.Bank}}checked{{end}}> Bank transfer</label>
+    <fieldset><legend>{{t .L "shop.admin.howpay"}}</legend>
+      <label class="radio"><input type="checkbox" name="cod" value="1" {{if .S.COD}}checked{{end}}> {{t .L "shop.pay.cod"}}</label>
+      <label class="radio"><input type="checkbox" name="bank" value="1" {{if .S.Bank}}checked{{end}}> {{t .L "shop.pay.bank"}}</label>
       <div class="row2">
-        <label>Bank (VietQR) <select name="bank_bin"><option value="">—</option>{{range .Banks}}<option value="{{index . 0}}" {{if eq (index . 0) $.S.BankBIN}}selected{{end}}>{{index . 1}}</option>{{end}}</select></label>
-        <label>Account number <input name="bank_account" value="{{.S.BankAccount}}" inputmode="numeric"></label>
+        <label>{{t .L "shop.admin.bank"}} <select name="bank_bin"><option value="">—</option>{{range .Banks}}<option value="{{index . 0}}" {{if eq (index . 0) $.S.BankBIN}}selected{{end}}>{{index . 1}}</option>{{end}}</select></label>
+        <label>{{t .L "shop.admin.account"}} <input name="bank_account" value="{{.S.BankAccount}}" inputmode="numeric"></label>
       </div>
-      <label>Account holder <input name="bank_holder" value="{{.S.BankHolder}}"></label>
-      <label>Bank details outside Vietnam (IBAN, SWIFT…) <textarea name="bank_details" rows="2">{{.S.BankDetails}}</textarea></label>
-      <label class="radio"><input type="checkbox" name="message" value="1" {{if .S.Message}}checked{{end}}> Confirm orders by message</label>
+      <label>{{t .L "shop.admin.holder"}} <input name="bank_holder" value="{{.S.BankHolder}}"></label>
+      <label>{{t .L "shop.admin.bankdetails"}} <textarea name="bank_details" rows="2">{{.S.BankDetails}}</textarea></label>
+      <label class="radio"><input type="checkbox" name="message" value="1" {{if .S.Message}}checked{{end}}> {{t .L "shop.admin.confirmmsg"}}</label>
       <div class="row2">
-        <label>App <select name="msg_app">
+        <label>{{t .L "shop.admin.app"}} <select name="msg_app">
           <option value="zalo" {{if eq .S.MsgApp "zalo"}}selected{{end}}>Zalo</option>
           <option value="whatsapp" {{if eq .S.MsgApp "whatsapp"}}selected{{end}}>WhatsApp</option>
           <option value="messenger" {{if eq .S.MsgApp "messenger"}}selected{{end}}>Messenger</option>
           <option value="telegram" {{if eq .S.MsgApp "telegram"}}selected{{end}}>Telegram</option></select></label>
-        <label>Phone / page / username <input name="msg_id" value="{{.S.MsgID}}"></label>
+        <label>{{t .L "shop.admin.msgid"}} <input name="msg_id" value="{{.S.MsgID}}"></label>
       </div>
     </fieldset>
-    <button>Save</button>
+    <button>{{t .L "shop.admin.save"}}</button>
   </form>
 </main>
 {{template "foot"}}{{end}}

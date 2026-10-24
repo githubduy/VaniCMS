@@ -98,7 +98,7 @@ func (s *Shop) saveStore(ctx context.Context, st Store) error {
 }
 
 func (s *Shop) adminStore(w http.ResponseWriter, r *http.Request) {
-	data := map[string]any{"Title": "Store settings", "S": s.StoreSettings(r.Context()), "Banks": Banks, "Currencies": Currencies,
+	data := map[string]any{"Title": "shop.admin.store", "S": s.StoreSettings(r.Context()), "Banks": Banks, "Currencies": Currencies,
 		"Saved": r.URL.Query().Get("saved") == "1"}
 	if r.Method == http.MethodPost {
 		f := func(k string) string { return strings.TrimSpace(r.FormValue(k)) }
@@ -108,13 +108,13 @@ func (s *Shop) adminStore(w http.ResponseWriter, r *http.Request) {
 			MsgApp: f("msg_app"), MsgID: f("msg_id")}
 		var errs []string
 		if !st.COD && !st.Bank && !st.Message {
-			errs = append(errs, "Turn on at least one way to receive orders.")
+			errs = append(errs, "shop.admin.err.orders")
 		}
 		if st.Bank && st.Country == "VN" && (st.BankBIN == "" || st.BankAccount == "") {
-			errs = append(errs, "Choose your bank and enter the account number.")
+			errs = append(errs, "shop.admin.err.bank")
 		}
 		if st.Message && st.MsgID == "" {
-			errs = append(errs, "Enter the phone number or page that receives messages.")
+			errs = append(errs, "shop.admin.err.msgid")
 		}
 		if len(errs) == 0 {
 			if err := s.saveStore(r.Context(), st); err != nil {
@@ -125,8 +125,8 @@ func (s *Shop) adminStore(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data["S"], data["Errors"] = st, errs
-		render(w, http.StatusUnprocessableEntity, "admin_store", data)
+		render(w, r, http.StatusUnprocessableEntity, "admin_store", data)
 		return
 	}
-	render(w, http.StatusOK, "admin_store", data)
+	render(w, r, http.StatusOK, "admin_store", data)
 }

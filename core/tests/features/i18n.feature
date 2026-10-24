@@ -33,3 +33,8 @@ Feature: Interface languages (English and Vietnamese)
     When the visitor switches the language to "vi" from "/shop"
     Then GET "/shop/t-shirt" returns 200 containing "Thêm vào giỏ"
     And GET "/shop/cart" returns 200 containing "Giỏ hàng"
+
+  Scenario: The shop admin pages read in Vietnamese
+    When the visitor switches the language to "vi" from "/admin"
+    Then GET "/admin/shop/products" returns 200 containing "Thêm sản phẩm"
+    And GET "/admin/shop/settings" returns 200 containing "Cài đặt cửa hàng"

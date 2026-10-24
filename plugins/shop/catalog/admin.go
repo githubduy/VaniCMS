@@ -63,11 +63,11 @@ func (s *Shop) adminList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
-	render(w, http.StatusOK, "admin_list", map[string]any{"Title": "Products", "Products": list, "Cur": s.Currency(r.Context())})
+	render(w, r, http.StatusOK, "admin_list", map[string]any{"Title": "shop.admin.products", "Products": list, "Cur": s.Currency(r.Context())})
 }
 
 func (s *Shop) adminForm(w http.ResponseWriter, r *http.Request) {
-	data := map[string]any{"Title": "New product", "P": Product{Status: "published"}, "Cur": s.Currency(r.Context())}
+	data := map[string]any{"Title": "shop.admin.newproduct", "P": Product{Status: "published"}, "Cur": s.Currency(r.Context())}
 	if idStr := r.PathValue("id"); idStr != "" {
 		id, _ := strconv.ParseInt(idStr, 10, 64)
 		p, err := s.Get(r.Context(), id, "")
@@ -75,10 +75,10 @@ func (s *Shop) adminForm(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		data["Title"], data["P"] = "Edit "+p.Name, p
+		data["Title"], data["P"] = "shop.admin.edit", p
 	}
 	data["Saved"] = r.URL.Query().Get("saved") == "1"
-	render(w, http.StatusOK, "admin_form", data)
+	render(w, r, http.StatusOK, "admin_form", data)
 }
 
 func (s *Shop) adminSave(w http.ResponseWriter, r *http.Request) {
@@ -95,7 +95,7 @@ func (s *Shop) adminSave(w http.ResponseWriter, r *http.Request) {
 	in, errs := readForm(r, cur)
 	if len(errs) > 0 {
 		p := Product{ID: id, Name: in.Name, Description: in.Description, Category: in.Category, Status: in.Status, Price: in.Price, Options: in.Options}
-		render(w, http.StatusUnprocessableEntity, "admin_form", map[string]any{"Title": "Fix the product", "P": p, "Cur": cur, "Errors": errs})
+		render(w, r, http.StatusUnprocessableEntity, "admin_form", map[string]any{"Title": "shop.admin.fix", "P": p, "Cur": cur, "Errors": errs})
 		return
 	}
 	newID, err := s.Save(ctx, id, in)
@@ -130,17 +130,17 @@ func readForm(r *http.Request, cur Currency) (Input, []string) {
 		in.Status = "draft"
 	}
 	if in.Name == "" || len([]rune(in.Name)) > 200 {
-		errs = append(errs, "Name is required (max 200 characters).")
+		errs = append(errs, "shop.admin.err.name")
 	}
 	price, ok := cur.ParseAmount(r.FormValue("price"))
 	if !ok {
-		errs = append(errs, "Enter a valid price.")
+		errs = append(errs, "shop.admin.err.price")
 	}
 	in.Price = price
 	if v := strings.TrimSpace(r.FormValue("sale_price")); v != "" {
 		sp, ok := cur.ParseAmount(v)
 		if !ok || sp >= price {
-			errs = append(errs, "Sale price must be lower than the price.")
+			errs = append(errs, "shop.admin.err.sale")
 		}
 		in.SalePrice = &sp
 	}
