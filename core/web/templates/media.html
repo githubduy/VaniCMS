@@ -1,0 +1,80 @@
+{{define "media.html"}}{{template "head" .}}
+<main class="home wide media-library">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "media.saved"}}</p>{{end}}
+  {{if .Deleted}}<p class="ok" role="status">{{t .L "media.deleted"}}</p>{{end}}
+  {{if .Restored}}<p class="ok" role="status">{{t .L "media.restored"}}</p>{{end}}
+  {{if and .Skipped (ne .Skipped "0")}}<p class="error" role="alert">{{t .L "media.skipped"}} {{.Skipped}}</p>{{end}}
+  {{if eq .Error "inuse"}}<p class="error" role="alert">{{t .L "media.error.inuse"}}</p>{{end}}
+
+  <section class="card" data-library>
+    <div class="actions">
+      <label class="drop">{{t .L "media.choose"}} <input type="file" accept="image/*" multiple hidden></label>
+      <label class="drop">{{t .L "media.camera"}} <input type="file" accept="image/*" capture="environment" hidden></label>
+    </div>
+    <p class="hint">{{t .L "media.drop"}}</p>
+    <ul class="media-queue" data-queue data-waiting="{{t .L "media.waiting"}}" data-uploading="{{t .L "media.uploading"}}"
+      data-done="{{t .L "media.done"}}" data-failed="{{t .L "media.failed"}}" data-retry="{{t .L "media.retry"}}"></ul>
+  </section>
+
+  <form method="get" action="/admin/media" class="media-tools">
+    <input type="search" name="q" value="{{.Q}}" placeholder="{{t .L "media.search"}}" aria-label="{{t .L "media.search"}}">
+    <select name="view" aria-label="{{t .L "media.filter"}}">{{range .Views}}<option value="{{.}}" {{if eq . $.View}}selected{{end}}>{{t $.L (printf "media.view.%s" .)}}</option>{{end}}</select>
+    <button>{{t .L "media.filter"}}</button>
+  </form>
+
+  <form id="bulk" method="post" action="/admin/media/bulk" class="media-tools">
+    <input type="hidden" name="back" value="{{.Here}}">
+    <button name="action" value="delete">{{t .L "media.bulk.delete"}}</button>
+    <button name="action" value="restore" class="secondary">{{t .L "media.bulk.restore"}}</button>
+    <button name="action" value="download" class="secondary">{{t .L "media.bulk.download"}}</button>
+  </form>
+
+  {{if .Items}}
+  <ul class="media-grid">
+    {{range .Items}}
+    <li class="media-card" id="m-{{.ID}}">
+      <label class="pick"><input type="checkbox" name="ids" value="{{.ID}}" form="bulk">
+        <span class="name">{{if .Name}}{{.Name}}{{else}}{{t $.L "media.noname"}}{{end}}</span></label>
+      <img src="{{.Thumb}}" alt="{{.Alt}}" loading="lazy" style="object-position: {{.FocalX}}% {{.FocalY}}%">
+      <small>{{.Width}}×{{.Height}} · {{$.Fmt.Stored .Created}}</small>
+      {{if .Missing}}<span class="badge warn">{{t $.L "media.noalt"}}</span>{{end}}
+      {{if .Uses}}<small>{{t $.L "media.inuse"}}: {{range .Uses}}{{if .Link}}<a href="{{.Link}}">{{t $.L (printf "media.owner.%s" .Owner)}} #{{.EntityID}}</a>{{else}}{{t $.L (printf "media.owner.%s" .Owner)}}{{end}} {{end}}</small>{{end}}
+      {{if .Deleted}}
+      <form method="post" action="/admin/media/{{.ID}}/restore">
+        <input type="hidden" name="back" value="{{$.Here}}">
+        <button class="secondary">{{t $.L "media.restore"}}</button>
+      </form>
+      {{else}}
+      <details>
+        <summary>{{t $.L "media.edit"}}</summary>
+        <form method="post" action="/admin/media/{{.ID}}/alt">
+          <input type="hidden" name="back" value="{{$.Here}}">
+          <label>{{t $.L "media.alt.label"}} <input name="alt" value="{{.Alt}}" maxlength="200"></label>
+          <button>{{t $.L "media.alt.save"}}</button>
+        </form>
+        <form method="post" action="/admin/media/{{.ID}}/focal">
+          <input type="hidden" name="back" value="{{$.Here}}">
+          <p class="hint">{{t $.L "media.focal.label"}}</p>
+          <span class="focal" data-focal><img src="{{.Thumb}}" alt=""><i></i></span>
+          <input type="hidden" name="x" value="{{.FocalX}}">
+          <input type="hidden" name="y" value="{{.FocalY}}">
+          <button>{{t $.L "media.focal.save"}}</button>
+        </form>
+        <form method="post" action="/admin/media/{{.ID}}/delete">
+          <input type="hidden" name="back" value="{{$.Here}}">
+          <button class="danger" data-used="{{if .Uses}}1{{end}}" data-confirm="{{t $.L "media.delete.confirm"}}">{{t $.L "media.delete"}}</button>
+        </form>
+      </details>
+      {{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{if .NextURL}}<p><a href="{{.NextURL}}">{{t .L "media.more"}}</a></p>{{end}}
+  {{else}}<p class="hint">{{t .L "media.empty"}}</p>{{end}}
+  {{if eq .View "trash"}}<p class="hint">{{t .L "media.trash.hint"}}</p>{{end}}
+</main>
+<script src="/assets/media.js?v={{v}}" defer></script>
+<script src="/assets/media-library.js?v={{v}}" defer></script>
+{{template "foot"}}{{end}}

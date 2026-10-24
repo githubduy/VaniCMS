@@ -1,8 +1,8 @@
-// VaniCMS media picker: paste (Ctrl/Cmd+V), drag-drop or choose photos inside any [data-media] fieldset.
-// Photos are shrunk in the browser (longest side 2000 px, in a worker when available) before upload;
-// the server still re-processes every image. Uploads run 3 at a time.
+// VaniCMS media: the picker inside any [data-media] fieldset (paste Ctrl/Cmd+V, drag-drop or choose photos), and the
+// uploader the photo library uses too (window.VaniMedia.postFile). Photos are shrunk in the browser (longest side
+// 2000 px) before upload; the server still re-processes every image. Uploads run 3 at a time.
 (() => {
-  const MAX_SIDE = 2000, PARALLEL = 3;
+  const MAX_SIDE = 2000, PARALLEL = 3, TRIES = 3;
 
   async function shrink(file) {
     if (!file.type.startsWith('image/') || file.type === 'image/gif' || !('createImageBitmap' in window)) return file;
@@ -21,6 +21,25 @@
     } catch { return file; }
   }
 
+  // postFile shrinks one photo, uploads it and returns the stored item. A dropped connection is tried again.
+  async function postFile(file) {
+    const body = new FormData(); body.append('file', await shrink(file));
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const res = await fetch('/admin/api/media', { method: 'POST', body, credentials: 'same-origin', headers: { 'X-CSRF-Token': token } });
+        if (!res.ok) throw new Error(await res.text());
+        const [item] = await res.json();
+        return item;
+      } catch (e) {
+        if (!(e instanceof TypeError) || attempt >= TRIES) throw e; // only a network failure is tried again
+        await new Promise(done => setTimeout(done, 1000 * attempt));
+      }
+    }
+  }
+
+  window.VaniMedia = { postFile };
+
   function setup(box) {
     const hidden = box.querySelector('input[type=hidden]'), thumbs = box.querySelector('.thumbs');
     const status = box.querySelector('[data-status]'), picker = box.querySelector('input[type=file]');
@@ -37,11 +56,8 @@
     async function upload(file) {
       const preview = addThumb(URL.createObjectURL(file)); // instant local preview
       preview.classList.add('uploading');
-      const body = new FormData(); body.append('file', await shrink(file));
-      const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
-      const res = await fetch('/admin/api/media', { method: 'POST', body, credentials: 'same-origin', headers: { 'X-CSRF-Token': token } });
-      if (!res.ok) { preview.remove(); throw new Error(await res.text()); }
-      const [item] = await res.json();
+      let item;
+      try { item = await postFile(file); } catch (e) { preview.remove(); throw e; }
       preview.src = item.thumb; preview.dataset.id = item.id; preview.classList.remove('uploading');
       if (!ids().includes(String(item.id))) hidden.value = [...ids(), item.id].join(',');
       else preview.remove(); // same photo twice

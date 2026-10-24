@@ -16,6 +16,7 @@ import (
 	"github.com/vanicms/vanicms/core/features/backup"
 	"github.com/vanicms/vanicms/core/features/general"
 	"github.com/vanicms/vanicms/core/features/mail"
+	"github.com/vanicms/vanicms/core/features/media"
 	"github.com/vanicms/vanicms/core/features/menu"
 	"github.com/vanicms/vanicms/core/features/plugins"
 	"github.com/vanicms/vanicms/core/features/settings"
@@ -30,11 +31,12 @@ import (
 
 // App is one site.
 type App struct {
-	Config  config.Config
-	DB      *sql.DB
-	Plugins *plugins.Manager
-	Mail    *mail.Service
-	Handler http.Handler
+	Config      config.Config
+	DB          *sql.DB
+	Plugins     *plugins.Manager
+	Mail        *mail.Service
+	Handler     http.Handler
+	stopJanitor context.CancelFunc // ends the trash cleanup started by New
 }
 
 // New prepares dataDir, migrates, starts plugins from pluginsDir and builds the router.
@@ -91,7 +93,9 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	for _, e := range errs {
 		log.Println(e)
 	}
-	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h, Mail: mailer}, nil
+	ctx, stop := context.WithCancel(context.Background())
+	go media.Janitor(ctx, db, dataDir)
+	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h, Mail: mailer, stopJanitor: stop}, nil
 }
 
 // StartPath is the page the browser opens on start: setup until the first owner exists, then the dashboard.
@@ -104,6 +108,9 @@ func (a *App) StartPath() string {
 
 // Close stops plugins and closes the DB.
 func (a *App) Close() {
+	if a.stopJanitor != nil {
+		a.stopJanitor()
+	}
 	a.Mail.Close()
 	a.Plugins.StopAll()
 	a.DB.Close()

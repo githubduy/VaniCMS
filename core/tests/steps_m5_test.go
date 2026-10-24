@@ -45,4 +45,5 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerMail(sc, w)
 	registerEvents(sc, w)
 	registerSettings(sc, w)
+	registerMediaLibrary(sc, w)
 }

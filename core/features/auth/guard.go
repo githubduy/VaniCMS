@@ -25,6 +25,7 @@ var capabilityFor = []struct{ prefix, capability string }{
 	{"/admin/shop/orders", sdk.CapManageOrders},
 	{"/admin/shop/products", sdk.CapManageShop},
 	{"/admin/api/media", sdk.CapUploadMedia},
+	{"/admin/media", sdk.CapUploadMedia},
 }
 
 // requiredCapability returns the capability a path needs; "" for the dashboard itself.

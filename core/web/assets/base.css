@@ -131,4 +131,22 @@
   .menu-actions button:disabled { opacity: .45; cursor: not-allowed; }
   .handle { cursor: grab; touch-action: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .menu-add { display: grid; gap: .75rem; margin-top: 1rem; }
+  /* Photo library: upload area, toolbar and the grid of photo cards. */
+  .media-queue { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+  .media-queue li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .media-queue img { border-radius: 8px; object-fit: cover; }
+  .media-queue button { min-height: 44px; }
+  .media-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+  .media-tools input[type=search] { flex: 1 1 16rem; }
+  .media-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+  .media-card { display: grid; gap: .4rem; align-content: start; padding: .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .media-card > img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; background: var(--line); }
+  .media-card .pick { display: flex; gap: .4rem; align-items: center; font-weight: 600; overflow-wrap: anywhere; }
+  .media-card small { color: var(--muted); }
+  .media-card form { display: grid; gap: .35rem; margin-top: .5rem; }
+  .media-card details summary { cursor: pointer; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
+  .focal { position: relative; display: block; }
+  .focal img { display: block; width: 100%; border-radius: 8px; cursor: crosshair; }
+  .focal i { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+  .badge.warn, button.danger { background: var(--danger); color: #fff; }
 }
