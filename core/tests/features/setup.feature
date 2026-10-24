@@ -13,7 +13,7 @@ Feature: First-run setup wizard (journey 00:25 → 01:30)
     When I create the admin "Lan" "owner@example.com" with password "correct horse 42"
     And I choose the site type "webshop"
     And I choose the theme "market"
-    Then I am redirected to "/"
+    Then I am redirected to "/admin"
     And GET "/" returns 200 containing "/theme/market/theme.css"
     And GET "/setup" returns 404 containing "not found"
 

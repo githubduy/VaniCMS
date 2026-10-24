@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/vanicms/vanicms/core/shared/httpx"
 )
 
 const (
@@ -74,7 +76,7 @@ func StartSession(w http.ResponseWriter, r *http.Request, db *sql.DB, userID int
 		return err
 	}
 	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: token, Path: "/", Expires: exp,
-		HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
+		HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode})
 	return nil
 }
 

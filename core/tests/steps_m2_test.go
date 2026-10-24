@@ -50,6 +50,11 @@ func (w *world) uploadBytes(c *http.Client, name string, data []byte) error {
 	mw.Close()
 	req, _ := http.NewRequest("POST", w.srv.URL+"/admin/api/media", &body)
 	req.Header.Set("Content-Type", mw.FormDataContentType())
+	tok, err := w.csrf(c)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("X-CSRF-Token", tok)
 	res, err := c.Do(req)
 	if err != nil {
 		return err
@@ -155,6 +160,11 @@ func (w *world) sameMediaID() error {
 }
 
 func (w *world) postProduct(c *http.Client, origin string, form url.Values) error {
+	tok, err := w.csrf(c)
+	if err != nil {
+		return err
+	}
+	form.Set("csrf", tok)
 	req, _ := http.NewRequest("POST", w.srv.URL+"/admin/shop/products/new", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if origin != "" {

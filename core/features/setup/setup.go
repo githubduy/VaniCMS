@@ -3,10 +3,7 @@
 package setup
 
 import (
-	"crypto/rand"
-	"crypto/subtle"
 	"database/sql"
-	"encoding/hex"
 	"net/http"
 	"net/mail"
 	"strings"
@@ -87,7 +84,7 @@ func (s *Wizard) page(w http.ResponseWriter, r *http.Request) {
 func (s *Wizard) render(w http.ResponseWriter, r *http.Request, status int, step, errMsg, name, email string) {
 	web.Render(w, status, "setup.html", map[string]any{
 		"Title": "Set up VaniCMS", "Step": step, "Error": errMsg, "Name": name, "Email": email,
-		"CSRF": csrfToken(w, r), "Variants": s.variants(), "Themes": Themes,
+		"Variants": s.variants(), "Themes": Themes,
 	})
 }
 
@@ -103,7 +100,7 @@ func (s *Wizard) variants() []Variant {
 // allowed checks CSRF, that setup is still open, and that the step is the expected one.
 // After step 1 only the person who created the admin (their session) may continue.
 func (s *Wizard) allowed(w http.ResponseWriter, r *http.Request, step string) bool {
-	if s.Done(r) || !csrfOK(r) || s.step(r) != step || (step != "admin" && auth.UserID(r, s.DB) == 0) {
+	if s.Done(r) || s.step(r) != step || (step != "admin" && auth.UserID(r, s.DB) == 0) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return false
 	}
@@ -169,24 +166,5 @@ func (s *Wizard) theme(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = settings.Set(r.Context(), s.DB, "core", "theme", t)
 	_ = settings.Set(r.Context(), s.DB, "core", "setup_done", "1")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-
-// Double-submit CSRF: random cookie + same value in the form.
-const csrfCookie = "vani_csrf"
-
-func csrfToken(w http.ResponseWriter, r *http.Request) string {
-	if c, err := r.Cookie(csrfCookie); err == nil && len(c.Value) == 32 {
-		return c.Value
-	}
-	b := make([]byte, 16)
-	_, _ = rand.Read(b)
-	v := hex.EncodeToString(b)
-	http.SetCookie(w, &http.Cookie{Name: csrfCookie, Value: v, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
-	return v
-}
-
-func csrfOK(r *http.Request) bool {
-	c, err := r.Cookie(csrfCookie)
-	return err == nil && c.Value != "" && subtle.ConstantTimeCompare([]byte(c.Value), []byte(r.FormValue("csrf"))) == 1
+	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }

@@ -38,7 +38,8 @@
       const preview = addThumb(URL.createObjectURL(file)); // instant local preview
       preview.classList.add('uploading');
       const body = new FormData(); body.append('file', await shrink(file));
-      const res = await fetch('/admin/api/media', { method: 'POST', body, credentials: 'same-origin' });
+      const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+      const res = await fetch('/admin/api/media', { method: 'POST', body, credentials: 'same-origin', headers: { 'X-CSRF-Token': token } });
       if (!res.ok) { preview.remove(); throw new Error(await res.text()); }
       const [item] = await res.json();
       preview.src = item.thumb; preview.dataset.id = item.id; preview.classList.remove('uploading');

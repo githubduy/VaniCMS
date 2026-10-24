@@ -104,6 +104,18 @@ func (w *world) stop() {
 }
 
 func (w *world) do(c *http.Client, method, path string, form url.Values) error {
+	if method == "POST" {
+		if form == nil {
+			form = url.Values{}
+		}
+		if form.Get("csrf") == "" { // a browser would send the token from the page's form
+			tok, err := w.csrf(c)
+			if err != nil {
+				return err
+			}
+			form.Set("csrf", tok)
+		}
+	}
 	var res *http.Response
 	var err error
 	if method == "GET" {
@@ -122,7 +134,7 @@ func (w *world) do(c *http.Client, method, path string, form url.Values) error {
 
 // csrf loads /setup in client c to obtain the CSRF cookie + form value.
 func (w *world) csrf(c *http.Client) (string, error) {
-	if err := w.do(c, "GET", "/setup", nil); err != nil {
+	if err := w.do(c, "GET", "/healthz", nil); err != nil {
 		return "", err
 	}
 	u, _ := url.Parse(w.srv.URL)
@@ -166,7 +178,7 @@ func (w *world) setupCompleted() error {
 			return err
 		}
 	}
-	return w.redirectedTo("/")
+	return w.redirectedTo("/admin")
 }
 
 func (w *world) visit(p string) error { return w.do(w.client, "GET", p, nil) }
@@ -272,6 +284,7 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerM2(sc, w)
 	registerM3(sc, w)
 	registerM4(sc, w)
+	registerM5(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

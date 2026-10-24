@@ -1,0 +1,34 @@
+package tests
+
+import (
+	"fmt"
+	"io"
+	"net/url"
+	"strings"
+
+	"github.com/cucumber/godog"
+)
+
+func (w *world) responseHeader(name, want string) error {
+	if got := w.last.Header.Get(name); !strings.Contains(got, want) {
+		return fmt.Errorf("header %s = %q, want it to contain %q", name, got, want)
+	}
+	return nil
+}
+
+// rawPost posts the owner's login without any CSRF token, as a forged form from another site would.
+func (w *world) rawPost(p string) error {
+	res, err := newClient().PostForm(w.srv.URL+p, url.Values{"email": {"owner@example.com"}, "password": {"correct horse 42"}})
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	w.last, w.body = res, string(b)
+	return nil
+}
+
+func registerM5(sc *godog.ScenarioContext, w *world) {
+	sc.Step(`^the response has header "([^"]*)" containing "([^"]*)"$`, w.responseHeader)
+	sc.Step(`^a visitor posts to "([^"]*)" without a token$`, w.rawPost)
+}

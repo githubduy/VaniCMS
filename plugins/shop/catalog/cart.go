@@ -43,7 +43,8 @@ func cartID(w http.ResponseWriter, r *http.Request, create bool) string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
 	tok := hex.EncodeToString(b)
-	http.SetCookie(w, &http.Cookie{Name: cartCookie, Value: tok, Path: "/shop", MaxAge: 30 * 86400, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: cartCookie, Value: tok, Path: "/shop", MaxAge: 30 * 86400, HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: sdk.IsHTTPS(r)})
 	return hashToken(tok)
 }
 
