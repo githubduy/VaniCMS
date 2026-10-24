@@ -1,0 +1,24 @@
+{{define "backup.html"}}{{template "head" .}}
+<main class="home wide">
+  {{if .Admin}}<p class="brand"><a href="/admin">VaniCMS admin</a></p>{{end}}
+  <h1>Backup and restore</h1>
+  {{if .Message}}<p class="{{if .Error}}error{{else}}ok{{end}}" role="status">{{.Message}}</p>{{end}}
+  {{if .Staged}}<p class="hint">A restore is waiting. Close VaniCMS and open it again to apply it.</p>{{end}}
+  {{if .Admin}}
+  <section class="card form-wide">
+    <h2>Download a backup</h2>
+    <p>The file holds the database, photos and custom themes. It does not hold the server secret (config.json).</p>
+    <p><a class="button" href="/admin/backup/download">Download backup (.zip)</a></p>
+  </section>
+  {{end}}
+  <section class="card form-wide">
+    <h2>Restore from a backup</h2>
+    <p class="error">A restore replaces everything on this site. Download a fresh backup first.</p>
+    <form method="post" action="{{if .Admin}}/admin/backup/restore{{else}}/setup/restore{{end}}" enctype="multipart/form-data">
+      <label>Backup file (.zip) <input type="file" name="file" accept=".zip,application/zip" required></label>
+      <label class="radio"><input type="checkbox" name="confirm" value="1" required> I understand this replaces all current content.</label>
+      <button>Restore</button>
+    </form>
+  </section>
+</main>
+{{template "foot"}}{{end}}

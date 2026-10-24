@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/vanicms/vanicms/core/features/auth"
+	"github.com/vanicms/vanicms/core/features/backup"
 	"github.com/vanicms/vanicms/core/features/media"
 	"github.com/vanicms/vanicms/core/features/seo"
 	"github.com/vanicms/vanicms/core/features/settings"
@@ -51,9 +52,11 @@ func (s *Server) Handler() (http.Handler, []error) {
 	(&media.Service{DB: s.DB, DataDir: s.DataDir}).Register(m)
 	s.Theme.Register(m)
 	(&seo.Service{DB: s.DB, Entries: s.Plugins.Index}).Register(m)
+	(&backup.Service{DB: s.DB, DataDir: s.DataDir, Version: s.Version}).Register(m)
 	m.HandleFunc("GET /admin", s.admin)
 	errs := s.Plugins.Mount(m)
-	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(auth.RequireAdmin(s.DB, m)))))), errs
+	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(auth.RequireAdmin(s.DB, m)))),
+		"/admin/backup/restore", "/setup/restore")), errs
 }
 
 func (s *Server) admin(w http.ResponseWriter, r *http.Request) {

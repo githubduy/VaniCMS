@@ -12,6 +12,7 @@ import (
 
 	"github.com/vanicms/vanicms/core/app/httpapi"
 	"github.com/vanicms/vanicms/core/features/auth"
+	"github.com/vanicms/vanicms/core/features/backup"
 	"github.com/vanicms/vanicms/core/features/plugins"
 	"github.com/vanicms/vanicms/core/features/theme"
 	"github.com/vanicms/vanicms/core/migrations"
@@ -36,6 +37,9 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	cfg, err := config.Load(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("config: %w", err)
+	}
+	if err := backup.ApplyPending(dataDir); err != nil {
+		return nil, fmt.Errorf("restore: %w", err)
 	}
 	dbPath := filepath.Join(dataDir, "site.db")
 	db, err := sqlitex.Open(dbPath)

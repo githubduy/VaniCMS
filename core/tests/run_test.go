@@ -60,6 +60,7 @@ type world struct {
 	visitor  *http.Client
 	orderURL string
 	look     map[string]string // appearance form values (M4)
+	backup   []byte            // a downloaded backup (M5b)
 }
 
 func newClient() *http.Client {

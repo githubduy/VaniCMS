@@ -16,6 +16,13 @@
     <label>Password <input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
     <button>Continue</button>
   </form>
+  <details class="restore"><summary>Restore a backup instead</summary>
+  <form method="post" action="/setup/restore" enctype="multipart/form-data" class="card">
+    <label>Backup file (.zip) <input type="file" name="file" accept=".zip,application/zip" required></label>
+    <label class="radio"><input type="checkbox" name="confirm" value="1" required> I understand this replaces all current content.</label>
+    <button class="secondary">Restore</button>
+  </form>
+  </details>
 
   {{else if eq .Step "variant"}}
   <h1>What are you building?</h1>

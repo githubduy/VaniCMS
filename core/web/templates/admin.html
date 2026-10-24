@@ -4,6 +4,7 @@
   <h1>Dashboard</h1>
   <ul class="links">
     {{range .Links}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}
+    <li><a href="/admin/backup">Backup and restore</a></li>
   </ul>
   <form method="post" action="/logout"><button class="secondary">Log out</button></form>
 </main>
