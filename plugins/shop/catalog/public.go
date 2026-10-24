@@ -40,6 +40,7 @@ var tpl = template.Must(template.New("").Funcs(template.FuncMap{
 // render writes a full admin page (admin pages are not themed).
 func render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	data["L"] = sdk.Locale(r)
+	data["Fmt"] = sdk.FormatOf(r)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = tpl.ExecuteTemplate(w, name, data)
@@ -48,6 +49,7 @@ func render(w http.ResponseWriter, r *http.Request, status int, name string, dat
 // page renders a fragment template and hands it to the core for theming (sdk.Page envelope).
 func page(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any, p sdk.Page) {
 	data["L"] = sdk.Locale(r)
+	data["Fmt"] = sdk.FormatOf(r)
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, name, data); err != nil {
 		http.Error(w, "template error", http.StatusInternalServerError)
@@ -74,7 +76,7 @@ func (s *Shop) publicList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
-	cur := s.Currency(ctx)
+	cur := s.CurrencyFor(r)
 	var md strings.Builder
 	md.WriteString("# Shop\n\n")
 	for _, p := range list {
@@ -92,7 +94,7 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 			Body: "<h1>" + T(sdk.Locale(r), "shop.notfound") + `</h1><p><a href="/shop">` + T(sdk.Locale(r), "shop.backtoshop") + `</a></p>`})
 		return
 	}
-	cur := s.Currency(ctx)
+	cur := s.CurrencyFor(r)
 	inStock := false
 	for _, v := range p.Variants {
 		inStock = inStock || !v.Stock.Valid || v.Stock.Int64 > 0

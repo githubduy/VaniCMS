@@ -1,0 +1,20 @@
+{{define "settings.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "settings.saved"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" class="card form-wide">
+    <label>{{t .L "settings.timezone"}} <input name="timezone" value="{{.Zone}}" list="zones" required maxlength="64"></label>
+    <datalist id="zones">{{range .Zones}}<option value="{{.}}">{{end}}</datalist>
+    <p class="hint">{{t .L "settings.timezone.help"}}</p>
+    {{range .Langs}}
+    <fieldset><legend>{{t $.L (printf "lang.%s" .Code)}}</legend>
+      <label>{{t $.L "settings.date"}} <select name="date_style.{{.Code}}">{{range .Dates}}<option value="{{.Key}}" {{if .Selected}}selected{{end}}>{{.Example}}</option>{{end}}</select></label>
+      <label>{{t $.L "settings.number"}} <select name="number_style.{{.Code}}">{{range .Numbers}}<option value="{{.Key}}" {{if .Selected}}selected{{end}}>{{.Example}}</option>{{end}}</select></label>
+    </fieldset>
+    {{end}}
+    <button>{{t .L "settings.save"}}</button>
+  </form>
+</main>
+{{template "foot"}}{{end}}

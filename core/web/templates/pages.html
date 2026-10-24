@@ -10,7 +10,7 @@
     <li>
       <a href="/admin/pages/{{.ID}}">
         <span><strong>{{.Title}}</strong>
-          <small>/{{.Slug}} · {{if eq .Status "published"}}{{t $.L "pages.status.published"}}{{else}}{{t $.L "pages.status.draft"}}{{end}} · {{t $.L "pages.updated"}} {{.Updated}}</small></span>
+          <small>/{{.Slug}} · {{if eq .Status "published"}}{{t $.L "pages.status.published"}}{{else}}{{t $.L "pages.status.draft"}}{{end}} · {{t $.L "pages.updated"}} {{$.Fmt.Stored .Updated}}</small></span>
       </a>
     </li>
     {{end}}

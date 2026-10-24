@@ -26,7 +26,7 @@
   <h2>{{t .L "mail.outbox"}}</h2>
   {{if .Outbox}}<ul class="rows">
     {{range .Outbox}}<li><span><strong>{{.Subject}}</strong>
-      <small>{{.To}} · {{t $.L (printf "mail.status.%s" .Status)}}{{if .LastError}} · {{.LastError}}{{end}} · {{.Created}}</small></span></li>{{end}}
+      <small>{{.To}} · {{t $.L (printf "mail.status.%s" .Status)}}{{if .LastError}} · {{.LastError}}{{end}} · {{$.Fmt.Stored .Created}}</small></span></li>{{end}}
   </ul>{{else}}<p class="hint">{{t .L "mail.empty"}}</p>{{end}}
 </main>
 {{template "foot"}}{{end}}

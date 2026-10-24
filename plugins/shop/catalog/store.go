@@ -5,8 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/vanicms/vanicms/sdk"
 )
 
 // Shop holds the plugin's DB handle (the site SQLite file shared with the core).
@@ -15,6 +18,11 @@ type Shop struct{ DB *sql.DB }
 // Currency reads the store currency from the store settings.
 func (s *Shop) Currency(ctx context.Context) Currency {
 	return CurrencyOf(s.StoreSettings(ctx).Currency)
+}
+
+// CurrencyFor is the store currency written in the number style of the request's language.
+func (s *Shop) CurrencyFor(r *http.Request) Currency {
+	return s.Currency(r.Context()).In(sdk.FormatOf(r))
 }
 
 // Input is a validated product form. Overrides holds what the form said about each variant row it showed.

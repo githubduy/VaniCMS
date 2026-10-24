@@ -63,11 +63,11 @@ func (s *Shop) adminList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
-	render(w, r, http.StatusOK, "admin_list", map[string]any{"Title": "shop.admin.products", "Products": list, "Cur": s.Currency(r.Context())})
+	render(w, r, http.StatusOK, "admin_list", map[string]any{"Title": "shop.admin.products", "Products": list, "Cur": s.CurrencyFor(r)})
 }
 
 func (s *Shop) adminForm(w http.ResponseWriter, r *http.Request) {
-	data := map[string]any{"Title": "shop.admin.newproduct", "P": Product{Status: "published"}, "Cur": s.Currency(r.Context())}
+	data := map[string]any{"Title": "shop.admin.newproduct", "P": Product{Status: "published"}, "Cur": s.CurrencyFor(r)}
 	if idStr := r.PathValue("id"); idStr != "" {
 		id, _ := strconv.ParseInt(idStr, 10, 64)
 		p, err := s.Get(r.Context(), id, "")

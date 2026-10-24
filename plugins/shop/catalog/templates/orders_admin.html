@@ -7,7 +7,7 @@
   {{if not .Orders}}<p class="hint">{{t .L "shop.admin.noorders"}}</p>{{end}}
   <ul class="rows">{{range .Orders}}
     <li><a href="/admin/shop/orders/{{.ID}}"><span><strong>{{.Code}}</strong> · {{.Name}} · {{.Phone}}
-      <small>{{.Created}} · {{t $.L (printf "shop.pay.%s" .Payment)}} · <span class="status s-{{.Status}}">{{t $.L (printf "shop.status.%s" .Status)}}</span> · {{money $.Cur .Total}}</small></span></a></li>
+      <small>{{$.Fmt.Stored .Created}} ·{{t $.L (printf "shop.pay.%s" .Payment)}} · <span class="status s-{{.Status}}">{{t $.L (printf "shop.status.%s" .Status)}}</span> · {{money $.Cur .Total}}</small></span></a></li>
   {{end}}</ul>
 </main>
 {{template "foot"}}{{end}}
@@ -17,7 +17,7 @@
   <p class="brand"><a href="/admin/shop/orders">{{t .L "shop.admin.back.orders"}}</a></p>
   <h1>{{t .L "shop.admin.order"}} {{.O.Code}} <span class="status s-{{.O.Status}}">{{t .L (printf "shop.status.%s" .O.Status)}}</span></h1>
   <p>{{.O.Name}} · <a href="tel:{{.O.Phone}}">{{.O.Phone}}</a><br>{{.O.Address}}{{if .O.Note}}<br>{{t .L "shop.admin.note"}} {{.O.Note}}{{end}}</p>
-  <p>{{t .L "shop.order.payment"}} {{t .L (printf "shop.pay.%s" .O.Payment)}} · {{t .L "shop.admin.placed"}} {{.O.Created}}</p>
+  <p>{{t .L "shop.order.payment"}} {{t .L (printf "shop.pay.%s" .O.Payment)}} · {{t .L "shop.admin.placed"}} {{$.Fmt.Stored .O.Created}}</p>
   <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
   <p class="price">{{t .L "shop.total"}} {{money .Cur .O.Total}}</p>
   {{if and (ne .O.Status "cancelled") (ne .O.Status "done")}}

@@ -44,4 +44,5 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerModules(sc, w)
 	registerMail(sc, w)
 	registerEvents(sc, w)
+	registerSettings(sc, w)
 }

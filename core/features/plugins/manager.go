@@ -55,6 +55,8 @@ type Manager struct {
 	UserOf func(*http.Request) (int64, string)
 	// Locale returns the language of a request; plugins receive it in sdk.HeaderLocale.
 	Locale func(*http.Request) string
+	// Format returns how the site writes dates and numbers for a request; plugins get it in the sdk.HeaderDate headers.
+	Format func(*http.Request) sdk.Format
 	// Render wraps plugin page envelopes in the active theme.
 	Render Renderer
 	// Bus receives the events plugins emit. Nil drops them.

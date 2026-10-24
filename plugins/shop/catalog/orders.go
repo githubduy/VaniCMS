@@ -61,7 +61,7 @@ func (s *Shop) checkoutRender(w http.ResponseWriter, r *http.Request, status int
 		form = url.Values{}
 	}
 	page(w, r, status, "checkout", map[string]any{"Lines": lines, "Total": total(lines),
-		"Cur": CurrencyOf(st.Currency), "S": st, "F": form, "Errors": errs}, sdk.Page{Title: "shop.checkout.title", NoIndex: true})
+		"Cur": s.CurrencyFor(r), "S": st, "F": form, "Errors": errs}, sdk.Page{Title: "shop.checkout.title", NoIndex: true})
 }
 
 func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
@@ -195,7 +195,7 @@ func (s *Shop) orderPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := s.StoreSettings(r.Context())
-	cur := CurrencyOf(o.Currency)
+	cur := CurrencyOf(o.Currency).In(sdk.FormatOf(r))
 	page(w, r, http.StatusOK, "order", map[string]any{"O": o, "Cur": cur, "S": st,
 		"BankName": bankName(st.BankBIN), "MsgLink": messageLink(st, o, cur)}, sdk.Page{Title: "Order " + o.Code, NoIndex: true})
 }
@@ -273,7 +273,7 @@ func (s *Shop) adminOrders(w http.ResponseWriter, r *http.Request) {
 	var newCount int
 	_ = s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM shop_orders WHERE status = 'new'`).Scan(&newCount)
 	render(w, r, http.StatusOK, "admin_orders", map[string]any{"Title": "shop.admin.orders", "Orders": list, "Status": status,
-		"Statuses": Statuses, "New": newCount, "Cur": CurrencyOf(s.StoreSettings(r.Context()).Currency)})
+		"Statuses": Statuses, "New": newCount, "Cur": s.CurrencyFor(r)})
 }
 
 func (s *Shop) adminOrder(w http.ResponseWriter, r *http.Request) {
@@ -283,7 +283,7 @@ func (s *Shop) adminOrder(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	render(w, r, http.StatusOK, "admin_order", map[string]any{"Title": "shop.admin.order", "O": o, "Cur": CurrencyOf(o.Currency), "Statuses": Statuses})
+	render(w, r, http.StatusOK, "admin_order", map[string]any{"Title": "shop.admin.order", "O": o, "Cur": CurrencyOf(o.Currency).In(sdk.FormatOf(r)), "Statuses": Statuses})
 }
 
 func (s *Shop) adminOrderStatus(w http.ResponseWriter, r *http.Request) {

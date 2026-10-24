@@ -58,6 +58,12 @@ func (p *Plugin) proxy(m *Manager) http.Handler {
 			r.Out.Header.Del(sdk.HeaderUser)
 			r.Out.Header.Del(sdk.HeaderRole)
 			r.Out.Header.Set(sdk.HeaderLocale, locale(m, r.In))
+			if m.Format != nil {
+				f := m.Format(r.In)
+				r.Out.Header.Set(sdk.HeaderDate, f.DateStyle)
+				r.Out.Header.Set(sdk.HeaderNumber, f.NumberStyle)
+				r.Out.Header.Set(sdk.HeaderTimezone, f.Zone)
+			}
 			if userOf != nil {
 				if id, role := userOf(r.In); id > 0 {
 					r.Out.Header.Set(sdk.HeaderUser, strconv.FormatInt(id, 10))

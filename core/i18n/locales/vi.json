@@ -262,5 +262,16 @@
   "password.error.mismatch": "Hai mật khẩu không giống nhau.",
   "login.forgot_link": "Quên mật khẩu?",
   "order.notify.subject": "Đơn hàng mới %s",
-  "order.notify.body": "Đơn hàng mới %s\n\nKhách: %s\nĐiện thoại: %s\nĐịa chỉ: %s\nThanh toán: %s\nTổng: %s %s\n\nMở trang đơn hàng trong quản trị để xác nhận."
+  "order.notify.body": "Đơn hàng mới %s\n\nKhách: %s\nĐiện thoại: %s\nĐịa chỉ: %s\nThanh toán: %s\nTổng: %s %s\n\nMở trang đơn hàng trong quản trị để xác nhận.",
+  "admin.settings": "Cài đặt chung",
+  "settings.title": "Cài đặt chung",
+  "settings.timezone": "Múi giờ",
+  "settings.timezone.help": "Ngày giờ trên trang và trong quản trị hiển thị theo múi giờ này. Cơ sở dữ liệu vẫn lưu theo UTC.",
+  "settings.date": "Kiểu ngày",
+  "settings.number": "Kiểu số và giá",
+  "settings.save": "Lưu",
+  "settings.saved": "Đã lưu cài đặt.",
+  "settings.error.timezone": "Múi giờ không hợp lệ. Chọn trong danh sách hoặc nhập tên IANA, ví dụ Asia/Ho_Chi_Minh.",
+  "settings.error.date": "Chọn kiểu ngày trong danh sách.",
+  "settings.error.number": "Chọn kiểu số trong danh sách."
 }

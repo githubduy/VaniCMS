@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/vanicms/vanicms/sdk"
 )
 
 var fold = map[rune]string{}
@@ -52,13 +54,14 @@ type Currency struct {
 	Code     string
 	Decimals int
 	Symbol   string
-	After    bool // symbol after the number (VND: 199,000 ₫)
+	After    bool   // symbol after the number (VND: 199,000 ₫)
+	Num      string // number style of the request's language, a key of sdk.NumberStyles; empty means comma-dot
 }
 
 // Currencies known in v1; others fall back to 2 decimals and the ISO code.
 var Currencies = map[string]Currency{
-	"VND": {"VND", 0, "₫", true}, "USD": {"USD", 2, "$", false}, "EUR": {"EUR", 2, "€", false},
-	"JPY": {"JPY", 0, "¥", false}, "GBP": {"GBP", 2, "£", false},
+	"VND": {Code: "VND", After: true, Symbol: "₫"}, "USD": {Code: "USD", Decimals: 2, Symbol: "$"}, "EUR": {Code: "EUR", Decimals: 2, Symbol: "€"},
+	"JPY": {Code: "JPY", Symbol: "¥"}, "GBP": {Code: "GBP", Decimals: 2, Symbol: "£"},
 }
 
 // CurrencyOf returns the currency for an ISO code.
@@ -66,7 +69,7 @@ func CurrencyOf(code string) Currency {
 	if c, ok := Currencies[code]; ok {
 		return c
 	}
-	return Currency{code, 2, code + " ", false}
+	return Currency{Code: code, Decimals: 2, Symbol: code + " "}
 }
 
 // ParseAmount reads "199000", "199,000" or "12.50" into minor units. ok=false for invalid or negative input.
@@ -87,36 +90,19 @@ func (c Currency) ParseAmount(s string) (int64, bool) {
 	return n, true
 }
 
-// Format shows minor units with thousands separators and the symbol.
+// Format shows minor units with the symbol and the separators of the number style (comma-dot unless In sets another).
 func (c Currency) Format(v int64) string {
-	neg := v < 0
-	if neg {
-		v = -v
-	}
-	pow := int64(1)
-	for i := 0; i < c.Decimals; i++ {
-		pow *= 10
-	}
-	whole := strconv.FormatInt(v/pow, 10)
-	var b strings.Builder
-	for i, r := range whole {
-		if i > 0 && (len(whole)-i)%3 == 0 {
-			b.WriteByte(',')
-		}
-		b.WriteRune(r)
-	}
-	num := b.String()
-	if c.Decimals > 0 {
-		f := strconv.FormatInt(v%pow, 10)
-		num += "." + strings.Repeat("0", c.Decimals-len(f)) + f
-	}
-	if neg {
-		num = "-" + num
-	}
+	num := sdk.Format{NumberStyle: c.Num}.Decimal(v, c.Decimals)
 	if c.After {
 		return num + " " + c.Symbol
 	}
 	return c.Symbol + num
+}
+
+// In returns the currency written in the number style of the request's language.
+func (c Currency) In(f sdk.Format) Currency {
+	c.Num = f.NumberStyle
+	return c
 }
 
 // Plain shows minor units as an editable number without separators or symbol ("12.50", "199000").
@@ -125,6 +111,6 @@ func (c Currency) Plain(v int64) string {
 		return strconv.FormatInt(v, 10)
 	}
 	f := c
-	f.Symbol, f.After = "", false
+	f.Symbol, f.After, f.Num = "", false, ""
 	return strings.ReplaceAll(f.Format(v), ",", "")
 }

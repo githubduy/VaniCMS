@@ -10,6 +10,7 @@ import (
 
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
+	"github.com/vanicms/vanicms/core/features/general"
 	"github.com/vanicms/vanicms/core/features/mail"
 	"github.com/vanicms/vanicms/core/features/media"
 	"github.com/vanicms/vanicms/core/features/menu"
@@ -60,6 +61,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	(&auth.Users{DB: s.DB}).Register(m)
 	(&media.Service{DB: s.DB, DataDir: s.DataDir}).Register(m)
 	s.Theme.Register(m)
+	(&general.Admin{DB: s.DB}).Register(m)
 	(&seo.Service{DB: s.DB, Entries: s.entries}).Register(m)
 	(&backup.Service{DB: s.DB, DataDir: s.DataDir, Version: s.Version}).Register(m)
 	(&pages.Service{DB: s.DB, Theme: s.Theme}).Register(m)

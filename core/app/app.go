@@ -14,6 +14,7 @@ import (
 	"github.com/vanicms/vanicms/core/app/httpapi"
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
+	"github.com/vanicms/vanicms/core/features/general"
 	"github.com/vanicms/vanicms/core/features/mail"
 	"github.com/vanicms/vanicms/core/features/menu"
 	"github.com/vanicms/vanicms/core/features/plugins"
@@ -68,7 +69,9 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	bus := hooks.New()
 	bus.On("order.created", mail.OrderNotifier(db, mailer))
 	pm.Bus = bus
+	pm.Format = general.Requests(db)
 	web.AssetVersion = fmt.Sprintf("%s-%d", version, time.Now().Unix())
+	web.Format = general.Requests(db)
 	web.Locale = func(r *http.Request) string {
 		return i18n.FromRequest(r, settings.Get(r.Context(), db, "core", "locale", i18n.Default))
 	}

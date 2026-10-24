@@ -22,9 +22,12 @@ const (
 
 // Headers set by the core on proxied requests.
 const (
-	HeaderToken = "X-Vani-Token"
-	HeaderUser  = "X-Vani-User" // authenticated user id, empty for visitors
-	HeaderRole  = "X-Vani-Role" // role of that user, e.g. "admin"
+	HeaderToken    = "X-Vani-Token"
+	HeaderUser     = "X-Vani-User"     // authenticated user id, empty for visitors
+	HeaderRole     = "X-Vani-Role"     // role of that user, e.g. "admin"
+	HeaderDate     = "X-Vani-Date"     // date style of the request's language, a key of DateStyles
+	HeaderNumber   = "X-Vani-Number"   // number style of the request's language, a key of NumberStyles
+	HeaderTimezone = "X-Vani-Timezone" // site time zone, an IANA name such as "Asia/Ho_Chi_Minh"
 )
 
 // HookFunc handles a hook call. The return value is sent back as JSON (filters use it).

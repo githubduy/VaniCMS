@@ -262,5 +262,16 @@
   "password.error.mismatch": "The two passwords are not the same.",
   "login.forgot_link": "Forgot your password?",
   "order.notify.subject": "New order %s",
-  "order.notify.body": "New order %s\n\nCustomer: %s\nPhone: %s\nAddress: %s\nPayment: %s\nTotal: %s %s\n\nOpen the orders page in the admin to confirm it."
+  "order.notify.body": "New order %s\n\nCustomer: %s\nPhone: %s\nAddress: %s\nPayment: %s\nTotal: %s %s\n\nOpen the orders page in the admin to confirm it.",
+  "admin.settings": "General settings",
+  "settings.title": "General settings",
+  "settings.timezone": "Time zone",
+  "settings.timezone.help": "Dates and times on the site and in the admin show in this time zone. The database keeps them in UTC.",
+  "settings.date": "Date",
+  "settings.number": "Numbers and prices",
+  "settings.save": "Save",
+  "settings.saved": "Saved.",
+  "settings.error.timezone": "Choose a time zone from the list or type a valid IANA name, such as Asia/Ho_Chi_Minh.",
+  "settings.error.date": "Choose a date style from the list.",
+  "settings.error.number": "Choose a number style from the list."
 }

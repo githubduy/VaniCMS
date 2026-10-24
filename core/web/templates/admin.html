@@ -29,7 +29,7 @@
       {{range .Links}}<li><a href="{{.URL}}">{{t $.L .Name}}</a></li>{{end}}
       {{if .CanContent}}<li><a href="/admin/pages">{{t .L "pages.title"}}</a></li><li><a href="/admin/menus">{{t .L "menu.title"}}</a></li>{{end}}
       {{if .CanPlugins}}<li><a href="/admin/plugins">{{t .L "plugins.title"}}</a></li>{{end}}
-      {{if .CanSettings}}<li><a href="/admin/appearance">{{t .L "admin.appearance"}}</a></li>{{end}}
+      {{if .CanSettings}}<li><a href="/admin/appearance">{{t .L "admin.appearance"}}</a></li><li><a href="/admin/settings">{{t .L "admin.settings"}}</a></li>{{end}}
       {{if .CanSettings}}<li><a href="/admin/mail">{{t .L "mail.title"}}</a></li>{{end}}
       {{if .CanUsers}}<li><a href="/admin/users">{{t .L "users.title"}}</a></li>{{end}}
       {{if .CanBackup}}<li><a href="/admin/backup">{{t .L "admin.backup"}}</a></li>{{end}}

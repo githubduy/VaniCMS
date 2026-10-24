@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/vanicms/vanicms/core/i18n"
+	"github.com/vanicms/vanicms/sdk"
 )
 
 //go:embed templates/*.html assets/* themes
@@ -23,6 +24,9 @@ var AssetVersion = "dev"
 
 // Locale returns the language of a request. The app sets it (visitor choice, then the site default).
 var Locale = func(*http.Request) string { return i18n.Default }
+
+// Format returns how the site writes dates and numbers for a request. The app sets it from the settings.
+var Format = func(*http.Request) sdk.Format { return sdk.DefaultFormat(i18n.Default) }
 
 // T holds all parsed templates; execute by file name, e.g. "setup.html".
 var T = template.Must(template.New("").Funcs(template.FuncMap{
@@ -58,12 +62,14 @@ func PagePath(r *http.Request) string {
 	return "/" + section
 }
 
-// Render writes an admin or setup page. The template also gets L (the language) and Path.
+// Render writes an admin or setup page. The template also gets L (the language), Fmt (how dates and numbers
+// are written) and Path.
 func Render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
 	}
 	data["L"] = Locale(r)
+	data["Fmt"] = Format(r)
 	data["Path"] = PagePath(r)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)

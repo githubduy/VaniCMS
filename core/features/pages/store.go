@@ -99,8 +99,7 @@ func (s *Service) all(ctx context.Context) ([]listRow, error) {
 		if err := rows.Scan(&l.ID, &l.Slug, &l.Title, &l.Status, &updated); err != nil {
 			return nil, err
 		}
-		t, _ := time.Parse(timeLayout, updated)
-		l.Updated = t.Local().Format("2006-01-02 15:04")
+		l.Updated = updated
 		out = append(out, l)
 	}
 	return out, rows.Err()
