@@ -24,13 +24,16 @@
     <div>
       <h1>{{.P.Name}}</h1>
       <p class="price">{{if .P.SalePrice.Valid}}<s>{{money .Cur .P.Price}}</s> {{money .Cur .P.SalePrice.Int64}}{{else}}{{money .Cur .P.Price}}{{end}}</p>
+      <form method="post" action="/shop/cart/add" class="buy">
       {{if gt (len .P.Variants) 1}}
-      <label>Choose <select name="variant">
-        {{range .P.Variants}}<option value="{{.ID}}" {{if and .Stock.Valid (le .Stock.Int64 0)}}disabled{{end}}>{{.Label}} — {{money $.Cur .Price}}</option>{{end}}
+      <label>Choose <select name="variant" required>
+        {{range .P.Variants}}<option value="{{.ID}}" {{if and .Stock.Valid (le .Stock.Int64 0)}}disabled{{end}}>{{.Label}} — {{money $.Cur .Price}}{{if and .Stock.Valid (le .Stock.Int64 0)}} (sold out){{end}}</option>{{end}}
       </select></label>
-      {{end}}
+      {{else}}{{with index .P.Variants 0}}<input type="hidden" name="variant" value="{{.ID}}">{{end}}{{end}}
+      <label>Quantity <input name="qty" type="number" min="1" max="99" value="1" style="width:6em"></label>
+      <button>Add to cart</button>
+      </form>
       {{if .P.Description}}<p>{{.P.Description}}</p>{{end}}
-      <p class="hint">Cart and checkout arrive in M3.</p>
     </div>
   </div>
 </main>

@@ -13,9 +13,7 @@ type Shop struct{ DB *sql.DB }
 
 // Currency reads the store currency from core settings (VND until the store config step in M3).
 func (s *Shop) Currency(ctx context.Context) Currency {
-	code := "VND"
-	_ = s.DB.QueryRowContext(ctx, `SELECT value FROM settings WHERE owner='core' AND key='currency'`).Scan(&code)
-	return CurrencyOf(code)
+	return CurrencyOf(s.StoreSettings(ctx).Currency)
 }
 
 // Input is a validated product form.

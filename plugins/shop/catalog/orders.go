@@ -1,0 +1,320 @@
+package catalog
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	qrcode "github.com/skip2/go-qrcode"
+)
+
+// Order is a placed order with its lines.
+type Order struct {
+	ID                                               int64
+	Code, Token, Name, Phone, Address, Note, Payment string
+	Status, Currency, Created                        string
+	Total                                            int64
+	Lines                                            []Line
+}
+
+// Statuses in their normal order; "cancelled" is allowed from any status except done.
+var Statuses = []string{"new", "confirmed", "shipping", "done", "cancelled"}
+
+var errStock = errors.New("not enough stock")
+
+func randomCode(n int) string {
+	const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no 0/O/1/I
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	for i := range b {
+		b[i] = alphabet[int(b[i])%len(alphabet)]
+	}
+	return string(b)
+}
+
+func (s *Shop) checkoutPage(w http.ResponseWriter, r *http.Request) {
+	s.checkoutRender(w, r, http.StatusOK, nil, nil)
+}
+
+func (s *Shop) checkoutRender(w http.ResponseWriter, r *http.Request, status int, form url.Values, errs []string) {
+	ctx := r.Context()
+	var lines []Line
+	if cart := cartID(w, r, false); cart != "" {
+		lines, _ = s.Lines(ctx, s.DB, cart)
+	}
+	if len(lines) == 0 {
+		http.Redirect(w, r, "/shop/cart", http.StatusSeeOther)
+		return
+	}
+	st := s.StoreSettings(ctx)
+	if form == nil {
+		form = url.Values{}
+	}
+	render(w, status, "checkout", map[string]any{"Title": "Checkout", "Lines": lines, "Total": total(lines),
+		"Cur": CurrencyOf(st.Currency), "S": st, "F": form, "Errors": errs})
+}
+
+func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	_ = r.ParseForm()
+	f := func(k string) string { return strings.TrimSpace(r.PostFormValue(k)) }
+	if f("website") != "" { // honeypot: humans never see this field
+		http.Error(w, "Bad request", http.StatusBadRequest)
+		return
+	}
+	st := s.StoreSettings(ctx)
+	pay := f("payment")
+	var errs []string
+	if f("name") == "" || len(f("name")) > 120 {
+		errs = append(errs, "Enter your name.")
+	}
+	if digits := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, f("phone")); len(digits) < 8 || len(digits) > 15 {
+		errs = append(errs, "Enter a valid phone number.")
+	}
+	if f("address") == "" || len(f("address")) > 400 {
+		errs = append(errs, "Enter the delivery address.")
+	}
+	if !(pay == "cod" && st.COD || pay == "bank" && st.Bank || pay == "message" && st.Message) {
+		errs = append(errs, "Choose how you want to pay.")
+	}
+	if len(errs) > 0 {
+		s.checkoutRender(w, r, http.StatusUnprocessableEntity, r.PostForm, errs)
+		return
+	}
+	cart := cartID(w, r, false)
+	o, err := s.placeOrder(ctx, cart, Order{Name: f("name"), Phone: f("phone"), Address: f("address"), Note: f("note"), Payment: pay, Currency: st.Currency})
+	switch {
+	case errors.Is(err, errStock):
+		s.checkoutRender(w, r, http.StatusConflict, r.PostForm, []string{err.Error() + ": please lower the quantity."})
+		return
+	case err != nil:
+		http.Error(w, "Could not place the order", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/shop/order/"+o.Code+"?t="+o.Token, http.StatusSeeOther)
+}
+
+// placeOrder turns the cart into an order in one transaction: checks and decrements stock, copies prices, empties the cart.
+func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return o, err
+	}
+	defer tx.Rollback()
+	lines, err := s.Lines(ctx, tx, cart)
+	if err != nil || len(lines) == 0 {
+		return o, errors.New("cart is empty")
+	}
+	for _, l := range lines {
+		if l.Stock.Valid && l.Stock.Int64 < l.Qty {
+			return o, fmt.Errorf("%w for %s (only %d left)", errStock, l.Name, l.Stock.Int64)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE shop_variants SET stock = stock - ? WHERE id = ? AND stock IS NOT NULL`, l.Qty, l.VariantID); err != nil {
+			return o, err
+		}
+	}
+	tok := make([]byte, 16)
+	_, _ = rand.Read(tok)
+	o.Code, o.Token, o.Total = randomCode(8), hex.EncodeToString(tok), total(lines)
+	res, err := tx.ExecContext(ctx, `INSERT INTO shop_orders (code, view_token, customer_name, phone, address, note, payment, currency, total)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, o.Code, o.Token, o.Name, o.Phone, o.Address, o.Note, o.Payment, o.Currency, o.Total)
+	if err != nil {
+		return o, err
+	}
+	o.ID, _ = res.LastInsertId()
+	for _, l := range lines {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO shop_order_items (order_id, product_id, variant_id, name, price, qty) VALUES (?, ?, ?, ?, ?, ?)`,
+			o.ID, l.ProductID, l.VariantID, l.Name, l.Price, l.Qty); err != nil {
+			return o, err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM shop_cart_items WHERE cart = ?`, cart); err != nil {
+		return o, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (NULL, 'order.created', 'shop_order', ?, ?)`,
+		o.ID, o.Code); err != nil {
+		return o, err
+	}
+	return o, tx.Commit()
+}
+
+func (s *Shop) loadOrder(ctx context.Context, where string, arg any) (Order, error) {
+	var o Order
+	err := s.DB.QueryRowContext(ctx, `SELECT id, code, view_token, customer_name, phone, address, note, payment, status, currency, total, created_at
+		FROM shop_orders WHERE `+where, arg).Scan(&o.ID, &o.Code, &o.Token, &o.Name, &o.Phone, &o.Address, &o.Note, &o.Payment, &o.Status, &o.Currency, &o.Total, &o.Created)
+	if err != nil {
+		return o, err
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT COALESCE(variant_id, 0), name, price, qty FROM shop_order_items WHERE order_id = ?`, o.ID)
+	if err != nil {
+		return o, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var l Line
+		if err := rows.Scan(&l.VariantID, &l.Name, &l.Price, &l.Qty); err != nil {
+			return o, err
+		}
+		o.Lines = append(o.Lines, l)
+	}
+	return o, rows.Err()
+}
+
+// customerOrder loads an order only when the secret token from the link matches.
+func (s *Shop) customerOrder(r *http.Request) (Order, bool) {
+	o, err := s.loadOrder(r.Context(), `code = ?`, r.PathValue("code"))
+	if err != nil || subtle.ConstantTimeCompare([]byte(o.Token), []byte(r.URL.Query().Get("t"))) != 1 {
+		return o, false
+	}
+	return o, true
+}
+
+func (s *Shop) orderPage(w http.ResponseWriter, r *http.Request) {
+	o, ok := s.customerOrder(r)
+	if !ok {
+		http.Error(w, "Order not found", http.StatusNotFound)
+		return
+	}
+	st := s.StoreSettings(r.Context())
+	cur := CurrencyOf(o.Currency)
+	render(w, http.StatusOK, "order", map[string]any{"Title": "Order " + o.Code, "O": o, "Cur": cur, "S": st,
+		"BankName": bankName(st.BankBIN), "MsgLink": messageLink(st, o, cur)})
+}
+
+func (s *Shop) orderQR(w http.ResponseWriter, r *http.Request) {
+	o, ok := s.customerOrder(r)
+	st := s.StoreSettings(r.Context())
+	if !ok || o.Payment != "bank" || st.BankBIN == "" || o.Currency != "VND" {
+		http.NotFound(w, r)
+		return
+	}
+	png, err := qrcode.Encode(VietQR(st.BankBIN, st.BankAccount, o.Total, o.Code), qrcode.Medium, 320)
+	if err != nil {
+		http.Error(w, "QR error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "private, max-age=3600")
+	_, _ = w.Write(png)
+}
+
+func bankName(bin string) string {
+	for _, b := range Banks {
+		if b[0] == bin {
+			return b[1]
+		}
+	}
+	return bin
+}
+
+// messageLink opens the owner's chat app with the order prefilled (Zalo has no text parameter).
+func messageLink(st Store, o Order, cur Currency) string {
+	text := url.QueryEscape(fmt.Sprintf("Order %s — %s — %s", o.Code, o.Name, cur.Format(o.Total)))
+	id := strings.TrimSpace(st.MsgID)
+	digits := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, id)
+	switch st.MsgApp {
+	case "zalo":
+		return "https://zalo.me/" + digits
+	case "whatsapp":
+		return "https://wa.me/" + digits + "?text=" + text
+	case "messenger":
+		return "https://m.me/" + url.PathEscape(id)
+	case "telegram":
+		return "https://t.me/" + url.PathEscape(strings.TrimPrefix(id, "@"))
+	}
+	return ""
+}
+
+// ---- admin ----
+
+func (s *Shop) adminOrders(w http.ResponseWriter, r *http.Request) {
+	status := r.URL.Query().Get("status")
+	q, args := `SELECT id, code, customer_name, phone, payment, status, currency, total, created_at FROM shop_orders`, []any{}
+	if status != "" {
+		q, args = q+` WHERE status = ?`, append(args, status)
+	}
+	rows, err := s.DB.QueryContext(r.Context(), q+` ORDER BY id DESC LIMIT 300`, args...)
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+	var list []Order
+	for rows.Next() {
+		var o Order
+		if err := rows.Scan(&o.ID, &o.Code, &o.Name, &o.Phone, &o.Payment, &o.Status, &o.Currency, &o.Total, &o.Created); err == nil {
+			list = append(list, o)
+		}
+	}
+	var newCount int
+	_ = s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM shop_orders WHERE status = 'new'`).Scan(&newCount)
+	render(w, http.StatusOK, "admin_orders", map[string]any{"Title": "Orders", "Orders": list, "Status": status,
+		"Statuses": Statuses, "New": newCount, "Cur": CurrencyOf(s.StoreSettings(r.Context()).Currency)})
+}
+
+func (s *Shop) adminOrder(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	o, err := s.loadOrder(r.Context(), `id = ?`, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	render(w, http.StatusOK, "admin_order", map[string]any{"Title": "Order " + o.Code, "O": o, "Cur": CurrencyOf(o.Currency), "Statuses": Statuses})
+}
+
+func (s *Shop) adminOrderStatus(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	next := r.FormValue("status")
+	o, err := s.loadOrder(ctx, `id = ?`, id)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	valid := false
+	for _, st := range Statuses {
+		valid = valid || st == next
+	}
+	if !valid || o.Status == "cancelled" || o.Status == "done" && next == "cancelled" {
+		http.Error(w, "This status change is not allowed", http.StatusUnprocessableEntity)
+		return
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+	if next == "cancelled" { // put tracked stock back
+		for _, l := range o.Lines {
+			_, _ = tx.ExecContext(ctx, `UPDATE shop_variants SET stock = stock + ? WHERE id = ? AND stock IS NOT NULL`, l.Qty, l.VariantID)
+		}
+	}
+	uid, _ := strconv.ParseInt(r.Header.Get("X-Vani-User"), 10, 64)
+	_, err1 := tx.ExecContext(ctx, `UPDATE shop_orders SET status = ?, updated_at = datetime('now') WHERE id = ?`, next, id)
+	_, err2 := tx.ExecContext(ctx, `INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (?, 'order.status', 'shop_order', ?, ?)`,
+		uid, id, o.Status+" → "+next)
+	if err1 != nil || err2 != nil || tx.Commit() != nil {
+		http.Error(w, "Could not update", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/admin/shop/orders/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}

@@ -1,0 +1,65 @@
+{{define "admin_orders"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">VaniCMS admin</a></p>
+  <h1>Orders {{if .New}}<span class="badge">{{.New}} new</span>{{end}}</h1>
+  <p class="filters"><a href="/admin/shop/orders" {{if not .Status}}aria-current="page"{{end}}>All</a>
+    {{range .Statuses}} · <a href="?status={{.}}" {{if eq $.Status .}}aria-current="page"{{end}}>{{.}}</a>{{end}}</p>
+  {{if not .Orders}}<p class="hint">No orders yet.</p>{{end}}
+  <ul class="rows">{{range .Orders}}
+    <li><a href="/admin/shop/orders/{{.ID}}"><span><strong>{{.Code}}</strong> · {{.Name}} · {{.Phone}}
+      <small>{{.Created}} · {{.Payment}} · <span class="status s-{{.Status}}">{{.Status}}</span> · {{money $.Cur .Total}}</small></span></a></li>
+  {{end}}</ul>
+</main>
+{{template "foot"}}{{end}}
+
+{{define "admin_order"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin/shop/orders">← Orders</a></p>
+  <h1>Order {{.O.Code}} <span class="status s-{{.O.Status}}">{{.O.Status}}</span></h1>
+  <p>{{.O.Name}} · <a href="tel:{{.O.Phone}}">{{.O.Phone}}</a><br>{{.O.Address}}{{if .O.Note}}<br>Note: {{.O.Note}}{{end}}</p>
+  <p>Payment: {{.O.Payment}} · Placed {{.O.Created}}</p>
+  <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
+  <p class="price">Total: {{money .Cur .O.Total}}</p>
+  {{if and (ne .O.Status "cancelled") (ne .O.Status "done")}}
+  <form method="post" action="/admin/shop/orders/{{.O.ID}}/status" class="actions">
+    {{range .Statuses}}{{if ne . $.O.Status}}<button name="status" value="{{.}}" {{if eq . "cancelled"}}class="secondary"{{end}}>Mark {{.}}</button>{{end}}{{end}}
+  </form>
+  {{end}}
+</main>
+{{template "foot"}}{{end}}
+
+{{define "admin_store"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">VaniCMS admin</a></p>
+  <h1>Store settings</h1>
+  {{if .Saved}}<p class="ok" role="status">Saved.</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <form method="post" class="card form-wide">
+    <label>Shop name <input name="name" value="{{.S.Name}}" required></label>
+    <div class="row2">
+      <label>Country (ISO code) <input name="country" value="{{.S.Country}}" maxlength="2" required></label>
+      <label>Currency <select name="currency">{{range $code, $c := .Currencies}}<option {{if eq $code $.S.Currency}}selected{{end}}>{{$code}}</option>{{end}}</select></label>
+    </div>
+    <fieldset><legend>How customers pay</legend>
+      <label class="radio"><input type="checkbox" name="cod" value="1" {{if .S.COD}}checked{{end}}> Cash on delivery</label>
+      <label class="radio"><input type="checkbox" name="bank" value="1" {{if .S.Bank}}checked{{end}}> Bank transfer</label>
+      <div class="row2">
+        <label>Bank (VietQR) <select name="bank_bin"><option value="">—</option>{{range .Banks}}<option value="{{index . 0}}" {{if eq (index . 0) $.S.BankBIN}}selected{{end}}>{{index . 1}}</option>{{end}}</select></label>
+        <label>Account number <input name="bank_account" value="{{.S.BankAccount}}" inputmode="numeric"></label>
+      </div>
+      <label>Account holder <input name="bank_holder" value="{{.S.BankHolder}}"></label>
+      <label>Bank details outside Vietnam (IBAN, SWIFT…) <textarea name="bank_details" rows="2">{{.S.BankDetails}}</textarea></label>
+      <label class="radio"><input type="checkbox" name="message" value="1" {{if .S.Message}}checked{{end}}> Confirm orders by message</label>
+      <div class="row2">
+        <label>App <select name="msg_app">
+          <option value="zalo" {{if eq .S.MsgApp "zalo"}}selected{{end}}>Zalo</option>
+          <option value="whatsapp" {{if eq .S.MsgApp "whatsapp"}}selected{{end}}>WhatsApp</option>
+          <option value="messenger" {{if eq .S.MsgApp "messenger"}}selected{{end}}>Messenger</option>
+          <option value="telegram" {{if eq .S.MsgApp "telegram"}}selected{{end}}>Telegram</option></select></label>
+        <label>Phone / page / username <input name="msg_id" value="{{.S.MsgID}}"></label>
+      </div>
+    </fieldset>
+    <button>Save</button>
+  </form>
+</main>
+{{template "foot"}}{{end}}

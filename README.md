@@ -4,13 +4,15 @@ Open-source CMS in Go, following the WordPress philosophy: download one file, ru
 
 License: GPL-3.0. Plan: [docs/plan.md](docs/plan.md).
 
-## Status: M2 (shop catalog + media)
+## Status: M3 (cart, checkout, orders)
 
-- Setup wizard (M1), then `/login` with lockout after 5 wrong passwords (15 min); `/admin` dashboard lists plugin pages.
-- Media: paste (Ctrl+V), drag-drop or choose photos; the browser shrinks them, the core re-processes every image (EXIF rotation, white background, ≤ 1600 px, < 900 KB, 800/400 px versions, SHA-256 de-duplication). 8 MB photo ≈ 1.5 s.
-- Shop plugin (separate process, its own migrations run by the core): products with category, photos, up to 2 options → variants with their own price/stock, draft/publish; public `/shop` and `/shop/{slug}`.
-- Every non-GET request from another site is refused (Origin check), including plugin forms.
-- Cart and checkout: M3.
+- Setup wizard, admin login with lockout, media upload (paste/drag-drop, < 900 KB), products with variants (M1–M2).
+- Cart kept on the server (cookie), checkout without an account, works with JavaScript off.
+- Payment: cash on delivery, bank transfer (VietQR code for Vietnamese banks, free-text IBAN/SWIFT elsewhere), or confirm by message (Zalo, WhatsApp, Messenger, Telegram link).
+- Stock checked and reduced in the same transaction as the order; cancelling puts it back.
+- Customer order page needs the secret link; admin order list with status filter, new-order count, status changes logged in `audit_log`.
+- Store settings: name, country, currency (VND, USD, EUR, JPY, GBP), payment methods.
+- Not yet: e-mail/notification on new orders (needs core hook calls), themes (M4).
 
 ## Layout (go.work)
 

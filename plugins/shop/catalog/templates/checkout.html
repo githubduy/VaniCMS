@@ -1,0 +1,61 @@
+{{define "cart"}}{{template "head" .}}
+<main class="home wide">
+  <p><a href="/shop">← Continue shopping</a></p>
+  <h1>Cart</h1>
+  {{if not .Lines}}<p class="hint">Your cart is empty.</p>{{else}}
+  <form method="post" action="/shop/cart/update" class="card form-wide">
+    <table class="variants"><thead><tr><th>Product</th><th>Qty</th><th>Total</th></tr></thead><tbody>
+    {{range .Lines}}<tr><td><a href="/shop/{{.Slug}}">{{.Name}}</a><br><small>{{money $.Cur .Price}}</small></td>
+      <td><input name="qty_{{.VariantID}}" type="number" min="0" max="99" value="{{.Qty}}" aria-label="Quantity of {{.Name}}" style="width:5em"></td>
+      <td>{{money $.Cur .Sub}}</td></tr>{{end}}
+    </tbody></table>
+    <p class="price">Total: {{money .Cur .Total}}</p>
+    <div class="actions"><button class="secondary">Update cart</button><a class="button" href="/shop/checkout">Checkout</a></div>
+  </form>
+  {{end}}
+</main>
+{{template "foot"}}{{end}}
+
+{{define "checkout"}}{{template "head" .}}
+<main class="home wide">
+  <p><a href="/shop/cart">← Cart</a></p>
+  <h1>Checkout</h1>
+  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <form method="post" action="/shop/checkout" class="card form-wide">
+    <label>Full name <input name="name" required autocomplete="name" value="{{.F.Get "name"}}"></label>
+    <label>Phone <input name="phone" required type="tel" autocomplete="tel" value="{{.F.Get "phone"}}"></label>
+    <label>Delivery address <textarea name="address" required rows="2" autocomplete="street-address">{{.F.Get "address"}}</textarea></label>
+    <label>Note <input name="note" value="{{.F.Get "note"}}"></label>
+    <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <fieldset><legend>Payment</legend>
+      {{if .S.COD}}<label class="radio"><input type="radio" name="payment" value="cod" required {{if eq (.F.Get "payment") "cod"}}checked{{end}}> Cash on delivery</label>{{end}}
+      {{if .S.Bank}}<label class="radio"><input type="radio" name="payment" value="bank" required {{if eq (.F.Get "payment") "bank"}}checked{{end}}> Bank transfer</label>{{end}}
+      {{if .S.Message}}<label class="radio"><input type="radio" name="payment" value="message" required {{if eq (.F.Get "payment") "message"}}checked{{end}}> Confirm by message ({{.S.MsgApp}})</label>{{end}}
+    </fieldset>
+    <ul class="rows">{{range .Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
+    <p class="price">Total: {{money .Cur .Total}}</p>
+    <button>Place order</button>
+  </form>
+</main>
+{{template "foot"}}{{end}}
+
+{{define "order"}}{{template "head" .}}
+<main class="home wide">
+  <h1>Thank you, {{.O.Name}}!</h1>
+  <p>Order <strong>{{.O.Code}}</strong> · Status: {{.O.Status}} · Keep this page's link to check your order.</p>
+  <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
+  <p class="price">Total: {{money .Cur .O.Total}}</p>
+  {{if eq .O.Payment "cod"}}<p>Payment: <strong>Cash on delivery</strong>. Please prepare {{money .Cur .O.Total}}.</p>{{end}}
+  {{if eq .O.Payment "bank"}}
+    <h2>Bank transfer</h2>
+    {{if and .S.BankBIN (eq .O.Currency "VND")}}
+      <img src="/shop/order/{{.O.Code}}/qr.png?t={{.O.Token}}" alt="VietQR code for {{money .Cur .O.Total}}" width="240" height="240">
+      <p>Scan with your banking app, or transfer manually:</p>
+      <p>Bank: <strong>{{.BankName}}</strong><br>Account: <strong>{{.S.BankAccount}}</strong><br>Holder: <strong>{{.S.BankHolder}}</strong><br>
+      Amount: <strong>{{money .Cur .O.Total}}</strong><br>Message: <strong>{{.O.Code}}</strong></p>
+    {{else}}<p style="white-space:pre-line">{{.S.BankDetails}}</p><p>Reference: <strong>{{.O.Code}}</strong></p>{{end}}
+  {{end}}
+  {{if and (eq .O.Payment "message") .MsgLink}}<p><a class="button" href="{{.MsgLink}}" rel="noopener" target="_blank">Send the order by {{.S.MsgApp}}</a></p>{{end}}
+  <p><a href="/shop">Back to the shop</a></p>
+</main>
+{{template "foot"}}{{end}}

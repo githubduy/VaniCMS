@@ -42,4 +42,40 @@ CREATE TABLE IF NOT EXISTS shop_variants (
 );
 CREATE INDEX IF NOT EXISTS shop_variants_product ON shop_variants(product_id);
 `,
+	"002_orders.sql": `
+CREATE TABLE IF NOT EXISTS shop_carts (
+	token_hash TEXT PRIMARY KEY,
+	updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS shop_cart_items (
+	cart TEXT NOT NULL REFERENCES shop_carts(token_hash) ON DELETE CASCADE,
+	variant_id INTEGER NOT NULL REFERENCES shop_variants(id) ON DELETE CASCADE,
+	qty INTEGER NOT NULL CHECK (qty > 0),
+	PRIMARY KEY (cart, variant_id)
+);
+CREATE TABLE IF NOT EXISTS shop_orders (
+	id INTEGER PRIMARY KEY,
+	code TEXT NOT NULL UNIQUE,
+	view_token TEXT NOT NULL,          -- secret part of the customer's order link
+	customer_name TEXT NOT NULL,
+	phone TEXT NOT NULL,
+	address TEXT NOT NULL,
+	note TEXT NOT NULL DEFAULT '',
+	payment TEXT NOT NULL CHECK (payment IN ('cod','bank','message')),
+	status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','confirmed','shipping','done','cancelled')),
+	currency TEXT NOT NULL,
+	total INTEGER NOT NULL,
+	created_at TEXT NOT NULL DEFAULT (datetime('now')),
+	updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS shop_order_items (
+	order_id INTEGER NOT NULL REFERENCES shop_orders(id) ON DELETE CASCADE,
+	product_id INTEGER,
+	variant_id INTEGER,
+	name TEXT NOT NULL,                -- name and price as they were when ordered
+	price INTEGER NOT NULL,
+	qty INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS shop_orders_status ON shop_orders(status, id);
+`,
 }
