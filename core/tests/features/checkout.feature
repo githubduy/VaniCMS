@@ -6,6 +6,7 @@ Feature: Cart, checkout and orders (journey 03:30 → 04:20)
     And VaniCMS starts with the shop plugin
     And setup is completed
     And the shop has the product "T-shirt" priced "199000" with sizes "S, M" and stock 5
+    And the store is published
 
   Scenario: A visitor orders with cash on delivery, without an account and without JavaScript
     When a visitor adds 2 of "T-shirt" size "M" to the cart

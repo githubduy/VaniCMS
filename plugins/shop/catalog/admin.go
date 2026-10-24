@@ -19,6 +19,7 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Nav("Cart", "/shop/cart")
 	p.Home("/shop")
 	p.Index(s.Index)
+	p.Checks(s.Checks)
 	p.Handle("GET /products.json", s.productsJSON)
 	p.AdminLink("Orders", "/admin/shop/orders")
 	p.AdminLink("Products", "/admin/shop/products")

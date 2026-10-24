@@ -57,7 +57,11 @@ func (s *Service) siteName(r *http.Request) string {
 
 func (s *Service) robots(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
-	b.WriteString("User-agent: *\nDisallow: /admin\nDisallow: /setup\nDisallow: /login\nAllow: /\n\n")
+	if s.get(r, "published") != "1" { // not published yet: nothing may be indexed
+		b.WriteString("User-agent: *\nDisallow: /\n\n")
+	} else {
+		b.WriteString("User-agent: *\nDisallow: /admin\nDisallow: /setup\nDisallow: /login\nAllow: /\n\n")
+	}
 	if s.get(r, "ai_bots") == "block" {
 		for _, bot := range AIBots {
 			fmt.Fprintf(&b, "User-agent: %s\nDisallow: /\n\n", bot)

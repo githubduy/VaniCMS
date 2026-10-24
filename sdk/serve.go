@@ -35,6 +35,7 @@ type Plugin struct {
 	mux      *http.ServeMux
 	hooks    map[string]HookFunc
 	index    func(context.Context) ([]Entry, error)
+	checks   func(context.Context) []Check
 }
 
 // New starts describing a plugin.
@@ -131,6 +132,7 @@ func (p *Plugin) handler(token string) http.Handler {
 		}
 		writeJSON(w, entries)
 	})
+	m.HandleFunc("GET /_vani/checks", p.serveChecks)
 	m.Handle("/", p.mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if subtle.ConstantTimeCompare([]byte(r.Header.Get(HeaderToken)), []byte(token)) != 1 {

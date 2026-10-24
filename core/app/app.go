@@ -2,6 +2,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"log"
@@ -14,6 +15,7 @@ import (
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
 	"github.com/vanicms/vanicms/core/features/plugins"
+	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/features/theme"
 	"github.com/vanicms/vanicms/core/migrations"
 	"github.com/vanicms/vanicms/core/shared/config"
@@ -70,6 +72,14 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		log.Println(e)
 	}
 	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h}, nil
+}
+
+// StartPath is the page the browser opens on start: setup until the first owner exists, then the dashboard.
+func (a *App) StartPath() string {
+	if settings.Get(context.Background(), a.DB, "core", "setup_done", "") == "1" {
+		return "/admin"
+	}
+	return "/setup"
 }
 
 // Close stops plugins and closes the DB.

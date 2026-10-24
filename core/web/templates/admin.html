@@ -1,11 +1,34 @@
 {{define "admin.html"}}{{template "head" .}}
-<main class="home">
+<main class="home wide">
   <p class="brand">VaniCMS admin</p>
   <h1>Dashboard</h1>
-  <ul class="links">
-    {{range .Links}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}
-    <li><a href="/admin/backup">Backup and restore</a></li>
-  </ul>
+  {{if .JustPublished}}<p class="ok" role="status">Your store is live.</p>{{end}}
+  {{range .Problems}}<p class="error" role="alert">Not ready yet: {{.}}</p>{{end}}
+
+  <section class="card form-wide">
+    {{if .Published}}
+      <h2>Your store is live</h2>
+      <p><a href="{{.Base}}/">{{.Base}}/</a></p>
+      <form method="post" action="/admin/unpublish" class="actions"><button class="secondary">Take the store offline</button></form>
+    {{else}}
+      <h2>Publish your store</h2>
+      <p class="hint">Visitors see a "Coming soon" page until you publish. You can preview the store as you build it.</p>
+      <ul class="checks">
+        {{range .Checks}}<li class="{{if .OK}}ok{{else}}todo{{end}}"><span aria-hidden="true">{{if .OK}}✓{{else}}○{{end}}</span>
+          {{if and (not .OK) .URL}}<a href="{{.URL}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}{{if .Detail}} <small>({{.Detail}})</small>{{end}}</li>{{end}}
+      </ul>
+      <form method="post" action="/admin/publish" class="actions"><button>Publish the store</button></form>
+    {{end}}
+  </section>
+
+  <section class="card form-wide">
+    <h2>Manage</h2>
+    <ul class="links">
+      {{range .Links}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}
+      <li><a href="/admin/appearance">Appearance</a></li>
+      <li><a href="/admin/backup">Backup and restore</a></li>
+    </ul>
+  </section>
   <form method="post" action="/logout"><button class="secondary">Log out</button></form>
 </main>
 {{template "foot"}}{{end}}

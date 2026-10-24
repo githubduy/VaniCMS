@@ -58,7 +58,7 @@ func run(dataDir string, port int, openBrowser bool) error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	if openBrowser {
-		_ = browser.Open(url + "/setup")
+		_ = browser.Open(url + a.StartPath())
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)

@@ -32,4 +32,5 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the response has header "([^"]*)" containing "([^"]*)"$`, w.responseHeader)
 	sc.Step(`^a visitor posts to "([^"]*)" without a token$`, w.rawPost)
 	registerBackup(sc, w)
+	registerPublish(sc, w)
 }

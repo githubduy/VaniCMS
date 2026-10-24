@@ -6,6 +6,7 @@ Feature: Backup and restore
     And VaniCMS starts with the shop plugin
     And setup is completed
     And the shop has the product "T-shirt" priced "199000" with sizes "S, M" and stock 5
+    And the store is published
 
   Scenario: The owner downloads a backup and restores it on a fresh install
     When the owner downloads a backup

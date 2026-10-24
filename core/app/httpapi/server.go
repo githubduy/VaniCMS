@@ -29,6 +29,7 @@ type Mounter interface {
 	Nav() []sdk.Link
 	Home(variant string) http.Handler
 	Index(context.Context) []sdk.Entry
+	Checks(context.Context) []sdk.Check
 }
 
 // Server holds what handlers need.
@@ -54,13 +55,15 @@ func (s *Server) Handler() (http.Handler, []error) {
 	(&seo.Service{DB: s.DB, Entries: s.Plugins.Index}).Register(m)
 	(&backup.Service{DB: s.DB, DataDir: s.DataDir, Version: s.Version}).Register(m)
 	m.HandleFunc("GET /admin", s.admin)
+	m.HandleFunc("POST /admin/publish", s.publish)
+	m.HandleFunc("POST /admin/unpublish", s.unpublish)
 	errs := s.Plugins.Mount(m)
-	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(auth.RequireAdmin(s.DB, m)))),
+	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.RequireAdmin(s.DB, m))))),
 		"/admin/backup/restore", "/setup/restore")), errs
 }
 
 func (s *Server) admin(w http.ResponseWriter, r *http.Request) {
-	web.Render(w, http.StatusOK, "admin.html", map[string]any{"Title": "Admin", "Links": s.Plugins.AdminLinks()})
+	s.dashboard(w, r, http.StatusOK, nil)
 }
 
 // home shows the home page of the chosen site variant's plugin, or a simple core page.
