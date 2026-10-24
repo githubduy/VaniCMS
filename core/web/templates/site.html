@@ -1,5 +1,5 @@
 {{define "site.html"}}<!doctype html>
-<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{{.L}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.FullTitle}}</title>
 {{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
 {{if .NoIndex}}<meta name="robots" content="noindex">{{else}}<link rel="canonical" href="{{.Canonical}}">
@@ -18,16 +18,17 @@
 {{range .JSONLD}}<script type="application/ld+json">{{.}}</script>
 {{end}}</head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{{t .L "site.skip"}}</a>
 <header class="site-header"><div class="inner">
   <a class="brand-name" href="/">{{if .Logo}}<img src="{{.Logo}}" alt="" width="36" height="36">{{end}}{{.SiteName}}</a>
-  <nav class="site-nav" aria-label="Main"><ul>
-    {{range .Nav}}<li><a href="{{.URL}}" {{if eq .URL $.Path}}aria-current="page"{{end}}>{{.Name}}</a></li>{{end}}
+  <nav class="site-nav" aria-label="{{t .L "site.nav"}}"><ul>
+    {{range .Nav}}<li><a href="{{.URL}}" {{if eq .URL $.Path}}aria-current="page"{{end}}>{{t $.L .Name}}</a></li>{{end}}
   </ul></nav>
+  <nav class="langs" aria-label="{{t .L "site.language"}}">{{range langs}}<a href="/language?to={{.}}&amp;back={{$.Path}}"{{if eq . $.L}} aria-current="true"{{end}}>{{t . (printf "lang.%s" .)}}</a>{{end}}</nav>
 </div></header>
 <main id="main" class="site-main">
-  {{if .Breadcrumbs}}<nav class="crumbs" aria-label="Breadcrumb">{{range $i, $b := .Breadcrumbs}}{{if $i}} › {{end}}<a href="{{$b.URL}}">{{$b.Name}}</a>{{end}}</nav>{{end}}
+  {{if .Breadcrumbs}}<nav class="crumbs" aria-label="{{t .L "site.breadcrumb"}}">{{range $i, $b := .Breadcrumbs}}{{if $i}} › {{end}}<a href="{{$b.URL}}">{{t $.L $b.Name}}</a>{{end}}</nav>{{end}}
   {{.Body}}
 </main>
-<footer class="site-footer"><div class="inner">© {{.Year}} {{.SiteName}} · Powered by VaniCMS</div></footer>
+<footer class="site-footer"><div class="inner">© {{.Year}} {{.SiteName}} · {{t .L "site.powered"}}</div></footer>
 </body></html>{{end}}

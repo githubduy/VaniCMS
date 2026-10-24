@@ -11,6 +11,7 @@ import (
 
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/settings"
+	"github.com/vanicms/vanicms/core/i18n"
 	"github.com/vanicms/vanicms/core/shared/csrf"
 	"github.com/vanicms/vanicms/core/web"
 )
@@ -28,7 +29,7 @@ type Service struct {
 // Register adds the routes. The restore uploads are multipart; the CSRF check for them runs in restore.
 func (s *Service) Register(m *http.ServeMux) {
 	m.HandleFunc("GET /admin/backup", func(w http.ResponseWriter, r *http.Request) {
-		s.report(w, http.StatusOK, true, "")
+		s.report(w, r, http.StatusOK, true, "")
 	})
 	m.HandleFunc("GET /admin/backup/download", s.download)
 	m.HandleFunc("POST /admin/backup/restore", func(w http.ResponseWriter, r *http.Request) { s.restore(w, r, true) })
@@ -51,7 +52,7 @@ func (s *Service) download(w http.ResponseWriter, r *http.Request) {
 		if cw.n == 0 { // nothing sent yet, so the browser can still get an error page
 			w.Header().Del("Content-Type")
 			w.Header().Del("Content-Disposition")
-			http.Error(w, "The backup could not be created. See the server log.", http.StatusInternalServerError)
+			http.Error(w, i18n.T(web.Locale(r), "backup.error.export"), http.StatusInternalServerError)
 		}
 		return
 	}
@@ -62,31 +63,30 @@ func (s *Service) download(w http.ResponseWriter, r *http.Request) {
 func (s *Service) restore(w http.ResponseWriter, r *http.Request, admin bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		s.report(w, http.StatusRequestEntityTooLarge, admin, "The upload was too large or was interrupted.")
+		s.report(w, r, http.StatusRequestEntityTooLarge, admin, "backup.error.size")
 		return
 	}
 	if !csrf.Verify(r) {
-		http.Error(w, "Your form has expired or is invalid. Reload the page and try again.", http.StatusForbidden)
+		http.Error(w, i18n.T(web.Locale(r), "backup.error.form"), http.StatusForbidden)
 		return
 	}
 	if r.FormValue("confirm") != "1" {
-		s.report(w, http.StatusUnprocessableEntity, admin, "Tick the box to confirm the restore.")
+		s.report(w, r, http.StatusUnprocessableEntity, admin, "backup.error.confirm")
 		return
 	}
 	files := r.MultipartForm.File["file"]
 	if len(files) == 0 {
-		s.report(w, http.StatusUnprocessableEntity, admin, "Choose a backup file.")
+		s.report(w, r, http.StatusUnprocessableEntity, admin, "backup.error.nofile")
 		return
 	}
 	if err := s.stageUpload(files[0]); err != nil {
-		s.report(w, http.StatusUnprocessableEntity, admin, err.Error())
+		s.report(w, r, http.StatusUnprocessableEntity, admin, err.Error())
 		return
 	}
 	if admin {
 		s.audit(r, "backup.restore_staged", files[0].Filename)
 	}
-	s.report(w, http.StatusOK, admin, "The restore is staged. Close VaniCMS and open it again to apply it. "+
-		"The current site is kept in a before-restore folder.")
+	s.report(w, r, http.StatusOK, admin, "backup.staged")
 }
 
 func (s *Service) stageUpload(fh *multipart.FileHeader) error {
@@ -110,8 +110,8 @@ func (s *Service) stageUpload(fh *multipart.FileHeader) error {
 	return Stage(tmp.Name(), s.DataDir)
 }
 
-func (s *Service) report(w http.ResponseWriter, status int, admin bool, msg string) {
-	web.Render(w, status, "backup.html", map[string]any{"Title": "Backup and restore", "Admin": admin,
+func (s *Service) report(w http.ResponseWriter, r *http.Request, status int, admin bool, msg string) {
+	web.Render(w, r, status, "backup.html", map[string]any{"Title": "backup.title", "Admin": admin,
 		"Staged": Pending(s.DataDir), "Message": msg, "Error": status >= http.StatusBadRequest})
 }
 

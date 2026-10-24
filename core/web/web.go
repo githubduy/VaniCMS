@@ -1,4 +1,4 @@
-// Package web embeds admin/setup templates and the shared CSS (base + mobile + desktop, loaded by media query).
+// Package web embeds the admin and setup templates, the shared CSS and the built-in themes.
 package web
 
 import (
@@ -6,6 +6,8 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+
+	"github.com/vanicms/vanicms/core/i18n"
 )
 
 //go:embed templates/*.html assets/* themes
@@ -17,11 +19,17 @@ var Themes, _ = fs.Sub(files, "themes")
 // AssetVersion is appended to CSS/JS URLs (?v=) so browsers fetch new files after an upgrade.
 var AssetVersion = "dev"
 
-// T holds all parsed templates; execute by file name, e.g. "setup.html".
-var T = template.Must(template.New("").Funcs(template.FuncMap{"v": func() string { return AssetVersion }}).
-	ParseFS(files, "templates/*.html"))
+// Locale returns the language of a request. The app sets it (visitor choice, then the site default).
+var Locale = func(*http.Request) string { return i18n.Default }
 
-// Assets serves /assets/* with a long cache (file names change when content changes from M4).
+// T holds all parsed templates; execute by file name, e.g. "setup.html".
+var T = template.Must(template.New("").Funcs(template.FuncMap{
+	"v":     func() string { return AssetVersion },
+	"t":     i18n.T,
+	"langs": i18n.Supported,
+}).ParseFS(files, "templates/*.html"))
+
+// Assets serves /assets/* with a long cache.
 func Assets() http.Handler {
 	sub, _ := fs.Sub(files, "assets")
 	fsrv := http.StripPrefix("/assets/", http.FileServerFS(sub))
@@ -31,8 +39,13 @@ func Assets() http.Handler {
 	})
 }
 
-// Render executes a template as an HTML response.
-func Render(w http.ResponseWriter, status int, name string, data any) {
+// Render writes an admin or setup page. The template also gets L (the language) and Path.
+func Render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
+	if data == nil {
+		data = map[string]any{}
+	}
+	data["L"] = Locale(r)
+	data["Path"] = r.URL.Path
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = T.ExecuteTemplate(w, name, data)

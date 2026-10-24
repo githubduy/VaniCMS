@@ -1,8 +1,10 @@
 {{define "head"}}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.Title}}</title>
+<html lang="{{.L}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{t .L .Title}}</title>
 <link rel="stylesheet" href="/assets/base.css?v={{v}}">
 <link rel="stylesheet" href="/assets/mobile.css?v={{v}}" media="(max-width: 767px)">
 <link rel="stylesheet" href="/assets/desktop.css?v={{v}}" media="(min-width: 768px)">
-</head><body>{{end}}
+</head><body>
+<nav class="langs" aria-label="{{t .L "site.language"}}">{{range langs}}<a href="/language?to={{.}}&amp;back={{$.Path}}"{{if eq . $.L}} aria-current="true"{{end}}>{{t . (printf "lang.%s" .)}}</a> {{end}}</nav>
+{{end}}
 {{define "foot"}}</body></html>{{end}}

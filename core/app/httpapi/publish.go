@@ -6,6 +6,7 @@ import (
 
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/settings"
+	"github.com/vanicms/vanicms/core/i18n"
 	"github.com/vanicms/vanicms/core/shared/httpx"
 	"github.com/vanicms/vanicms/core/web"
 	"github.com/vanicms/vanicms/sdk"
@@ -23,8 +24,9 @@ func (s *Server) publicGate(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		s.Theme.Write(w, r, sdk.Page{Status: http.StatusServiceUnavailable, Title: "Coming soon", NoIndex: true,
-			Body: "<h1>Coming soon</h1><p>This shop is not open yet. Please come back later.</p>"})
+		lang := web.Locale(r)
+		s.Theme.Write(w, r, sdk.Page{Status: http.StatusServiceUnavailable, Title: i18n.T(lang, "gate.title"), NoIndex: true,
+			Body: "<h1>" + i18n.T(lang, "gate.title") + "</h1><p>" + i18n.T(lang, "gate.body") + "</p>"})
 	})
 }
 
@@ -42,8 +44,8 @@ func isStorefront(p string) bool {
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, status int, problems []string) {
 	ctx := r.Context()
 	get := func(k string) string { return settings.Get(ctx, s.DB, "core", k, "") }
-	web.Render(w, status, "admin.html", map[string]any{
-		"Title":         "Admin",
+	web.Render(w, r, status, "admin.html", map[string]any{
+		"Title":         "admin.title",
 		"Links":         s.Plugins.AdminLinks(),
 		"Checks":        s.Plugins.Checks(ctx),
 		"Problems":      problems,

@@ -71,7 +71,7 @@ func (w *world) getNot(p string, code int, not string) error {
 // appearance posts the appearance form, keeping earlier choices of this scenario.
 func (w *world) appearance(changes map[string]string) error {
 	if w.look == nil {
-		w.look = map[string]string{"theme": "market", "accent": "#0f7b4b", "font": "system", "site_name": "Test shop", "site_description": "Clothes made in Da Nang"}
+		w.look = map[string]string{"theme": "market", "accent": "#0f7b4b", "font": "system", "site_name": "Test shop", "site_description": "Clothes made in Da Nang", "locale": "en"}
 	}
 	for k, v := range changes {
 		w.look[k] = v

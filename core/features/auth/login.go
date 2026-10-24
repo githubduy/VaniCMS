@@ -19,13 +19,13 @@ type Pages struct{ DB *sql.DB }
 
 // Register adds the routes.
 func (p *Pages) Register(m *http.ServeMux) {
-	m.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) { p.form(w, http.StatusOK, "", "") })
+	m.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) { p.form(w, r, http.StatusOK, "", "") })
 	m.HandleFunc("POST /login", p.login)
 	m.HandleFunc("POST /logout", p.logout)
 }
 
-func (p *Pages) form(w http.ResponseWriter, status int, email, msg string) {
-	web.Render(w, status, "login.html", map[string]string{"Title": "Log in", "Email": email, "Error": msg})
+func (p *Pages) form(w http.ResponseWriter, r *http.Request, status int, email, msg string) {
+	web.Render(w, r, status, "login.html", map[string]any{"Title": "login.title", "Email": email, "Error": msg})
 }
 
 func (p *Pages) login(w http.ResponseWriter, r *http.Request) {
@@ -39,7 +39,7 @@ func (p *Pages) login(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	if err == nil && locked.Valid {
 		if until, perr := time.Parse(time.RFC3339, locked.String); perr == nil && now.Before(until) {
-			p.form(w, http.StatusTooManyRequests, email, "Too many attempts. Try again in 15 minutes.")
+			p.form(w, r, http.StatusTooManyRequests, email, "login.error.locked")
 			return
 		}
 	}
@@ -52,7 +52,7 @@ func (p *Pages) login(w http.ResponseWriter, r *http.Request) {
 			}
 			_, _ = p.DB.ExecContext(r.Context(), `UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?`, fails, lock, id)
 		}
-		p.form(w, http.StatusUnauthorized, email, "Wrong email or password.")
+		p.form(w, r, http.StatusUnauthorized, email, "login.error.wrong")
 		return
 	}
 	_, _ = p.DB.ExecContext(r.Context(), `UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?`, id)

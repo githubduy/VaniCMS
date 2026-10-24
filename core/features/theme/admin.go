@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/vanicms/vanicms/core/features/settings"
+	"github.com/vanicms/vanicms/core/i18n"
 	"github.com/vanicms/vanicms/core/web"
 )
 
@@ -14,22 +15,25 @@ import (
 func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	get := func(k, def string) string { return settings.Get(ctx, e.DB, "core", k, def) }
-	data := map[string]any{"Title": "Appearance", "Themes": e.List(), "Fonts": []string{"system", "serif", "rounded"},
+	data := map[string]any{"Title": "appearance.title", "Themes": e.List(), "Fonts": []string{"system", "serif", "rounded"},
 		"Saved": r.URL.Query().Get("saved") == "1"}
 	if r.Method == http.MethodPost {
 		f := func(k string) string { return strings.TrimSpace(r.FormValue(k)) }
 		var errs []string
 		if _, ok := e.Info(f("theme")); !ok {
-			errs = append(errs, "Pick one of the themes.")
+			errs = append(errs, "appearance.error.theme")
 		}
 		if a := f("accent"); a != "" && !colourRe.MatchString(a) {
-			errs = append(errs, "Accent colour must look like #1f6feb.")
+			errs = append(errs, "appearance.error.accent")
 		}
 		if Fonts[f("font")] == "" {
-			errs = append(errs, "Pick a font.")
+			errs = append(errs, "appearance.error.font")
 		}
 		if f("site_name") == "" || len(f("site_name")) > 80 {
-			errs = append(errs, "Site name is required (max 80 characters).")
+			errs = append(errs, "appearance.error.sitename")
+		}
+		if !i18n.Known(f("locale")) {
+			errs = append(errs, "appearance.error.locale")
 		}
 		logo := ""
 		if ids := strings.Split(f("logo_media"), ","); ids[0] != "" {
@@ -38,14 +42,14 @@ func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 			if err := e.DB.QueryRowContext(ctx, `SELECT path FROM media WHERE id = ? AND deleted_at IS NULL`, id).Scan(&path); err == nil {
 				logo = "/" + path
 			} else if err != sql.ErrNoRows {
-				errs = append(errs, "Could not read the logo.")
+				errs = append(errs, "appearance.error.logo")
 			}
 		}
 		if len(errs) > 0 {
 			data["Errors"] = errs
 			data["V"] = map[string]string{"theme": f("theme"), "accent": f("accent"), "font": f("font"), "site_name": f("site_name"),
-				"site_description": f("site_description"), "ai_bots": f("ai_bots"), "logo": get("logo", "")}
-			web.Render(w, http.StatusUnprocessableEntity, "appearance.html", data)
+				"site_description": f("site_description"), "ai_bots": f("ai_bots"), "logo": get("logo", ""), "locale": f("locale")}
+			web.Render(w, r, http.StatusUnprocessableEntity, "appearance.html", data)
 			return
 		}
 		ai := "allow"
@@ -53,7 +57,7 @@ func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 			ai = "block"
 		}
 		vals := map[string]string{"theme": f("theme"), "accent": f("accent"), "font": f("font"), "site_name": f("site_name"),
-			"site_description": f("site_description"), "ai_bots": ai}
+			"site_description": f("site_description"), "ai_bots": ai, "locale": f("locale")}
 		if logo != "" || f("logo_clear") == "1" {
 			vals["logo"] = logo
 		}
@@ -69,6 +73,6 @@ func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 	active := e.Active(r)
 	info, _ := e.Info(active)
 	data["V"] = map[string]string{"theme": active, "accent": get("accent", info.Accent), "font": get("font", info.Font),
-		"site_name": get("site_name", "VaniCMS"), "site_description": get("site_description", ""), "ai_bots": get("ai_bots", "allow"), "logo": get("logo", "")}
-	web.Render(w, http.StatusOK, "appearance.html", data)
+		"site_name": get("site_name", "VaniCMS"), "site_description": get("site_description", ""), "ai_bots": get("ai_bots", "allow"), "logo": get("logo", ""), "locale": get("locale", i18n.Default)}
+	web.Render(w, r, http.StatusOK, "appearance.html", data)
 }

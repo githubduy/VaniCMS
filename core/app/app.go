@@ -17,6 +17,7 @@ import (
 	"github.com/vanicms/vanicms/core/features/plugins"
 	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/features/theme"
+	"github.com/vanicms/vanicms/core/i18n"
 	"github.com/vanicms/vanicms/core/migrations"
 	"github.com/vanicms/vanicms/core/shared/config"
 	"github.com/vanicms/vanicms/core/shared/sqlitex"
@@ -60,6 +61,9 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		return id, auth.Role(r, db, id)
 	}}
 	web.AssetVersion = fmt.Sprintf("%s-%d", version, time.Now().Unix())
+	web.Locale = func(r *http.Request) string {
+		return i18n.FromRequest(r, settings.Get(r.Context(), db, "core", "locale", i18n.Default))
+	}
 	eng := &theme.Engine{DB: db, DataDir: dataDir, Nav: pm.Nav}
 	pm.Render = eng.Render
 	if err := pm.StartAll(); err != nil {

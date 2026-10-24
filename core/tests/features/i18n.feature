@@ -1,0 +1,24 @@
+@core @i18n
+Feature: Interface languages (English and Vietnamese)
+
+  Background:
+    Given an empty data folder
+    And VaniCMS starts with the shop plugin
+    And setup is completed
+
+  Scenario: English is the default
+    Then GET "/login" returns 200 containing "Log in"
+
+  Scenario: A visitor switches the language to Vietnamese
+    When the visitor switches the language to "vi" from "/login"
+    Then GET "/login" returns 200 containing "Đăng nhập"
+    And GET "/login" returns 200 containing "lang=\"vi\""
+
+  Scenario: An unknown language is ignored
+    When the visitor switches the language to "xx" from "/login"
+    Then GET "/login" returns 200 containing "Log in"
+
+  Scenario: The owner sets the site language to Vietnamese
+    When the owner sets the site language to "vi"
+    Then a visitor sees "/login" with status 200 containing "Đăng nhập"
+    And a visitor sees "/shop" with status 503 containing "Sắp ra mắt"

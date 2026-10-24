@@ -1,34 +1,35 @@
 {{define "appearance.html"}}{{template "head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">VaniCMS admin</a></p>
-  <h1>Appearance</h1>
-  {{if .Saved}}<p class="ok" role="status">Saved. <a href="/">View site</a></p>{{end}}
-  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "appearance.saved"}} <a href="/">{{t .L "appearance.view"}}</a></p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
   <form method="post" class="card form-wide">
-    <fieldset><legend>Theme</legend>
+    <fieldset><legend>{{t .L "appearance.theme"}}</legend>
       <div class="choices">
       {{range .Themes}}
         <label class="choice theme"><input type="radio" name="theme" value="{{.ID}}" {{if eq .ID $.V.theme}}checked{{end}}>
-          <span class="swatch" style="--a:{{index .Preview 0}};--b:{{index .Preview 1}}"></span><strong>{{.Name}}</strong><span>{{.Description}}</span></label>
+          <span class="swatch" style="--a:{{index .Preview 0}};--b:{{index .Preview 1}}"></span><strong>{{.Name}}</strong><span>{{t $.L .Description}}</span></label>
       {{end}}
       </div>
-      <p class="hint">Changing the theme never touches your products or pages.</p>
+      <p class="hint">{{t .L "appearance.theme.hint"}}</p>
     </fieldset>
     <div class="row2">
-      <label>Accent colour <input name="accent" type="color" value="{{.V.accent}}"></label>
-      <label>Font <select name="font">{{range .Fonts}}<option {{if eq . $.V.font}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+      <label>{{t .L "appearance.accent"}} <input name="accent" type="color" value="{{.V.accent}}"></label>
+      <label>{{t .L "appearance.font"}} <select name="font">{{range .Fonts}}<option value="{{.}}" {{if eq . $.V.font}}selected{{end}}>{{t $.L (printf "font.%s" .)}}</option>{{end}}</select></label>
     </div>
-    <fieldset class="media" data-media><legend>Logo</legend>
+    <label>{{t .L "appearance.locale"}} <select name="locale">{{range langs}}<option value="{{.}}" {{if eq . $.V.locale}}selected{{end}}>{{t . (printf "lang.%s" .)}}</option>{{end}}</select></label>
+    <fieldset class="media" data-media><legend>{{t .L "appearance.logo"}}</legend>
       <input type="hidden" name="logo_media" value="">
-      <div class="thumbs">{{if .V.logo}}<img src="{{.V.logo}}" alt="Current logo">{{end}}</div>
-      <label class="drop">Paste, drop or <u>choose an image</u><input type="file" accept="image/*" hidden></label>
-      <label class="radio"><input type="checkbox" name="logo_clear" value="1"> Remove logo</label>
+      <div class="thumbs">{{if .V.logo}}<img src="{{.V.logo}}" alt="{{t .L "appearance.logo.current"}}">{{end}}</div>
+      <label class="drop">{{t .L "appearance.logo.drop"}}<input type="file" accept="image/*" hidden></label>
+      <label class="radio"><input type="checkbox" name="logo_clear" value="1"> {{t .L "appearance.logo.remove"}}</label>
       <p class="hint" data-status></p>
     </fieldset>
-    <label>Site name <input name="site_name" value="{{.V.site_name}}" required maxlength="80"></label>
-    <label>Short description (search engines and AI assistants) <textarea name="site_description" rows="2" maxlength="300">{{.V.site_description}}</textarea></label>
-    <label class="radio"><input type="checkbox" name="ai_bots" value="block" {{if eq .V.ai_bots "block"}}checked{{end}}> Block AI crawlers (GPTBot, ClaudeBot, PerplexityBot…)</label>
-    <button>Save</button>
+    <label>{{t .L "appearance.sitename"}} <input name="site_name" value="{{.V.site_name}}" required maxlength="80"></label>
+    <label>{{t .L "appearance.sitedesc"}} <textarea name="site_description" rows="2" maxlength="300">{{.V.site_description}}</textarea></label>
+    <label class="radio"><input type="checkbox" name="ai_bots" value="block" {{if eq .V.ai_bots "block"}}checked{{end}}> {{t .L "appearance.aibots"}}</label>
+    <button>{{t .L "appearance.save"}}</button>
   </form>
 </main>
 <script src="/assets/media.js?v={{v}}" defer></script>

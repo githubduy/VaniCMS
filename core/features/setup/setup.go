@@ -24,9 +24,9 @@ type Theme struct{ ID, Name, Desc, A, B string }
 
 // Themes are the three built-in themes (real templates arrive in M4).
 var Themes = []Theme{
-	{"aurora", "Aurora", "Soft gradients, big photos", "#7c4dff", "#ffd6e7"},
-	{"market", "Market", "Dense grid for many products", "#0f7b4b", "#f4f1e8"},
-	{"minimal", "Minimal", "Black, white, lots of space", "#111111", "#ffffff"},
+	{"aurora", "Aurora", "theme.aurora.desc", "#7c4dff", "#ffd6e7"},
+	{"market", "Market", "theme.market.desc", "#0f7b4b", "#f4f1e8"},
+	{"minimal", "Minimal", "theme.minimal.desc", "#111111", "#ffffff"},
 }
 
 // Wizard serves /setup. VariantsFrom returns variants provided by running plugins (id → name).
@@ -82,19 +82,19 @@ func (s *Wizard) page(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Wizard) render(w http.ResponseWriter, r *http.Request, status int, step, errMsg, name, email string) {
-	web.Render(w, status, "setup.html", map[string]any{
-		"Title": "Set up VaniCMS", "Step": step, "Error": errMsg, "Name": name, "Email": email,
+	web.Render(w, r, status, "setup.html", map[string]any{
+		"Title": "setup.title", "Step": step, "Error": errMsg, "Name": name, "Email": email,
 		"Variants": s.variants(), "Themes": Themes,
 	})
 }
 
 func (s *Wizard) variants() []Variant {
 	have := s.VariantsFrom()
-	out := []Variant{{ID: "webshop", Name: "Web Shop", Desc: "Sell products, take orders"}}
+	out := []Variant{{ID: "webshop", Name: "variant.webshop", Desc: "variant.webshop.desc"}}
 	out[0].Ready = have["webshop"] != ""
 	return append(out,
-		Variant{ID: "news", Name: "News", Desc: "Articles and categories"},
-		Variant{ID: "business", Name: "Business", Desc: "Services, team, contact"})
+		Variant{ID: "news", Name: "variant.news", Desc: "variant.news.desc"},
+		Variant{ID: "business", Name: "variant.business", Desc: "variant.business.desc"})
 }
 
 // allowed checks CSRF, that setup is still open, and that the step is the expected one.
@@ -113,7 +113,7 @@ func (s *Wizard) admin(w http.ResponseWriter, r *http.Request) {
 	}
 	name, email, pw := strings.TrimSpace(r.FormValue("name")), strings.TrimSpace(r.FormValue("email")), r.FormValue("password")
 	if _, err := mail.ParseAddress(email); err != nil || name == "" {
-		s.render(w, r, http.StatusUnprocessableEntity, "admin", "Enter your name and a valid email.", name, email)
+		s.render(w, r, http.StatusUnprocessableEntity, "admin", "setup.error.name", name, email)
 		return
 	}
 	if msg := auth.WeakPassword(pw); msg != "" {
@@ -144,7 +144,7 @@ func (s *Wizard) variant(w http.ResponseWriter, r *http.Request) {
 	}
 	v := r.FormValue("variant")
 	if s.VariantsFrom()[v] == "" {
-		s.render(w, r, http.StatusUnprocessableEntity, "variant", "That site type is not available yet.", "", "")
+		s.render(w, r, http.StatusUnprocessableEntity, "variant", "setup.error.variant", "", "")
 		return
 	}
 	_ = settings.Set(r.Context(), s.DB, "core", "site_variant", v)
@@ -161,7 +161,7 @@ func (s *Wizard) theme(w http.ResponseWriter, r *http.Request) {
 		ok = ok || th.ID == t
 	}
 	if !ok {
-		s.render(w, r, http.StatusUnprocessableEntity, "theme", "Pick one of the themes.", "", "")
+		s.render(w, r, http.StatusUnprocessableEntity, "theme", "setup.error.theme", "", "")
 		return
 	}
 	_ = settings.Set(r.Context(), s.DB, "core", "theme", t)

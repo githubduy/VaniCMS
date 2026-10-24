@@ -34,4 +34,5 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerBackup(sc, w)
 	registerPublish(sc, w)
 	registerJourney(sc, w)
+	registerI18n(sc, w)
 }

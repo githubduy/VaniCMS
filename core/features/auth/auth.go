@@ -58,7 +58,7 @@ func CheckPassword(stored, pw string) bool {
 // WeakPassword returns a reason if pw is too weak, or "".
 func WeakPassword(pw string) string {
 	if len([]rune(pw)) < 10 {
-		return "Password must be at least 10 characters."
+		return "setup.error.weak"
 	}
 	return ""
 }

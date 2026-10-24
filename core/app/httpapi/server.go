@@ -46,6 +46,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /{$}", s.home)
 	m.HandleFunc("GET /healthz", s.health)
+	m.HandleFunc("GET /language", s.language)
 	m.Handle("GET /assets/", web.Assets())
 	wiz := &setup.Wizard{DB: s.DB, VariantsFrom: s.Plugins.Variants}
 	wiz.Register(m)

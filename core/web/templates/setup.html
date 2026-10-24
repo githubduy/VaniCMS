@@ -1,46 +1,46 @@
 {{define "setup.html"}}{{template "head" .}}
 <main class="setup">
   <p class="brand">VaniCMS</p>
-  <ol class="steps" aria-label="Setup progress">
-    <li {{if eq .Step "admin"}}aria-current="step"{{end}}>Admin</li>
-    <li {{if eq .Step "variant"}}aria-current="step"{{end}}>Site type</li>
-    <li {{if eq .Step "theme"}}aria-current="step"{{end}}>Theme</li>
+  <ol class="steps" aria-label="{{t .L "setup.progress"}}">
+    <li {{if eq .Step "admin"}}aria-current="step"{{end}}>{{t .L "setup.step.admin"}}</li>
+    <li {{if eq .Step "variant"}}aria-current="step"{{end}}>{{t .L "setup.step.variant"}}</li>
+    <li {{if eq .Step "theme"}}aria-current="step"{{end}}>{{t .L "setup.step.theme"}}</li>
   </ol>
-  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  {{if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
 
   {{if eq .Step "admin"}}
-  <h1>Create your admin account</h1>
+  <h1>{{t .L "setup.admin.title"}}</h1>
   <form method="post" action="/setup/admin" class="card">
-    <label>Your name <input name="name" required autocomplete="name" value="{{.Name}}" autofocus></label>
-    <label>Email <input name="email" type="email" required autocomplete="email" value="{{.Email}}"></label>
-    <label>Password <input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
-    <button>Continue</button>
+    <label>{{t .L "setup.admin.name"}} <input name="name" required autocomplete="name" value="{{.Name}}" autofocus></label>
+    <label>{{t .L "setup.admin.email"}} <input name="email" type="email" required autocomplete="email" value="{{.Email}}"></label>
+    <label>{{t .L "setup.admin.password"}} <input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+    <button>{{t .L "setup.continue"}}</button>
   </form>
-  <details class="restore"><summary>Restore a backup instead</summary>
+  <details class="restore"><summary>{{t .L "setup.restore.summary"}}</summary>
   <form method="post" action="/setup/restore" enctype="multipart/form-data" class="card">
-    <label>Backup file (.zip) <input type="file" name="file" accept=".zip,application/zip" required></label>
-    <label class="radio"><input type="checkbox" name="confirm" value="1" required> I understand this replaces all current content.</label>
-    <button class="secondary">Restore</button>
+    <label>{{t .L "backup.file"}} <input type="file" name="file" accept=".zip,application/zip" required></label>
+    <label class="radio"><input type="checkbox" name="confirm" value="1" required> {{t .L "backup.confirm"}}</label>
+    <button class="secondary">{{t .L "backup.restore.button"}}</button>
   </form>
   </details>
 
   {{else if eq .Step "variant"}}
-  <h1>What are you building?</h1>
+  <h1>{{t .L "setup.variant.title"}}</h1>
   <form method="post" action="/setup/variant" class="choices">
     {{range .Variants}}
     <button name="variant" value="{{.ID}}" class="choice" {{if not .Ready}}disabled{{end}}>
-      <strong>{{.Name}}</strong><span>{{if .Ready}}{{.Desc}}{{else}}Coming soon{{end}}</span>
+      <strong>{{t $.L .Name}}</strong><span>{{if .Ready}}{{t $.L .Desc}}{{else}}{{t $.L "setup.coming"}}{{end}}</span>
     </button>
     {{end}}
   </form>
 
   {{else if eq .Step "theme"}}
-  <h1>Pick a look</h1>
-  <p class="hint">You can change it any time without losing content.</p>
+  <h1>{{t .L "setup.theme.title"}}</h1>
+  <p class="hint">{{t .L "setup.theme.hint"}}</p>
   <form method="post" action="/setup/theme" class="choices">
     {{range .Themes}}
     <button name="theme" value="{{.ID}}" class="choice theme">
-      <span class="swatch" style="--a:{{.A}};--b:{{.B}}"></span><strong>{{.Name}}</strong><span>{{.Desc}}</span>
+      <span class="swatch" style="--a:{{.A}};--b:{{.B}}"></span><strong>{{.Name}}</strong><span>{{t $.L .Desc}}</span>
     </button>
     {{end}}
   </form>

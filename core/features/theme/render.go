@@ -28,6 +28,7 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 	}
 	ctx := r.Context()
 	get := func(k string) string { return settings.Get(ctx, e.DB, "core", k, "") }
+	lang := web.Locale(r)
 	id := e.Active(r)
 	info, _ := e.Info(id)
 	site := get("site_name")
@@ -78,13 +79,13 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 	if ogType == "" {
 		ogType = "website"
 	}
-	nav := []sdk.Link{{Name: "Home", URL: "/"}}
+	nav := []sdk.Link{{Name: "site.home", URL: "/"}}
 	if e.Nav != nil {
 		nav = append(nav, e.Nav()...)
 	}
 	var buf bytes.Buffer
 	err := web.T.ExecuteTemplate(&buf, "site.html", map[string]any{
-		"Lang": "en", "Title": title, "FullTitle": full, "Description": p.Description, "NoIndex": p.NoIndex,
+		"L": lang, "Title": title, "FullTitle": full, "Description": p.Description, "NoIndex": p.NoIndex,
 		"Canonical": base + r.URL.Path, "OGType": ogType, "SiteName": site, "Image": image, "Theme": id,
 		"Accent": template.CSS(accent), "Font": template.CSS(font), "JSONLD": scripts, "Logo": logo,
 		"Nav": nav, "Path": r.URL.Path, "Breadcrumbs": p.Breadcrumbs, "Body": template.HTML(p.Body), "Year": time.Now().Year(),
