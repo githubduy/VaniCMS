@@ -76,7 +76,7 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	for _, p := range pm.Plugins() {
 		i18n.Merge(p.Manifest.Strings)
 	}
-	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng}).Handler()
+	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm}}).Handler()
 	for _, e := range errs {
 		log.Println(e)
 	}

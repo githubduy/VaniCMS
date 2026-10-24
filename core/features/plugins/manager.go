@@ -82,6 +82,10 @@ func (m *Manager) Discover() []string {
 func (m *Manager) StartAll() error {
 	m.ctx, m.stop = context.WithCancel(context.Background())
 	for _, exe := range m.Discover() {
+		id := filepath.Base(filepath.Dir(exe))
+		if !m.enabled(id) { // switched off in the Module Manager: not started, data kept
+			continue
+		}
 		p := &Plugin{exe: exe, token: randomHex(24), sock: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock")}
 		p.client = &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{
 			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
@@ -99,6 +103,7 @@ func (m *Manager) StartAll() error {
 			m.kill(p)
 			return err
 		}
+		_, _ = m.DB.Exec(`UPDATE plugins SET version = ? WHERE id = ?`, p.Manifest.Version, id)
 		m.list = append(m.list, p)
 		go m.supervise(p)
 	}

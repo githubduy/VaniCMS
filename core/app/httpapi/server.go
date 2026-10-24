@@ -13,6 +13,7 @@ import (
 	"github.com/vanicms/vanicms/core/features/media"
 	"github.com/vanicms/vanicms/core/features/menu"
 	"github.com/vanicms/vanicms/core/features/pages"
+	"github.com/vanicms/vanicms/core/features/plugins"
 	"github.com/vanicms/vanicms/core/features/seo"
 	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/features/setup"
@@ -41,6 +42,7 @@ type Server struct {
 	Plugins Mounter
 	DataDir string
 	Theme   *theme.Engine
+	Modules *plugins.Admin // the Module Manager's page; nil leaves it out
 }
 
 // Handler returns the root handler and any plugin route conflicts.
@@ -63,6 +65,9 @@ func (s *Server) Handler() (http.Handler, []error) {
 	m.HandleFunc("GET /admin", s.admin)
 	m.HandleFunc("POST /admin/publish", s.publish)
 	m.HandleFunc("POST /admin/unpublish", s.unpublish)
+	if s.Modules != nil {
+		s.Modules.Register(m)
+	}
 	errs := s.Plugins.Mount(m)
 	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.Guard(s.DB, m))))),
 		"/admin/backup/restore", "/setup/restore")), errs

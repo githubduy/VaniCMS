@@ -41,4 +41,5 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerPagesEdit(sc, w)
 	registerUsersRoles(sc, w)
 	registerMenu(sc, w)
+	registerModules(sc, w)
 }

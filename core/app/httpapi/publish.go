@@ -51,6 +51,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, status int, p
 		"CanSettings":   auth.Can(r, s.DB, sdk.CapManageSettings),
 		"CanUsers":      auth.Can(r, s.DB, sdk.CapManageUsers),
 		"CanBackup":     auth.Can(r, s.DB, sdk.CapManageBackup),
+		"CanPlugins":    auth.Can(r, s.DB, sdk.CapManagePlugins),
 		"CanContent":    auth.Can(r, s.DB, sdk.CapEditContent),
 		"Checks":        s.Plugins.Checks(ctx),
 		"Problems":      problems,

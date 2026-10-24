@@ -205,5 +205,14 @@
   "menu.error.parent": "Mục cha không tồn tại.",
   "menu.error.full": "Một menu có tối đa 60 mục.",
   "menu.error.order": "Thứ tự mới không khớp với menu. Tải lại trang rồi thử lại.",
-  "site.footer": "Menu chân trang"
+  "site.footer": "Menu chân trang",
+  "plugins.title": "Plugin",
+  "plugins.hint": "Tắt plugin để nó không chạy ở lần khởi động sau. Dữ liệu của plugin vẫn giữ trong cơ sở dữ liệu. Thay đổi có hiệu lực sau khi khởi động lại VaniCMS.",
+  "plugins.saved": "Đã lưu. Khởi động lại VaniCMS để áp dụng thay đổi.",
+  "plugins.running": "Đang chạy",
+  "plugins.stopped": "Chưa chạy",
+  "plugins.off": "Đã tắt",
+  "plugins.turn_on": "Bật",
+  "plugins.turn_off": "Tắt",
+  "plugins.none": "Không tìm thấy plugin nào."
 }

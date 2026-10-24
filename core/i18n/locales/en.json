@@ -205,5 +205,14 @@
   "menu.error.parent": "The entry to place this under does not exist.",
   "menu.error.full": "A menu holds at most 60 entries.",
   "menu.error.order": "The new order does not match the menu. Reload the page and try again.",
-  "site.footer": "Footer menu"
+  "site.footer": "Footer menu",
+  "plugins.title": "Plugins",
+  "plugins.hint": "Turn a plugin off to keep it from starting the next time VaniCMS starts. Its data stays in the database. Changes take effect after VaniCMS restarts.",
+  "plugins.saved": "Saved. Restart VaniCMS to apply the change.",
+  "plugins.running": "Running",
+  "plugins.stopped": "Not running",
+  "plugins.off": "Turned off",
+  "plugins.turn_on": "Turn on",
+  "plugins.turn_off": "Turn off",
+  "plugins.none": "No plugins found."
 }
