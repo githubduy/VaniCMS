@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 )
@@ -11,33 +12,42 @@ import (
 // Shop holds the plugin's DB handle (the site SQLite file shared with the core).
 type Shop struct{ DB *sql.DB }
 
-// Currency reads the store currency from core settings (VND until the store config step in M3).
+// Currency reads the store currency from the store settings.
 func (s *Shop) Currency(ctx context.Context) Currency {
 	return CurrencyOf(s.StoreSettings(ctx).Currency)
 }
 
-// Input is a validated product form.
+// Input is a validated product form. Overrides holds what the form said about each variant row it showed.
 type Input struct {
 	Name, Description, Category, Status string
 	Price                               int64
 	SalePrice, Stock                    *int64
 	Options                             []Option
 	MediaIDs                            []int64
+	Overrides                           map[int64]Override
+}
+
+// Override is what the form said about one variant. A value equal to the shared value the form was loaded
+// with (or a blank stock) means "shared": the variant follows the shared value from then on.
+type Override struct {
+	PriceSet, StockSet bool
+	Price, Stock       *int64
 }
 
 // Image is a product picture with its URLs.
 type Image struct {
 	MediaID       int64
-	URL, Thumb    string // 1600 and 400 px versions
+	URL, Thumb    string // 1600 px and 400 px versions
 	Mid           string // 800 px version
 	Width, Height int
 }
 
-// Variant is one sellable combination.
+// Variant is one sellable combination. Price and Stock are what the owner edits; Final is what a customer pays.
 type Variant struct {
 	ID    int64
 	Label string
 	Price int64
+	Final int64
 	Stock sql.NullInt64
 }
 
@@ -51,9 +61,18 @@ type Product struct {
 	Options                         []Option
 	Images                          []Image
 	Variants                        []Variant
+	From                            int64 // the lowest price a customer pays, sale included
 }
 
-// Save creates (id == 0) or updates a product, its images and its variants in one transaction.
+// Pricing rules, shared by every query. A variant without its own price pays the product price;
+// the sale price applies when it is lower. A product without options keeps its stock on the product.
+const (
+	finalPrice = `CASE WHEN p.sale_price IS NOT NULL AND p.sale_price < COALESCE(v.price_override, p.price)
+		THEN p.sale_price ELSE COALESCE(v.price_override, p.price) END`
+	ownStock = `CASE WHEN v.options = '{}' THEN p.stock ELSE COALESCE(v.stock_override, p.stock) END`
+)
+
+// Save creates (id == 0) or updates a product with its photos and variants, in one transaction.
 func (s *Shop) Save(ctx context.Context, id int64, in Input) (int64, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -61,20 +80,14 @@ func (s *Shop) Save(ctx context.Context, id int64, in Input) (int64, error) {
 	}
 	defer tx.Rollback()
 
-	var catID any
-	if in.Category != "" {
-		slug := Slugify(in.Category)
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shop_categories (name, slug) VALUES (?, ?)`, in.Category, slug); err != nil {
-			return 0, err
-		}
-		var c int64
-		if err := tx.QueryRowContext(ctx, `SELECT id FROM shop_categories WHERE slug = ?`, slug).Scan(&c); err != nil {
-			return 0, err
-		}
-		catID = c
+	catID, err := categoryID(ctx, tx, in.Category)
+	if err != nil {
+		return 0, err
 	}
 	opts, _ := json.Marshal(in.Options)
 	var oldOpts string
+	var oldPrice int64
+	var oldStock sql.NullInt64
 	if id == 0 {
 		slug, err := uniqueSlug(ctx, tx, Slugify(in.Name))
 		if err != nil {
@@ -87,47 +100,186 @@ func (s *Shop) Save(ctx context.Context, id int64, in Input) (int64, error) {
 		}
 		id, _ = res.LastInsertId()
 	} else {
-		if err := tx.QueryRowContext(ctx, `SELECT options FROM shop_products WHERE id = ?`, id).Scan(&oldOpts); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT options, price, stock FROM shop_products WHERE id = ?`, id).Scan(&oldOpts, &oldPrice, &oldStock); err != nil {
 			return 0, err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE shop_products SET category_id=?, name=?, price=?, sale_price=?, stock=?, description=?, options=?, status=?,
-			updated_at=datetime('now') WHERE id=?`, catID, in.Name, in.Price, in.SalePrice, in.Stock, in.Description, string(opts), in.Status, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE shop_products SET category_id = ?, name = ?, price = ?, sale_price = ?, stock = ?, description = ?, options = ?, status = ?,
+			updated_at = datetime('now') WHERE id = ?`, catID, in.Name, in.Price, in.SalePrice, in.Stock, in.Description, string(opts), in.Status, id); err != nil {
 			return 0, err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM shop_product_images WHERE product_id = ?`, id); err != nil {
+	if err := saveImages(ctx, tx, id, in.MediaIDs); err != nil {
 		return 0, err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM media_usage WHERE owner='shop' AND entity_id = ?`, id); err != nil {
+	if err := syncVariants(ctx, tx, id, in, string(opts), oldOpts, oldPrice, oldStock); err != nil {
 		return 0, err
-	}
-	for i, mid := range in.MediaIDs {
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shop_product_images (product_id, media_id, sort) VALUES (?, ?, ?)`, id, mid, i); err != nil {
-			return 0, err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_usage (media_id, owner, entity_id) VALUES (?, 'shop', ?)`, mid, id); err != nil {
-			return 0, err
-		}
-	}
-	// Options changed (or new product): rebuild variants with the product price and stock.
-	if string(opts) != oldOpts {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM shop_variants WHERE product_id = ?`, id); err != nil {
-			return 0, err
-		}
-		for _, combo := range Combinations(in.Options) {
-			b, _ := json.Marshal(combo)
-			if _, err := tx.ExecContext(ctx, `INSERT INTO shop_variants (product_id, options, label, price, stock) VALUES (?, ?, ?, ?, ?)`,
-				id, string(b), Label(in.Options, combo), in.Price, in.Stock); err != nil {
-				return 0, err
-			}
-		}
 	}
 	return id, tx.Commit()
 }
 
-// SetVariant updates the price and stock of one variant of a product.
-func (s *Shop) SetVariant(ctx context.Context, productID, variantID, price int64, stock *int64) error {
-	_, err := s.DB.ExecContext(ctx, `UPDATE shop_variants SET price = ?, stock = ? WHERE id = ? AND product_id = ?`, price, stock, variantID, productID)
+func categoryID(ctx context.Context, tx *sql.Tx, name string) (any, error) {
+	if name == "" {
+		return nil, nil
+	}
+	slug := Slugify(name)
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shop_categories (name, slug) VALUES (?, ?)`, name, slug); err != nil {
+		return nil, err
+	}
+	var c int64
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM shop_categories WHERE slug = ?`, slug).Scan(&c); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+func saveImages(ctx context.Context, tx *sql.Tx, productID int64, mediaIDs []int64) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM shop_product_images WHERE product_id = ?`, productID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM media_usage WHERE owner = 'shop' AND entity_id = ?`, productID); err != nil {
+		return err
+	}
+	for i, mid := range mediaIDs {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shop_product_images (product_id, media_id, sort) VALUES (?, ?, ?)`, productID, mid, i); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_usage (media_id, owner, entity_id) VALUES (?, 'shop', ?)`, mid, productID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ownValue is the price and stock a variant holds itself (NULL = follows the product).
+type ownValue struct{ price, stock sql.NullInt64 }
+
+// currentVariants returns the variant id and the own values of each combination (keyed by its options JSON).
+func currentVariants(ctx context.Context, tx *sql.Tx, productID int64) (map[string]int64, map[string]ownValue, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT id, options, price_override, stock_override FROM shop_variants WHERE product_id = ?`, productID)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	ids := map[string]int64{}
+	own := map[string]ownValue{}
+	for rows.Next() {
+		var id int64
+		var key string
+		var o ownValue
+		if err := rows.Scan(&id, &key, &o.price, &o.stock); err != nil {
+			return nil, nil, err
+		}
+		ids[key] = id
+		own[key] = o
+	}
+	return ids, own, rows.Err()
+}
+
+// syncVariants keeps one variant per combination of options. Changing the options rebuilds the combinations,
+// but keeps the own price and stock of every combination that still exists, so no stock count is lost.
+// The overrides from the form are applied by combination, so they also work when options changed in the same save.
+func syncVariants(ctx context.Context, tx *sql.Tx, productID int64, in Input, optsJSON, oldOptsJSON string, oldPrice int64, oldStock sql.NullInt64) error {
+	before, own, err := currentVariants(ctx, tx, productID)
+	if err != nil {
+		return err
+	}
+	now := before
+	if optsJSON != oldOptsJSON {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM shop_variants WHERE product_id = ?`, productID); err != nil {
+			return err
+		}
+		for _, combo := range Combinations(in.Options) {
+			b, _ := json.Marshal(combo)
+			kept := own[string(b)]
+			if _, err := tx.ExecContext(ctx, `INSERT INTO shop_variants (product_id, options, label, price, price_override, stock_override)
+				VALUES (?, ?, ?, ?, ?, ?)`, productID, string(b), Label(in.Options, combo), in.Price, kept.price, kept.stock); err != nil {
+				return err
+			}
+		}
+		if now, _, err = currentVariants(ctx, tx, productID); err != nil {
+			return err
+		}
+	}
+	keyOf := map[int64]string{}
+	for key, id := range before {
+		keyOf[id] = key
+	}
+	for postedID, ov := range in.Overrides {
+		key, ok := keyOf[postedID]
+		if !ok || key == "{}" { // a product without options has no own values
+			continue
+		}
+		id, ok := now[key]
+		if !ok {
+			continue
+		}
+		if err := applyOverride(ctx, tx, id, ov, oldPrice, oldStock); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// applyOverride stores what the form said about one variant. A value equal to the shared value means "shared".
+func applyOverride(ctx context.Context, tx *sql.Tx, variantID int64, ov Override, oldPrice int64, oldStock sql.NullInt64) error {
+	if ov.PriceSet {
+		price := sql.NullInt64{}
+		if ov.Price != nil && *ov.Price != oldPrice {
+			price = sql.NullInt64{Int64: *ov.Price, Valid: true}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE shop_variants SET price_override = ? WHERE id = ?`, price, variantID); err != nil {
+			return err
+		}
+	}
+	if ov.StockSet {
+		stock := sql.NullInt64{}
+		if ov.Stock != nil && !(oldStock.Valid && *ov.Stock == oldStock.Int64) {
+			stock = sql.NullInt64{Int64: *ov.Stock, Valid: true}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE shop_variants SET stock_override = ? WHERE id = ?`, stock, variantID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// takeStock lowers the stock a sale uses. The first sale of a size with no own number copies the shared number.
+func takeStock(ctx context.Context, tx *sql.Tx, variantID, qty int64) error {
+	return moveStock(ctx, tx, variantID, -qty)
+}
+
+// giveStock puts the stock back, for a cancelled order.
+func giveStock(ctx context.Context, tx *sql.Tx, variantID, qty int64) error {
+	return moveStock(ctx, tx, variantID, qty)
+}
+
+func moveStock(ctx context.Context, tx *sql.Tx, variantID, delta int64) error {
+	var simple bool
+	var productID int64
+	var own, shared sql.NullInt64
+	err := tx.QueryRowContext(ctx, `SELECT v.options = '{}', v.product_id, v.stock_override, p.stock
+		FROM shop_variants v JOIN shop_products p ON p.id = v.product_id WHERE v.id = ?`, variantID).Scan(&simple, &productID, &own, &shared)
+	if errors.Is(err, sql.ErrNoRows) { // the combination was removed later; there is nothing to count
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if simple {
+		if !shared.Valid { // not tracked
+			return nil
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE shop_products SET stock = stock + ? WHERE id = ?`, delta, productID)
+		return err
+	}
+	current := shared
+	if own.Valid {
+		current = own
+	}
+	if !current.Valid {
+		return nil
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE shop_variants SET stock_override = ? WHERE id = ?`, current.Int64+delta, variantID)
 	return err
 }
 
@@ -170,13 +322,40 @@ func (s *Shop) List(ctx context.Context, publishedOnly bool) ([]Product, error) 
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	lowest, err := s.lowestPrices(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for i := range out {
 		out[i].Images, _ = s.images(ctx, out[i].ID)
+		out[i].From = effective(out[i])
+		if f, ok := lowest[out[i].ID]; ok {
+			out[i].From = f
+		}
 	}
 	return out, nil
 }
 
-// Get loads one product by id or slug with images and variants.
+// lowestPrices returns the lowest price a customer pays for each product.
+func (s *Shop) lowestPrices(ctx context.Context) (map[int64]int64, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT v.product_id, MIN(`+finalPrice+`)
+		FROM shop_variants v JOIN shop_products p ON p.id = v.product_id GROUP BY v.product_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]int64{}
+	for rows.Next() {
+		var id, price int64
+		if err := rows.Scan(&id, &price); err != nil {
+			return nil, err
+		}
+		out[id] = price
+	}
+	return out, rows.Err()
+}
+
+// Get loads one product by id or slug with its photos and variants.
 func (s *Shop) Get(ctx context.Context, id int64, slug string) (Product, error) {
 	where, arg := ` WHERE p.id = ?`, any(id)
 	if slug != "" {
@@ -189,19 +368,29 @@ func (s *Shop) Get(ctx context.Context, id int64, slug string) (Product, error) 
 	if p.Images, err = s.images(ctx, p.ID); err != nil {
 		return p, err
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, label, price, stock FROM shop_variants WHERE product_id = ? ORDER BY id`, p.ID)
+	rows, err := s.DB.QueryContext(ctx, `SELECT v.id, v.label, COALESCE(v.price_override, p.price), `+finalPrice+`, `+ownStock+`
+		FROM shop_variants v JOIN shop_products p ON p.id = v.product_id WHERE v.product_id = ? ORDER BY v.id`, p.ID)
 	if err != nil {
 		return p, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var v Variant
-		if err := rows.Scan(&v.ID, &v.Label, &v.Price, &v.Stock); err != nil {
+		if err := rows.Scan(&v.ID, &v.Label, &v.Price, &v.Final, &v.Stock); err != nil {
 			return p, err
 		}
 		p.Variants = append(p.Variants, v)
 	}
-	return p, rows.Err()
+	if err := rows.Err(); err != nil {
+		return p, err
+	}
+	p.From = effective(p)
+	for i, v := range p.Variants {
+		if i == 0 || v.Final < p.From {
+			p.From = v.Final
+		}
+	}
+	return p, nil
 }
 
 type scanner interface{ Scan(...any) error }

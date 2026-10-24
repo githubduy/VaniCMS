@@ -78,7 +78,7 @@ func (s *Shop) publicList(w http.ResponseWriter, r *http.Request) {
 	var md strings.Builder
 	md.WriteString("# Shop\n\n")
 	for _, p := range list {
-		fmt.Fprintf(&md, "- [%s](/shop/%s.md) — %s\n", p.Name, p.Slug, cur.Format(effective(p)))
+		fmt.Fprintf(&md, "- [%s](/shop/%s.md) — %s\n", p.Name, p.Slug, cur.Format(p.From))
 	}
 	page(w, r, http.StatusOK, "shop_list", map[string]any{"Products": list, "Cur": cur}, sdk.Page{
 		Title: "shop.title", Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String()})
@@ -99,7 +99,7 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	desc := p.Description
 	if desc == "" {
-		desc = p.Name + " — " + cur.Format(effective(p))
+		desc = p.Name + " — " + cur.Format(p.From)
 	}
 	if len([]rune(desc)) > 160 {
 		desc = string([]rune(desc)[:157]) + "…"
@@ -114,7 +114,7 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	ld := map[string]any{"@context": "https://schema.org", "@type": "Product", "name": p.Name, "description": p.Description,
 		"sku": strconv.FormatInt(p.ID, 10),
-		"offers": map[string]any{"@type": "Offer", "price": cur.Plain(effective(p)), "priceCurrency": cur.Code,
+		"offers": map[string]any{"@type": "Offer", "price": cur.Plain(p.From), "priceCurrency": cur.Code,
 			"availability": avail, "url": "/shop/" + p.Slug}}
 	if len(images) > 0 {
 		ld["image"] = images
@@ -123,7 +123,7 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 		ld["category"] = p.Category
 	}
 	var md strings.Builder
-	fmt.Fprintf(&md, "# %s\n\nPrice: %s\n", p.Name, cur.Format(effective(p)))
+	fmt.Fprintf(&md, "# %s\n\nPrice: %s\n", p.Name, cur.Format(p.From))
 	if !inStock {
 		md.WriteString("Availability: out of stock\n")
 	}

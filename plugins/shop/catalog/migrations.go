@@ -78,4 +78,18 @@ CREATE TABLE IF NOT EXISTS shop_order_items (
 );
 CREATE INDEX IF NOT EXISTS shop_orders_status ON shop_orders(status, id);
 `,
+	"003_variant_overrides.sql": `
+-- A variant holds its own price or stock only when it differs from the product's shared value (NULL = follows it).
+ALTER TABLE shop_variants ADD COLUMN price_override INTEGER;
+ALTER TABLE shop_variants ADD COLUMN stock_override INTEGER;
+UPDATE shop_variants SET price_override = CASE WHEN options = '{}' THEN NULL
+	WHEN price = (SELECT p.price FROM shop_products p WHERE p.id = shop_variants.product_id) THEN NULL ELSE price END,
+	stock_override = CASE WHEN options = '{}' THEN NULL
+	WHEN stock IS (SELECT p.stock FROM shop_products p WHERE p.id = shop_variants.product_id) THEN NULL ELSE stock END;
+-- A product without options keeps the price and stock its only variant held.
+UPDATE shop_products SET price = (SELECT v.price FROM shop_variants v WHERE v.product_id = shop_products.id AND v.options = '{}')
+	WHERE EXISTS (SELECT 1 FROM shop_variants v WHERE v.product_id = shop_products.id AND v.options = '{}');
+UPDATE shop_products SET stock = (SELECT v.stock FROM shop_variants v WHERE v.product_id = shop_products.id AND v.options = '{}')
+	WHERE EXISTS (SELECT 1 FROM shop_variants v WHERE v.product_id = shop_products.id AND v.options = '{}');
+`,
 }

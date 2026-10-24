@@ -24,7 +24,7 @@ func (s *Shop) Index(ctx context.Context) ([]sdk.Entry, error) {
 		_ = s.DB.QueryRowContext(ctx, `SELECT updated_at FROM shop_products WHERE id = ?`, p.ID).Scan(&updated)
 		t, _ := time.Parse("2006-01-02 15:04:05", updated)
 		out = append(out, sdk.Entry{URL: "/shop/" + p.Slug, Title: p.Name, Section: "Products", Feed: true, Updated: t,
-			Summary: strings.TrimSpace(cur.Format(effective(p)) + ". " + p.Description)})
+			Summary: strings.TrimSpace(cur.Format(p.From) + ". " + p.Description)})
 	}
 	return out, nil
 }
@@ -50,7 +50,7 @@ func (s *Shop) productsJSON(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []item{}
 	for _, p := range list {
-		it := item{Name: p.Name, URL: "/shop/" + p.Slug, Price: effective(p), Display: cur.Format(effective(p)),
+		it := item{Name: p.Name, URL: "/shop/" + p.Slug, Price: p.From, Display: cur.Format(p.From),
 			Currency: cur.Code, Category: p.Category, Options: p.Options}
 		for _, im := range p.Images {
 			it.Images = append(it.Images, im.URL)

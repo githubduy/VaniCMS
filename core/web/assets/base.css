@@ -105,3 +105,12 @@
   .product-grid { grid-template-columns: 3fr 2fr; gap: 2rem; align-items: start; }
   .row2 { grid-template-columns: 1fr 1fr; }
 }
+
+/* Help toggle: a "?" button that opens a short explanation (works without JavaScript). */
+@layer base {
+  .help { margin: 0 0 1rem; }
+  .help summary { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; font-weight: 700; list-style: none; }
+  .help summary::-webkit-details-marker { display: none; }
+  .help-body { margin-top: .5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .help-body p { margin: .35rem 0; }
+}

@@ -124,7 +124,7 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 		if l.Stock.Valid && l.Stock.Int64 < l.Qty {
 			return o, fmt.Errorf("%w for %s (only %d left)", errStock, l.Name, l.Stock.Int64)
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE shop_variants SET stock = stock - ? WHERE id = ? AND stock IS NOT NULL`, l.Qty, l.VariantID); err != nil {
+		if err := takeStock(ctx, tx, l.VariantID, l.Qty); err != nil {
 			return o, err
 		}
 	}
@@ -307,7 +307,10 @@ func (s *Shop) adminOrderStatus(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 	if next == "cancelled" { // put tracked stock back
 		for _, l := range o.Lines {
-			_, _ = tx.ExecContext(ctx, `UPDATE shop_variants SET stock = stock + ? WHERE id = ? AND stock IS NOT NULL`, l.Qty, l.VariantID)
+			if err := giveStock(ctx, tx, l.VariantID, l.Qty); err != nil {
+				http.Error(w, "Could not update", http.StatusInternalServerError)
+				return
+			}
 		}
 	}
 	uid, _ := strconv.ParseInt(r.Header.Get("X-Vani-User"), 10, 64)

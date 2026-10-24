@@ -77,7 +77,7 @@ func (w *world) orderTotal(t string) error { return w.orderPageContains("Total: 
 
 func (w *world) stockIs(name, size string, n int) error {
 	var got int
-	err := w.app.DB.QueryRow(`SELECT v.stock FROM shop_variants v JOIN shop_products p ON p.id = v.product_id WHERE p.name = ? AND v.label = ?`, name, size).Scan(&got)
+	err := w.app.DB.QueryRow(`SELECT CASE WHEN v.options = '{}' THEN p.stock ELSE COALESCE(v.stock_override, p.stock) END FROM shop_variants v JOIN shop_products p ON p.id = v.product_id WHERE p.name = ? AND v.label = ?`, name, size).Scan(&got)
 	if err != nil {
 		return err
 	}

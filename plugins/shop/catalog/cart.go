@@ -53,7 +53,7 @@ func (s *Shop) Lines(ctx context.Context, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }, cart string) ([]Line, error) {
 	rows, err := q.QueryContext(ctx, `SELECT v.id, p.id, p.name || CASE WHEN v.label <> '' THEN ' — ' || v.label ELSE '' END, p.slug,
-		CASE WHEN p.sale_price IS NOT NULL AND p.sale_price < v.price THEN p.sale_price ELSE v.price END, i.qty, v.stock
+		`+finalPrice+`, i.qty, `+ownStock+`
 		FROM shop_cart_items i JOIN shop_variants v ON v.id = i.variant_id JOIN shop_products p ON p.id = v.product_id
 		WHERE i.cart = ? AND p.status = 'published' ORDER BY p.name, v.id`, cart)
 	if err != nil {

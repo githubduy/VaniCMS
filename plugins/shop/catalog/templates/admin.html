@@ -18,6 +18,14 @@
 <main class="home wide">
   <p class="brand"><a href="/admin/shop/products">{{t .L "shop.admin.back.products"}}</a></p>
   <h1>{{if .P.ID}}{{t .L "shop.admin.edit"}} {{.P.Name}}{{else}}{{t .L "shop.admin.newproduct"}}{{end}}</h1>
+  <details class="help"><summary aria-label="{{t .L "shop.admin.help.label"}}">?</summary>
+    <div class="help-body">
+      <p><strong>{{t .L "shop.admin.help.label"}}</strong></p>
+      <p>{{t .L "shop.admin.help.price"}}</p>
+      <p>{{t .L "shop.admin.help.stock"}}</p>
+      <p>{{t .L "shop.admin.help.variants"}}</p>
+    </div>
+  </details>
   {{if .Saved}}<p class="ok" role="status">{{t .L "shop.admin.saved"}} {{if eq .P.Status "published"}}<a href="/shop/{{.P.Slug}}">{{t .L "shop.admin.viewshop"}}</a>{{end}}</p>{{end}}
   {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
   <form method="post" class="card form-wide">

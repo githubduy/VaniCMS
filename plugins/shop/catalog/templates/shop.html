@@ -7,7 +7,7 @@
     <li><a href="/shop/{{.Slug}}">
       {{if .Images}}{{with index .Images 0}}<img src="{{.Thumb}}" srcset="{{.Thumb}} 400w, {{.Mid}} 800w" sizes="(min-width: 768px) 25vw, 50vw" alt="{{$.Name}}" loading="lazy" width="400" height="300">{{end}}{{else}}<span class="noimg"></span>{{end}}
       <strong>{{.Name}}</strong>
-      <span>{{if .SalePrice.Valid}}<s>{{money $.Cur .Price}}</s> {{money $.Cur .SalePrice.Int64}}{{else}}{{money $.Cur .Price}}{{end}}</span>
+      <span>{{if and .SalePrice.Valid (lt .From .Price)}}<s>{{money $.Cur .Price}}</s> {{end}}{{money $.Cur .From}}</span>
     </a></li>
   {{end}}
   </ul>
@@ -22,11 +22,11 @@
     </div>
     <div>
       <h1>{{.P.Name}}</h1>
-      <p class="price">{{if .P.SalePrice.Valid}}<s>{{money .Cur .P.Price}}</s> {{money .Cur .P.SalePrice.Int64}}{{else}}{{money .Cur .P.Price}}{{end}}</p>
+      <p class="price">{{if and .P.SalePrice.Valid (lt .P.From .P.Price)}}<s>{{money .Cur .P.Price}}</s> {{end}}{{money .Cur .P.From}}</p>
       <form method="post" action="/shop/cart/add" class="buy">
       {{if gt (len .P.Variants) 1}}
       <label>{{t .L "shop.choose"}} <select name="variant" required>
-        {{range .P.Variants}}<option value="{{.ID}}" {{if and .Stock.Valid (le .Stock.Int64 0)}}disabled{{end}}>{{.Label}} — {{money $.Cur .Price}}{{if and .Stock.Valid (le .Stock.Int64 0)}} {{t $.L "shop.soldout"}}{{end}}</option>{{end}}
+        {{range .P.Variants}}<option value="{{.ID}}" {{if and .Stock.Valid (le .Stock.Int64 0)}}disabled{{end}}>{{.Label}} — {{money $.Cur .Final}}{{if and .Stock.Valid (le .Stock.Int64 0)}} {{t $.L "shop.soldout"}}{{end}}</option>{{end}}
       </select></label>
       {{else}}{{with index .P.Variants 0}}<input type="hidden" name="variant" value="{{.ID}}">{{end}}{{end}}
       <label>{{t .L "shop.quantity"}} <input name="qty" type="number" min="1" max="99" value="1" style="width:6em"></label>

@@ -117,5 +117,9 @@
   "shop.admin.err.sale": "Sale price must be lower than the price.",
   "shop.admin.err.orders": "Turn on at least one way to receive orders.",
   "shop.admin.err.bank": "Choose your bank and enter the account number.",
-  "shop.admin.err.msgid": "Enter the phone number or page that receives messages."
+  "shop.admin.err.msgid": "Enter the phone number or page that receives messages.",
+  "shop.admin.help.label": "How prices and stock are calculated",
+  "shop.admin.help.price": "Shared price: the default price of every size. A size without its own price follows the shared price, also after you change it later. A size with its own price keeps it. The sale price applies to every size when it is lower than that size's price.",
+  "shop.admin.help.stock": "Shared stock: the default number for each size. Leave it blank to not track stock. Each sale lowers the stock of that size only. A size that already has its own number keeps it when you change the shared stock. A product without sizes keeps its stock on the product itself.",
+  "shop.admin.help.variants": "In the size table, a price or stock equal to the shared value counts as shared, so it follows future changes. Type a different number to give a size its own value. Changing the options (sizes, colours) keeps the own values of the sizes that stay."
 }

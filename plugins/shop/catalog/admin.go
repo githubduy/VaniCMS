@@ -93,6 +93,7 @@ func (s *Shop) adminSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	in, errs := readForm(r, cur)
+	in.Overrides = variantOverrides(r, cur)
 	if len(errs) > 0 {
 		p := Product{ID: id, Name: in.Name, Description: in.Description, Category: in.Category, Status: in.Status, Price: in.Price, Options: in.Options}
 		render(w, r, http.StatusUnprocessableEntity, "admin_form", map[string]any{"Title": "shop.admin.fix", "P": p, "Cur": cur, "Errors": errs})
@@ -102,16 +103,6 @@ func (s *Shop) adminSave(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Could not save: "+err.Error(), http.StatusInternalServerError)
 		return
-	}
-	// Per-variant price/stock edits (only on an existing product whose options did not change).
-	for key, vals := range r.PostForm {
-		if vid, ok := strings.CutPrefix(key, "variant_price_"); ok && id != 0 {
-			v, _ := strconv.ParseInt(vid, 10, 64)
-			price, okp := cur.ParseAmount(vals[0])
-			if okp {
-				_ = s.SetVariant(ctx, newID, v, price, optionalInt(r.PostFormValue("variant_stock_"+vid)))
-			}
-		}
 	}
 	http.Redirect(w, r, "/admin/shop/products/"+strconv.FormatInt(newID, 10)+"?saved=1", http.StatusSeeOther)
 }
@@ -160,4 +151,34 @@ func optionalInt(s string) *int64 {
 		return nil
 	}
 	return &n
+}
+
+// variantOverrides reads the variant rows of the form (variant_price_<id>, variant_stock_<id>).
+func variantOverrides(r *http.Request, cur Currency) map[int64]Override {
+	out := map[int64]Override{}
+	for key, vals := range r.PostForm {
+		if rest, ok := strings.CutPrefix(key, "variant_price_"); ok {
+			id, err := strconv.ParseInt(rest, 10, 64)
+			if err != nil {
+				continue
+			}
+			o := out[id]
+			o.PriceSet = true
+			if p, ok := cur.ParseAmount(vals[0]); ok {
+				o.Price = &p
+			}
+			out[id] = o
+		}
+		if rest, ok := strings.CutPrefix(key, "variant_stock_"); ok {
+			id, err := strconv.ParseInt(rest, 10, 64)
+			if err != nil {
+				continue
+			}
+			o := out[id]
+			o.StockSet = true
+			o.Stock = optionalInt(vals[0])
+			out[id] = o
+		}
+	}
+	return out
 }
