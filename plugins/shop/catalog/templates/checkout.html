@@ -1,16 +1,16 @@
 {{define "cart"}}
 <div class="page">
-  <p><a href="/shop">← Continue shopping</a></p>
-  <h1>Cart</h1>
-  {{if not .Lines}}<p class="hint">Your cart is empty.</p>{{else}}
+  <p><a href="/shop">{{t .L "shop.cart.continue"}}</a></p>
+  <h1>{{t .L "shop.cart.title"}}</h1>
+  {{if not .Lines}}<p class="hint">{{t .L "shop.cart.empty"}}</p>{{else}}
   <form method="post" action="/shop/cart/update" class="card form-wide">
-    <table class="variants"><thead><tr><th>Product</th><th>Qty</th><th>Total</th></tr></thead><tbody>
+    <table class="variants"><thead><tr><th>{{t .L "shop.cart.product"}}</th><th>{{t .L "shop.cart.qty"}}</th><th>{{t .L "shop.cart.total"}}</th></tr></thead><tbody>
     {{range .Lines}}<tr><td><a href="/shop/{{.Slug}}">{{.Name}}</a><br><small>{{money $.Cur .Price}}</small></td>
-      <td><input name="qty_{{.VariantID}}" type="number" min="0" max="99" value="{{.Qty}}" aria-label="Quantity of {{.Name}}" style="width:5em"></td>
+      <td><input name="qty_{{.VariantID}}" type="number" min="0" max="99" value="{{.Qty}}" aria-label="{{t $.L "shop.cart.quantityof"}} {{.Name}}" style="width:5em"></td>
       <td>{{money $.Cur .Sub}}</td></tr>{{end}}
     </tbody></table>
-    <p class="price">Total: {{money .Cur .Total}}</p>
-    <div class="actions"><button class="secondary">Update cart</button><a class="button" href="/shop/checkout">Checkout</a></div>
+    <p class="price">{{t .L "shop.total"}} {{money .Cur .Total}}</p>
+    <div class="actions"><button class="secondary">{{t .L "shop.cart.update"}}</button><a class="button" href="/shop/checkout">{{t .L "shop.cart.checkout"}}</a></div>
   </form>
   {{end}}
 </div>
@@ -18,44 +18,44 @@
 
 {{define "checkout"}}
 <div class="page">
-  <p><a href="/shop/cart">← Cart</a></p>
-  <h1>Checkout</h1>
-  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <p><a href="/shop/cart">{{t .L "shop.checkout.back"}}</a></p>
+  <h1>{{t .L "shop.checkout.title"}}</h1>
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
   <form method="post" action="/shop/checkout" class="card form-wide">
-    <label>Full name <input name="name" required autocomplete="name" value="{{.F.Get "name"}}"></label>
-    <label>Phone <input name="phone" required type="tel" autocomplete="tel" value="{{.F.Get "phone"}}"></label>
-    <label>Delivery address <textarea name="address" required rows="2" autocomplete="street-address">{{.F.Get "address"}}</textarea></label>
-    <label>Note <input name="note" value="{{.F.Get "note"}}"></label>
-    <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
-    <fieldset><legend>Payment</legend>
-      {{if .S.COD}}<label class="radio"><input type="radio" name="payment" value="cod" required {{if eq (.F.Get "payment") "cod"}}checked{{end}}> Cash on delivery</label>{{end}}
-      {{if .S.Bank}}<label class="radio"><input type="radio" name="payment" value="bank" required {{if eq (.F.Get "payment") "bank"}}checked{{end}}> Bank transfer</label>{{end}}
-      {{if .S.Message}}<label class="radio"><input type="radio" name="payment" value="message" required {{if eq (.F.Get "payment") "message"}}checked{{end}}> Confirm by message ({{.S.MsgApp}})</label>{{end}}
+    <label>{{t .L "shop.checkout.name"}} <input name="name" required autocomplete="name" value="{{.F.Get "name"}}"></label>
+    <label>{{t .L "shop.checkout.phone"}} <input name="phone" required type="tel" autocomplete="tel" value="{{.F.Get "phone"}}"></label>
+    <label>{{t .L "shop.checkout.address"}} <textarea name="address" required rows="2" autocomplete="street-address">{{.F.Get "address"}}</textarea></label>
+    <label>{{t .L "shop.checkout.note"}} <input name="note" value="{{.F.Get "note"}}"></label>
+    <label class="hp" aria-hidden="true">{{t .L "shop.checkout.website"}} <input name="website" tabindex="-1" autocomplete="off"></label>
+    <fieldset><legend>{{t .L "shop.checkout.payment"}}</legend>
+      {{if .S.COD}}<label class="radio"><input type="radio" name="payment" value="cod" required {{if eq (.F.Get "payment") "cod"}}checked{{end}}> {{t .L "shop.pay.cod"}}</label>{{end}}
+      {{if .S.Bank}}<label class="radio"><input type="radio" name="payment" value="bank" required {{if eq (.F.Get "payment") "bank"}}checked{{end}}> {{t .L "shop.pay.bank"}}</label>{{end}}
+      {{if .S.Message}}<label class="radio"><input type="radio" name="payment" value="message" required {{if eq (.F.Get "payment") "message"}}checked{{end}}> {{t .L "shop.pay.message"}} ({{.S.MsgApp}})</label>{{end}}
     </fieldset>
     <ul class="rows">{{range .Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
-    <p class="price">Total: {{money .Cur .Total}}</p>
-    <button>Place order</button>
+    <p class="price">{{t .L "shop.total"}} {{money .Cur .Total}}</p>
+    <button>{{t .L "shop.checkout.place"}}</button>
   </form>
 </div>
 {{end}}
 
 {{define "order"}}
 <div class="page">
-  <h1>Thank you, {{.O.Name}}!</h1>
-  <p>Order <strong>{{.O.Code}}</strong> · Status: {{.O.Status}} · Keep this page's link to check your order.</p>
+  <h1>{{t .L "shop.order.thanks"}} {{.O.Name}}</h1>
+  <p>{{.O.Code}} · {{t .L "shop.order.status"}} {{t .L (printf "shop.status.%s" .O.Status)}} · {{t .L "shop.order.keep"}}</p>
   <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
-  <p class="price">Total: {{money .Cur .O.Total}}</p>
-  {{if eq .O.Payment "cod"}}<p>Payment: <strong>Cash on delivery</strong>. Please prepare {{money .Cur .O.Total}}.</p>{{end}}
+  <p class="price">{{t .L "shop.total"}} {{money .Cur .O.Total}}</p>
+  {{if eq .O.Payment "cod"}}<p>{{t .L "shop.order.payment"}} <strong>{{t .L "shop.pay.cod"}}</strong>. {{t .L "shop.order.prepare"}} {{money .Cur .O.Total}}.</p>{{end}}
   {{if eq .O.Payment "bank"}}
-    <h2>Bank transfer</h2>
+    <h2>{{t .L "shop.pay.bank"}}</h2>
     {{if and .S.BankBIN (eq .O.Currency "VND")}}
-      <img src="/shop/order/{{.O.Code}}/qr.png?t={{.O.Token}}" alt="VietQR code for {{money .Cur .O.Total}}" width="240" height="240">
-      <p>Scan with your banking app, or transfer manually:</p>
-      <p>Bank: <strong>{{.BankName}}</strong><br>Account: <strong>{{.S.BankAccount}}</strong><br>Holder: <strong>{{.S.BankHolder}}</strong><br>
-      Amount: <strong>{{money .Cur .O.Total}}</strong><br>Message: <strong>{{.O.Code}}</strong></p>
-    {{else}}<p style="white-space:pre-line">{{.S.BankDetails}}</p><p>Reference: <strong>{{.O.Code}}</strong></p>{{end}}
+      <img src="/shop/order/{{.O.Code}}/qr.png?t={{.O.Token}}" alt="{{t .L "shop.bank.qralt"}} {{money .Cur .O.Total}}" width="240" height="240">
+      <p>{{t .L "shop.bank.scan"}}</p>
+      <p>{{t .L "shop.bank.bank"}} <strong>{{.BankName}}</strong><br>{{t .L "shop.bank.account"}} <strong>{{.S.BankAccount}}</strong><br>{{t .L "shop.checkout.name"}}: <strong>{{.S.BankHolder}}</strong><br>
+      {{t .L "shop.bank.amount"}} <strong>{{money .Cur .O.Total}}</strong><br>{{t .L "shop.bank.message"}} <strong>{{.O.Code}}</strong></p>
+    {{else}}<p style="white-space:pre-line">{{.S.BankDetails}}</p><p>{{t .L "shop.bank.message"}} <strong>{{.O.Code}}</strong></p>{{end}}
   {{end}}
-  {{if and (eq .O.Payment "message") .MsgLink}}<p><a class="button" href="{{.MsgLink}}" rel="noopener" target="_blank">Send the order by {{.S.MsgApp}}</a></p>{{end}}
-  <p><a href="/shop">Back to the shop</a></p>
+  {{if and (eq .O.Payment "message") .MsgLink}}<p><a class="button" href="{{.MsgLink}}" rel="noopener" target="_blank">{{t .L "shop.order.msgsend"}} {{.S.MsgApp}}</a></p>{{end}}
+  <p><a href="/shop">{{t .L "shop.order.backshop"}}</a></p>
 </div>
 {{end}}

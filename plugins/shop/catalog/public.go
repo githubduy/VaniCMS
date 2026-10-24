@@ -28,6 +28,7 @@ var tpl = template.Must(template.New("").Funcs(template.FuncMap{
 		}
 		return out
 	},
+	"t": T,
 	"opt": func(opts []Option, i int) Option {
 		if i < len(opts) {
 			return opts[i]
@@ -44,7 +45,8 @@ func render(w http.ResponseWriter, status int, name string, data any) {
 }
 
 // page renders a fragment template and hands it to the core for theming (sdk.Page envelope).
-func page(w http.ResponseWriter, status int, name string, data any, p sdk.Page) {
+func page(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any, p sdk.Page) {
+	data["L"] = sdk.Locale(r)
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, name, data); err != nil {
 		http.Error(w, "template error", http.StatusInternalServerError)
@@ -77,8 +79,8 @@ func (s *Shop) publicList(w http.ResponseWriter, r *http.Request) {
 	for _, p := range list {
 		fmt.Fprintf(&md, "- [%s](/shop/%s.md) — %s\n", p.Name, p.Slug, cur.Format(effective(p)))
 	}
-	page(w, http.StatusOK, "shop_list", map[string]any{"Products": list, "Cur": cur}, sdk.Page{
-		Title: "Shop", Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String()})
+	page(w, r, http.StatusOK, "shop_list", map[string]any{"Products": list, "Cur": cur}, sdk.Page{
+		Title: "shop.title", Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String()})
 }
 
 func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
@@ -86,7 +88,7 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 	p, err := s.Get(ctx, 0, r.PathValue("slug"))
 	if err != nil || p.Status != "published" {
 		sdk.WritePage(w, sdk.Page{Status: http.StatusNotFound, Title: "Not found", NoIndex: true,
-			Body: `<h1>Product not found</h1><p><a href="/shop">Back to the shop</a></p>`})
+			Body: "<h1>" + T(sdk.Locale(r), "shop.notfound") + `</h1><p><a href="/shop">` + T(sdk.Locale(r), "shop.backtoshop") + `</a></p>`})
 		return
 	}
 	cur := s.Currency(ctx)
@@ -138,5 +140,5 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 	if len(images) > 0 {
 		pg.Image = images[0]
 	}
-	page(w, http.StatusOK, "shop_product", map[string]any{"P": p, "Cur": cur}, pg)
+	page(w, r, http.StatusOK, "shop_product", map[string]any{"P": p, "Cur": cur}, pg)
 }

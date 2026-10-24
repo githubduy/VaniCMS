@@ -136,6 +136,6 @@ func (s *Shop) cartPage(w http.ResponseWriter, r *http.Request) {
 		lines, _ = s.Lines(ctx, s.DB, cart)
 	}
 	st := s.StoreSettings(ctx)
-	page(w, http.StatusOK, "cart", map[string]any{"Lines": lines, "Total": total(lines), "Cur": CurrencyOf(st.Currency), "S": st},
-		sdk.Page{Title: "Cart", NoIndex: true})
+	page(w, r, http.StatusOK, "cart", map[string]any{"Lines": lines, "Total": total(lines), "Cur": CurrencyOf(st.Currency), "S": st},
+		sdk.Page{Title: "shop.cart.title", NoIndex: true})
 }

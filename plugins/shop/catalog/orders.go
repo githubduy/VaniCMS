@@ -60,8 +60,8 @@ func (s *Shop) checkoutRender(w http.ResponseWriter, r *http.Request, status int
 	if form == nil {
 		form = url.Values{}
 	}
-	page(w, status, "checkout", map[string]any{"Lines": lines, "Total": total(lines),
-		"Cur": CurrencyOf(st.Currency), "S": st, "F": form, "Errors": errs}, sdk.Page{Title: "Checkout", NoIndex: true})
+	page(w, r, status, "checkout", map[string]any{"Lines": lines, "Total": total(lines),
+		"Cur": CurrencyOf(st.Currency), "S": st, "F": form, "Errors": errs}, sdk.Page{Title: "shop.checkout.title", NoIndex: true})
 }
 
 func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +76,7 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 	pay := f("payment")
 	var errs []string
 	if f("name") == "" || len(f("name")) > 120 {
-		errs = append(errs, "Enter your name.")
+		errs = append(errs, "shop.err.name")
 	}
 	if digits := strings.Map(func(r rune) rune {
 		if r >= '0' && r <= '9' {
@@ -84,13 +84,13 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 		}
 		return -1
 	}, f("phone")); len(digits) < 8 || len(digits) > 15 {
-		errs = append(errs, "Enter a valid phone number.")
+		errs = append(errs, "shop.err.phone")
 	}
 	if f("address") == "" || len(f("address")) > 400 {
-		errs = append(errs, "Enter the delivery address.")
+		errs = append(errs, "shop.err.address")
 	}
 	if !(pay == "cod" && st.COD || pay == "bank" && st.Bank || pay == "message" && st.Message) {
-		errs = append(errs, "Choose how you want to pay.")
+		errs = append(errs, "shop.err.payment")
 	}
 	if len(errs) > 0 {
 		s.checkoutRender(w, r, http.StatusUnprocessableEntity, r.PostForm, errs)
@@ -100,7 +100,7 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 	o, err := s.placeOrder(ctx, cart, Order{Name: f("name"), Phone: f("phone"), Address: f("address"), Note: f("note"), Payment: pay, Currency: st.Currency})
 	switch {
 	case errors.Is(err, errStock):
-		s.checkoutRender(w, r, http.StatusConflict, r.PostForm, []string{err.Error() + ": please lower the quantity."})
+		s.checkoutRender(w, r, http.StatusConflict, r.PostForm, []string{"shop.err.stock"})
 		return
 	case err != nil:
 		http.Error(w, "Could not place the order", http.StatusInternalServerError)
@@ -187,12 +187,12 @@ func (s *Shop) customerOrder(r *http.Request) (Order, bool) {
 func (s *Shop) orderPage(w http.ResponseWriter, r *http.Request) {
 	o, ok := s.customerOrder(r)
 	if !ok {
-		sdk.WritePage(w, sdk.Page{Status: http.StatusNotFound, Title: "Not found", NoIndex: true, Body: "<h1>Order not found</h1>"})
+		sdk.WritePage(w, sdk.Page{Status: http.StatusNotFound, Title: "Not found", NoIndex: true, Body: "<h1>" + T(sdk.Locale(r), "shop.order.notfound") + "</h1>"})
 		return
 	}
 	st := s.StoreSettings(r.Context())
 	cur := CurrencyOf(o.Currency)
-	page(w, http.StatusOK, "order", map[string]any{"O": o, "Cur": cur, "S": st,
+	page(w, r, http.StatusOK, "order", map[string]any{"O": o, "Cur": cur, "S": st,
 		"BankName": bankName(st.BankBIN), "MsgLink": messageLink(st, o, cur)}, sdk.Page{Title: "Order " + o.Code, NoIndex: true})
 }
 

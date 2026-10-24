@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/vanicms/vanicms/core/features/settings"
+	"github.com/vanicms/vanicms/core/i18n"
 	"github.com/vanicms/vanicms/core/shared/httpx"
 	"github.com/vanicms/vanicms/core/web"
 	"github.com/vanicms/vanicms/sdk"
@@ -47,7 +48,7 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 	if font == "" {
 		font = Fonts["system"]
 	}
-	title := p.Title
+	title := i18n.T(lang, p.Title) // a page title may be a key (plugins send keys); other titles pass through
 	full := title + " – " + site
 	if r.URL.Path == "/" || title == "" {
 		full, title = site, site
