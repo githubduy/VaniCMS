@@ -1,37 +1,58 @@
 # VaniCMS
 
-Open-source CMS in Go, following the WordPress philosophy: download one file, run it, have a working web shop in 4 minutes 20 seconds.
+An open-source CMS written in Go, built on the WordPress idea: download one program, run it, and have a working web shop in about four minutes.
 
-License: GPL-3.0. Plan: [docs/plan.md](docs/plan.md).
+- Licence: GPL-3.0
+- Plan and decisions: [docs/plan.md](docs/plan.md)
+- Guides: [quickstart](docs/quickstart.md) · [themes](docs/themes.md) · [plugins](docs/plugins.md) · [deploy on a VPS](docs/deploy-vps.md)
 
-## Status: M4 (themes, SEO, AI-readable)
+## Status
 
-- M1–M3: setup wizard, login, media, products with variants, cart, checkout, orders, VietQR.
-- Themes: Aurora, Market, Minimal (embedded; a folder `data/themes/<id>/` overrides any file). Each theme has `theme.css`, `mobile.css`, `desktop.css`. Admin → Appearance: theme, accent colour, font, logo, site name/description.
-- Plugin public pages are sent to the core as a page envelope (`sdk.Page`: title, description, body, Markdown, JSON-LD) and wrapped in the active theme; the web-shop home page is the shop.
-- SEO: one `<h1>`, `<title>`, meta description, canonical, Open Graph/Twitter, JSON-LD (WebSite, Organization, BreadcrumbList, Product+Offer), `noindex` on cart/checkout/order, `sitemap.xml`, `robots.txt`, responsive `srcset` images.
-- AI-readable: `/llms.txt`, any page + `.md` returns Markdown, `/feed.json` (JSON Feed 1.1), `/products.json`; one switch blocks AI crawlers in `robots.txt`.
-- Product page: 4 KB HTML, ~9 KB CSS, no JavaScript. Lighthouse not measured yet (no Chrome on the build machine).
+Milestones M0–M5 are done (plan.md, section 13). Not yet: the user test with five people (M6), a measured Lighthouse score, the browser version of the 4:20 journey, and the optional image helper `vani-img`.
 
-## Layout (go.work)
+## What it does (v0.5)
+
+- Setup wizard: admin account, site type, theme. Restore from a backup on a fresh install.
+- Admin login with lockout after five wrong passwords; every form protected with a CSRF token.
+- Products with variants (size, colour), photos pasted, dropped or chosen; each photo is compressed to about 900 KB.
+- Cart and checkout without an account. Payment: cash on delivery, bank transfer (VietQR for Vietnamese banks), or confirm by message (Zalo, WhatsApp, Messenger, Telegram).
+- Stock checked and reduced in the same transaction as the order; cancelling restores it.
+- Publish gate: visitors see "Coming soon" until the owner publishes, after a readiness checklist.
+- Three themes (Aurora, Market, Minimal); your own themes in `data/themes/`.
+- SEO: titles, descriptions, canonical links, Open Graph, structured data, sitemap, robots.txt. For AI assistants: `/llms.txt`, Markdown versions of pages, feeds and `/products.json`, with a switch to block AI crawlers.
+- Backup download and restore (the restore is applied on the next start).
+- English and Tiếng Việt.
+- Security: CSRF, security headers, strict Content Security Policy, PBKDF2 passwords, HTTPS-aware cookies.
+
+## Layout
 
 ```
-core/            vanicms.exe — cmd/, app/httpapi, shared/{config,sqlitex,browser}, migrations/, tests/ (godog)
+core/            vanicms — program, router, features, shared packages, Gherkin features in core/tests
 sdk/             the only package plugins may import
-plugins/shop/    vani-shop.exe — Web Shop plugin, separate process
-docs/plan.md     development plan
+plugins/shop/    vani-shop — the Web Shop plugin (separate program)
+docs/            plan and guides
+build.sh         lint, test and build every target into dist/
+.github/         CI: test on Windows, Linux and macOS, then a release build
+go.work          the three Go modules as one workspace
 ```
 
-## Develop (Windows, Go 1.25)
+## Build and test
 
 ```bash
 export GOTOOLCHAIN=local
-go vet ./core/... ./sdk/... ./plugins/shop/...
-go test ./core/...                 # unit + Gherkin features (core/tests/features)
-./build.sh 0.0.1                   # lint + test, then dist/vanicms.exe + dist/plugins/shop/vani-shop.exe
-dist/vanicms.exe --no-browser --port 8080
+./build.sh 0.5.0                 # gofmt, vet, staticcheck (if installed), tests, then the zips in dist/
+TARGETS="linux/amd64" ./build.sh 0.5.0   # one target only
 ```
 
-Flags: `--data <dir>`, `--port <n>` (falls back to a free port), `--no-browser`.
+Targets: `windows/amd64`, `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`. Each zip is about 10 to 11 MB and contains the program and the shop plugin.
 
-Every feature starts as a `.feature` file under `core/tests/features/`; run a subset with `GODOG_TAGS=@core`.
+Tests: `go test ./core/... ./sdk/... ./plugins/shop/...` runs the unit tests and the Gherkin features in `core/tests/features` (godog). Run a subset with `GODOG_TAGS=@checkout go test ./core/tests/`.
+
+## Known limits
+
+- Plugin hooks are declared in the protocol, but the core does not send events yet.
+- No email (SMTP) and no password reset yet.
+- Themes replace CSS and the page layout of the core; the templates of plugin pages cannot be replaced yet.
+- Admin pages are not themed.
+- Measured here: the HTTP version of the 4:20 journey (about 5 s in the test) and cold start (about 1 s warm). Not yet measured: a Lighthouse score and the browser version of the journey.
+- Tested on Windows here; Linux and macOS are tested by CI.

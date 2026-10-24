@@ -24,7 +24,7 @@
   <section class="card form-wide">
     <h2>{{t .L "admin.manage"}}</h2>
     <ul class="links">
-      {{range .Links}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}
+      {{range .Links}}<li><a href="{{.URL}}">{{t $.L .Name}}</a></li>{{end}}
       <li><a href="/admin/appearance">{{t .L "admin.appearance"}}</a></li>
       <li><a href="/admin/backup">{{t .L "admin.backup"}}</a></li>
     </ul>

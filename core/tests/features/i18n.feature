@@ -38,3 +38,8 @@ Feature: Interface languages (English and Vietnamese)
     When the visitor switches the language to "vi" from "/admin"
     Then GET "/admin/shop/products" returns 200 containing "Thêm sản phẩm"
     And GET "/admin/shop/settings" returns 200 containing "Cài đặt cửa hàng"
+
+  Scenario: The language switch after a failed form goes back to a page that opens with GET
+    When the owner tries to publish the store
+    Then the response status is 422
+    And the page links the language switch back to "/admin"

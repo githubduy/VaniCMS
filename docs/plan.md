@@ -1,6 +1,6 @@
 # Kế hoạch: VaniCMS — CMS mã nguồn mở viết bằng Go — phiên bản 1 "Webshop trong 4 phút 20 giây"
 
-> Trạng thái: **KẾ HOẠCH — chưa code**. Ngày lập: 2026-10-24.
+> Trạng thái (2026-10-24): **M0–M5 đã làm** trong repo `D:\VaniCMS` (xem mục 13). Còn lại: M6 (5 người thật thử), đo Lighthouse, bản trình duyệt của hành trình 4:20, `vani-img`, autocert.
 > Tên dự án tạm: **VaniCMS** (đã chốt). Giấy phép **GPL-3.0**.
 
 ---
@@ -386,4 +386,20 @@ Feature: Webshop in 4 minutes 20 seconds
 | SQLite giới hạn khi shop lớn | Thiết kế tầng lưu trữ qua interface; tài liệu ngưỡng khuyến nghị; v2 hỗ trợ PostgreSQL |
 | Mốc 4:20 không đạt với người không rành máy tính | Thử sớm từ M1 với người thật, cắt bớt ô nhập, thêm giá trị mặc định |
 | Chạy trên máy cá nhân không có HTTPS công khai | Hướng dẫn 1 lệnh với Caddy; tuỳ chọn autocert; cảnh báo rõ trong admin khi chạy HTTP công khai |
+
+---
+
+## 13. Trạng thái triển khai
+
+| Mốc | Trạng thái | Ghi chú |
+|---|---|---|
+| M0 Khung | Xong | binary, migration, godog, CI |
+| M1 Cài đặt + tách plugin | Xong | wizard, plugin process, handshake, tự khởi động lại |
+| M2 Sản phẩm + media | Xong | biến thể, ảnh dán/kéo thả, nén dưới 900 KB |
+| M3 Bán hàng | Xong | giỏ, thanh toán không tài khoản, COD / VietQR / tin nhắn, đơn hàng |
+| M4 Theme + SEO | Xong | 3 theme, SEO, llms.txt, .md, feed |
+| M5 Hoàn thiện | Xong (trừ trình duyệt 4:20 và Lighthouse) | bảo mật, sao lưu/khôi phục, xuất bản, hành trình 11 bước (HTTP), i18n vi/en, build 5 nền tảng, CI, tài liệu |
+| M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 |
+
+Chưa làm và ghi nhận: hook của plugin (core chưa phát sự kiện); SMTP và quên mật khẩu; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
 

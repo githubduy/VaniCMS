@@ -89,7 +89,7 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 		"L": lang, "Title": title, "FullTitle": full, "Description": p.Description, "NoIndex": p.NoIndex,
 		"Canonical": base + r.URL.Path, "OGType": ogType, "SiteName": site, "Image": image, "Theme": id,
 		"Accent": template.CSS(accent), "Font": template.CSS(font), "JSONLD": scripts, "Logo": logo,
-		"Nav": nav, "Path": r.URL.Path, "Breadcrumbs": p.Breadcrumbs, "Body": template.HTML(p.Body), "Year": time.Now().Year(),
+		"Nav": nav, "Path": web.PagePath(r), "Breadcrumbs": p.Breadcrumbs, "Body": template.HTML(p.Body), "Year": time.Now().Year(),
 	})
 	if err != nil {
 		return http.StatusInternalServerError, "text/plain; charset=utf-8", []byte("template error\n")

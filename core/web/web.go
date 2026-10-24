@@ -6,6 +6,8 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/vanicms/vanicms/core/i18n"
 )
@@ -39,13 +41,30 @@ func Assets() http.Handler {
 	})
 }
 
+// PagePath is the address of the page the visitor sees. After a form post that page is the one the form was
+// sent from, so a language switch sent from it returns to an address that opens with GET.
+func PagePath(r *http.Request) string {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		return r.URL.Path
+	}
+	if ref, err := url.Parse(r.Referer()); err == nil && strings.HasPrefix(ref.Path, "/") {
+		return ref.Path
+	}
+	// No referer: fall back to the section the form belongs to (/admin/publish → /admin).
+	section := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/"), "/", 2)[0]
+	if section == "" {
+		return "/"
+	}
+	return "/" + section
+}
+
 // Render writes an admin or setup page. The template also gets L (the language) and Path.
 func Render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
 	}
 	data["L"] = Locale(r)
-	data["Path"] = r.URL.Path
+	data["Path"] = PagePath(r)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = T.ExecuteTemplate(w, name, data)
