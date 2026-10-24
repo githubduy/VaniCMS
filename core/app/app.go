@@ -53,7 +53,7 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		db.Close()
 		return nil, err
 	}
-	pm := &plugins.Manager{Dir: pluginsDir, DBPath: dbPath, DB: db, UserOf: func(r *http.Request) (int64, string) {
+	pm := &plugins.Manager{Dir: pluginsDir, DBPath: dbPath, DB: db, Locale: func(r *http.Request) string { return web.Locale(r) }, UserOf: func(r *http.Request) (int64, string) {
 		id := auth.UserID(r, db)
 		if id == 0 {
 			return 0, ""
@@ -70,6 +70,9 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		pm.StopAll()
 		db.Close()
 		return nil, err
+	}
+	for _, p := range pm.Plugins() {
+		i18n.Merge(p.Manifest.Strings)
 	}
 	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng}).Handler()
 	for _, e := range errs {

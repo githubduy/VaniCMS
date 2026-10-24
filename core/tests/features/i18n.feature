@@ -22,3 +22,8 @@ Feature: Interface languages (English and Vietnamese)
     When the owner sets the site language to "vi"
     Then a visitor sees "/login" with status 200 containing "Đăng nhập"
     And a visitor sees "/shop" with status 503 containing "Sắp ra mắt"
+
+  Scenario: The shop menu follows the visitor's language
+    When the visitor switches the language to "vi" from "/shop"
+    Then GET "/shop" returns 200 containing "Cửa hàng"
+    And GET "/admin" returns 200 containing "Có ít nhất một sản phẩm đã đăng"

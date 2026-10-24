@@ -22,7 +22,7 @@ func (p *Plugin) Checks(fn func(context.Context) []Check) {
 func (p *Plugin) serveChecks(w http.ResponseWriter, r *http.Request) {
 	var cs []Check
 	if p.checks != nil {
-		cs = p.checks(r.Context())
+		cs = p.checks(withLocale(r))
 	}
 	if cs == nil {
 		cs = []Check{}

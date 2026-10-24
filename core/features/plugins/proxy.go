@@ -57,6 +57,7 @@ func (p *Plugin) proxy(m *Manager) http.Handler {
 			// Identity comes from the core session only; whatever the visitor sent is dropped.
 			r.Out.Header.Del(sdk.HeaderUser)
 			r.Out.Header.Del(sdk.HeaderRole)
+			r.Out.Header.Set(sdk.HeaderLocale, locale(m, r.In))
 			if userOf != nil {
 				if id, role := userOf(r.In); id > 0 {
 					r.Out.Header.Set(sdk.HeaderUser, strconv.FormatInt(id, 10))
@@ -77,6 +78,13 @@ func (p *Plugin) proxy(m *Manager) http.Handler {
 		}
 		rp.ServeHTTP(w, withOriginal(r))
 	})
+}
+
+func locale(m *Manager, r *http.Request) string {
+	if m.Locale != nil {
+		return m.Locale(r)
+	}
+	return "en"
 }
 
 func unavailable(w http.ResponseWriter, name string) {

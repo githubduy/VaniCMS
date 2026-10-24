@@ -3,7 +3,7 @@
   <p class="brand">{{t .L "admin.brand"}}</p>
   <h1>{{t .L .Title}}</h1>
   {{if .JustPublished}}<p class="ok" role="status">{{t .L "admin.live"}}</p>{{end}}
-  {{range .Problems}}<p class="error" role="alert">{{t $.L "admin.notready"}} {{.}}</p>{{end}}
+  {{range .Problems}}<p class="error" role="alert">{{t $.L "admin.notready"}} {{t $.L .}}</p>{{end}}
 
   <section class="card form-wide">
     {{if .Published}}
@@ -15,7 +15,7 @@
       <p class="hint">{{t .L "admin.publish.hint"}}</p>
       <ul class="checks">
         {{range .Checks}}<li class="{{if .OK}}ok{{else}}todo{{end}}"><span aria-hidden="true">{{if .OK}}✓{{else}}○{{end}}</span>
-          {{if and (not .OK) .URL}}<a href="{{.URL}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}{{if .Detail}} <small>({{.Detail}})</small>{{end}}</li>{{end}}
+          {{if and (not .OK) .URL}}<a href="{{.URL}}">{{t $.L .Label}}</a>{{else}}{{t $.L .Label}}{{end}}{{if .Detail}} <small>({{.Detail}})</small>{{end}}</li>{{end}}
       </ul>
       <form method="post" action="/admin/publish" class="actions"><button>{{t .L "admin.publish.button"}}</button></form>
     {{end}}

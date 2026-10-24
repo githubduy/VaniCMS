@@ -26,6 +26,7 @@ type Manifest struct {
 	Home       string            `json:"home,omitempty"`  // path rendered as the site home page
 	HasIndex   bool              `json:"has_index,omitempty"`
 	HasChecks  bool              `json:"has_checks,omitempty"`
+	Strings    Catalog           `json:"strings,omitempty"`
 }
 
 // Link is an admin menu entry.

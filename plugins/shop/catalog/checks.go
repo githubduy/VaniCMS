@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/vanicms/vanicms/sdk"
 )
@@ -15,8 +14,8 @@ func (s *Shop) Checks(ctx context.Context) []sdk.Check {
 	bankOK := !st.Bank || (st.Country == "VN" && st.BankBIN != "" && st.BankAccount != "") ||
 		(st.Country != "VN" && st.BankDetails != "")
 	return []sdk.Check{
-		{Label: "At least one product is published", OK: n > 0, Detail: fmt.Sprintf("%d published", n), URL: "/admin/shop/products"},
-		{Label: "At least one way to receive orders is on", OK: st.COD || st.Bank || st.Message, URL: "/admin/shop/settings"},
-		{Label: "Bank details are complete", OK: bankOK, URL: "/admin/shop/settings"},
+		{Label: "shop.check.products", OK: n > 0, URL: "/admin/shop/products"},
+		{Label: "shop.check.orders", OK: st.COD || st.Bank || st.Message, URL: "/admin/shop/settings"},
+		{Label: "shop.check.bank", OK: bankOK, URL: "/admin/shop/settings"},
 	}
 }

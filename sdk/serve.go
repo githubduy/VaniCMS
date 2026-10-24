@@ -125,7 +125,7 @@ func (p *Plugin) handler(token string) http.Handler {
 			writeJSON(w, []Entry{})
 			return
 		}
-		entries, err := p.index(r.Context())
+		entries, err := p.index(withLocale(r))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

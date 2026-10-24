@@ -68,6 +68,20 @@ func T(lang, key string) string {
 	return key
 }
 
+// Merge adds a plugin's translations. Keys the core already has keep the core's text.
+func Merge(c map[string]map[string]string) {
+	for lang, texts := range c {
+		if catalogs[lang] == nil {
+			catalogs[lang] = map[string]string{}
+		}
+		for key, text := range texts {
+			if _, ok := catalogs[lang][key]; !ok {
+				catalogs[lang][key] = text
+			}
+		}
+	}
+}
+
 // FromRequest picks the language for a request: the visitor's choice (cookie), then the site default.
 func FromRequest(r *http.Request, siteDefault string) string {
 	if c, err := r.Cookie(CookieName); err == nil && Known(c.Value) {

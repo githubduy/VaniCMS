@@ -15,8 +15,9 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	for name, sql := range Migrations {
 		p.Migration(name, sql)
 	}
-	p.Nav("Shop", "/shop")
-	p.Nav("Cart", "/shop/cart")
+	p.Translations(Strings)
+	p.Nav("shop.nav", "/shop")
+	p.Nav("shop.cart", "/shop/cart")
 	p.Home("/shop")
 	p.Index(s.Index)
 	p.Checks(s.Checks)
