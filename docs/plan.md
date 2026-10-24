@@ -408,6 +408,7 @@ Feature: Webshop in 4 minutes 20 seconds
 | Core: quản lý plugin | Xong | bật/tắt plugin trong quản trị, có hiệu lực sau khi khởi động lại; dữ liệu plugin được giữ (`modules.feature`, 5 kịch bản) |
 | Core: email và quên mật khẩu | Xong | SMTP tuỳ chỉnh (mật khẩu mã hoá), hàng đợi thư có thử lại, gửi thử, đặt lại mật khẩu bằng email (`mail.feature`, 8 kịch bản) |
 | Core: sự kiện (hook) | Một phần | plugin phát sự kiện qua `sdk.Emit`; handler chạy bất đồng bộ; thông báo đơn hàng dùng cơ chế này. Chưa có filter đồng bộ và thử lại sự kiện (`events.feature`, 2 kịch bản) |
+| Core: cài đặt chung | Xong | múi giờ (IANA, mặc định UTC), kiểu ngày và kiểu số theo ngôn ngữ, lưu trong bảng settings; plugin nhận qua header; áp dụng cho trang quản trị, thư và đơn hàng (`settings.feature`, 8 kịch bản) |
 | M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14); backlog kiểm thử và quét (docs/plan-deep-test.md) |
 
 Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiện mới có nút lên/xuống; khối cột và HTML đã lọc; xoá trang; xem trước bản nháp); menu chưa có bộ khởi tạo khi chọn Web Shop; hook chưa có filter đồng bộ, chưa thử lại sự kiện và chưa có phụ thuộc giữa plugin; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
@@ -427,11 +428,11 @@ Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiệ
 
 **M6 — 5 người thật thử nghĩa là gì:** tìm 5 người chưa từng dùng VaniCMS (không phải lập trình viên). Mỗi người làm trên máy sạch, chỉ có file zip và hướng dẫn trên màn hình, không ai chỉ dẫn. Chúng tôi quay màn hình và bấm giờ từ lúc tải về đến khi có một đơn hàng thử. Đạt: ít nhất 4/5 người hoàn thành trong 4 phút 20 giây. Mục đích: kiểm chứng lời hứa sản phẩm, không phải kiểm thử kỹ thuật.
 
-**Việc tiếp theo, theo thứ tự** (mục 1 đến 5 đã xong, xem mục 13):
+**Việc tiếp theo, theo thứ tự** (mục 1 đến 6 đã xong, xem mục 13):
 1. ~~Người dùng và phân quyền~~ — xong.
 2. ~~Page, Content và Block Engine~~ — xong.
 3. ~~Menu~~ — xong.
 4. ~~Module Manager~~ — xong.
 5. ~~Event/Hook và Mail~~ — xong, trừ filter đồng bộ và thử lại sự kiện.
-6. Settings chung (múi giờ, định dạng ngày và số theo ngôn ngữ).
+6. ~~Settings chung~~ — xong (múi giờ mặc định UTC; kiểu ngày và số theo ngôn ngữ).
 7. Media thư viện, rồi tính năng cửa hàng còn lại.

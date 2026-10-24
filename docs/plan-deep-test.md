@@ -6,11 +6,11 @@ Công cụ nào cần mạng, Docker, Chrome hoặc CI trên GitHub thì để �
 
 ## 1. Hiện trạng
 
-Đã chạy cục bộ, kết quả sạch (ngày 2026-10-24):
+Đã chạy cục bộ, kết quả sạch (ngày 2026-10-25):
 
 - gofmt, `go vet` (core, sdk, plugins/shop), `go build`.
 - staticcheck 2025.1.1 cho core, sdk, plugins/shop.
-- godog: 120 kịch bản, 920 bước, tất cả pass.
+- godog: 128 kịch bản, 987 bước, tất cả pass.
 - Coverage do godog đo: 80.7% trong tiến trình chính. Số này giảm nhẹ so với lần trước vì menu, plugin, mail và sự kiện thêm nhánh lỗi chưa có kịch bản. Plugin shop chạy tiến trình riêng nên không được tính.
 - Unit test: imagex, sqlitex, auth, shop/catalog pass. Nhiều gói khác không có test.
 
