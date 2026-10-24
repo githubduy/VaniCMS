@@ -19,6 +19,15 @@ type Manifest struct {
 	SiteVariant string   `json:"site_variant,omitempty"` // e.g. "webshop"
 	Routes      []string `json:"routes,omitempty"`       // "GET /shop/{slug}"
 	Hooks       []string `json:"hooks,omitempty"`        // "order.created"
+	// Migrations are applied by the core (owner = ID) before any route is mounted.
+	Migrations map[string]string `json:"migrations,omitempty"`
+	Admin      []Link            `json:"admin,omitempty"` // entries for the admin dashboard
+}
+
+// Link is an admin menu entry.
+type Link struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
 }
 
 // WriteManifest encodes m as JSON, filling in the protocol version.

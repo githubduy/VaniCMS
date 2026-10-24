@@ -1,0 +1,68 @@
+{{define "admin_list"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">VaniCMS admin</a></p>
+  <div class="bar"><h1>Products</h1><a class="button" href="/admin/shop/products/new">Add product</a></div>
+  {{if not .Products}}<p class="hint">No products yet.</p>{{end}}
+  <ul class="rows">
+  {{range .Products}}
+    <li><a href="/admin/shop/products/{{.ID}}">
+      {{if .Images}}<img src="{{(index .Images 0).Thumb}}" alt="" width="56" height="56">{{else}}<span class="noimg"></span>{{end}}
+      <span><strong>{{.Name}}</strong><small>{{money $.Cur .Price}}{{if eq .Status "draft"}} · Draft{{end}}</small></span>
+    </a></li>
+  {{end}}
+  </ul>
+</main>
+{{template "foot"}}{{end}}
+
+{{define "admin_form"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin/shop/products">← Products</a></p>
+  <h1>{{.Title}}</h1>
+  {{if .Saved}}<p class="ok" role="status">Saved. {{if eq .P.Status "published"}}<a href="/shop/{{.P.Slug}}">View in shop</a>{{end}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <form method="post" class="card form-wide">
+    <label>Name <input name="name" required maxlength="200" value="{{.P.Name}}" autofocus></label>
+    <div class="row2">
+      <label>Price ({{.Cur.Code}}) <input name="price" required inputmode="decimal" value="{{if .P.Price}}{{amount .Cur .P.Price}}{{end}}"></label>
+      <label>Category <input name="category" value="{{.P.Category}}" placeholder="e.g. Clothes"></label>
+    </div>
+
+    <fieldset class="media" data-media>
+      <legend>Photos</legend>
+      <input type="hidden" name="media_ids" value="{{range $i, $im := .P.Images}}{{if $i}},{{end}}{{$im.MediaID}}{{end}}">
+      <div class="thumbs">{{range .P.Images}}<img src="{{.Thumb}}" data-id="{{.MediaID}}" alt="">{{end}}</div>
+      <label class="drop">Paste (Ctrl+V), drop or <u>choose photos</u>
+        <input type="file" accept="image/*" multiple hidden></label>
+      <p class="hint" data-status></p>
+    </fieldset>
+
+    <label>Short description <textarea name="description" rows="3">{{.P.Description}}</textarea></label>
+
+    <details {{if .P.Options}}open{{end}}>
+      <summary>Options (size, colour…)</summary>
+      {{with opt .P.Options 0}}<div class="row2"><label>Option 1 <input name="option1_name" value="{{.Name}}" placeholder="Size"></label>
+        <label>Values <input name="option1_values" value="{{join .Values}}" placeholder="S, M, L"></label></div>{{end}}
+      {{with opt .P.Options 1}}<div class="row2"><label>Option 2 <input name="option2_name" value="{{.Name}}" placeholder="Colour"></label>
+        <label>Values <input name="option2_values" value="{{join .Values}}" placeholder="Red, Blue"></label></div>{{end}}
+      <div class="row2">
+        <label>Sale price <input name="sale_price" inputmode="decimal" value="{{if .P.SalePrice.Valid}}{{amount .Cur .P.SalePrice.Int64}}{{end}}"></label>
+        <label>Stock <input name="stock" inputmode="numeric" value="{{if .P.Stock.Valid}}{{.P.Stock.Int64}}{{end}}" placeholder="not tracked"></label>
+      </div>
+    </details>
+
+    {{if gt (len .P.Variants) 1}}
+    <table class="variants"><thead><tr><th>Variant</th><th>Price</th><th>Stock</th></tr></thead><tbody>
+    {{range .P.Variants}}<tr><td>{{.Label}}</td>
+      <td><input name="variant_price_{{.ID}}" value="{{amount $.Cur .Price}}" inputmode="decimal" aria-label="Price {{.Label}}"></td>
+      <td><input name="variant_stock_{{.ID}}" value="{{if .Stock.Valid}}{{.Stock.Int64}}{{end}}" inputmode="numeric" aria-label="Stock {{.Label}}"></td></tr>{{end}}
+    </tbody></table>
+    {{end}}
+
+    <div class="actions">
+      <button name="action" value="publish">{{if eq .P.Status "draft"}}Publish{{else}}Save{{end}}</button>
+      <button name="action" value="draft" class="secondary">Save as draft</button>
+    </div>
+  </form>
+</main>
+<script src="/assets/media.js" defer></script>
+{{template "foot"}}{{end}}

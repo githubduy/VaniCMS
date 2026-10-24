@@ -1,0 +1,142 @@
+package catalog
+
+import (
+	"database/sql"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/vanicms/vanicms/sdk"
+)
+
+// Register adds every shop route, admin entry and migration to the plugin.
+func (s *Shop) Register(p *sdk.Plugin) {
+	for name, sql := range Migrations {
+		p.Migration(name, sql)
+	}
+	p.AdminLink("Products", "/admin/shop/products")
+	p.Handle("GET /shop", s.publicList)
+	p.Handle("GET /shop/{slug}", s.publicProduct)
+	p.Handle("GET /admin/shop/products", s.admin(s.adminList))
+	p.Handle("GET /admin/shop/products/new", s.admin(s.adminForm))
+	p.Handle("POST /admin/shop/products/new", s.admin(s.adminSave))
+	p.Handle("GET /admin/shop/products/{id}", s.admin(s.adminForm))
+	p.Handle("POST /admin/shop/products/{id}", s.admin(s.adminSave))
+}
+
+// admin double-checks the role the core passed (the core already guards /admin/*).
+func (s *Shop) admin(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, role := sdk.User(r); role != "admin" {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		h(w, r)
+	}
+}
+
+func (s *Shop) adminList(w http.ResponseWriter, r *http.Request) {
+	list, err := s.List(r.Context(), false)
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	render(w, http.StatusOK, "admin_list", map[string]any{"Title": "Products", "Products": list, "Cur": s.Currency(r.Context())})
+}
+
+func (s *Shop) adminForm(w http.ResponseWriter, r *http.Request) {
+	data := map[string]any{"Title": "New product", "P": Product{Status: "published"}, "Cur": s.Currency(r.Context())}
+	if idStr := r.PathValue("id"); idStr != "" {
+		id, _ := strconv.ParseInt(idStr, 10, 64)
+		p, err := s.Get(r.Context(), id, "")
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
+		data["Title"], data["P"] = "Edit "+p.Name, p
+	}
+	data["Saved"] = r.URL.Query().Get("saved") == "1"
+	render(w, http.StatusOK, "admin_form", data)
+}
+
+func (s *Shop) adminSave(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	cur := s.Currency(ctx)
+	var id int64
+	if idStr := r.PathValue("id"); idStr != "" {
+		id, _ = strconv.ParseInt(idStr, 10, 64)
+		if _, err := s.Get(ctx, id, ""); err != nil {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	in, errs := readForm(r, cur)
+	if len(errs) > 0 {
+		p := Product{ID: id, Name: in.Name, Description: in.Description, Category: in.Category, Status: in.Status, Price: in.Price, Options: in.Options}
+		render(w, http.StatusUnprocessableEntity, "admin_form", map[string]any{"Title": "Fix the product", "P": p, "Cur": cur, "Errors": errs})
+		return
+	}
+	newID, err := s.Save(ctx, id, in)
+	if err != nil {
+		http.Error(w, "Could not save: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	// Per-variant price/stock edits (only on an existing product whose options did not change).
+	for key, vals := range r.PostForm {
+		if vid, ok := strings.CutPrefix(key, "variant_price_"); ok && id != 0 {
+			v, _ := strconv.ParseInt(vid, 10, 64)
+			price, okp := cur.ParseAmount(vals[0])
+			if okp {
+				_ = s.SetVariant(ctx, newID, v, price, optionalInt(r.PostFormValue("variant_stock_"+vid)))
+			}
+		}
+	}
+	http.Redirect(w, r, "/admin/shop/products/"+strconv.FormatInt(newID, 10)+"?saved=1", http.StatusSeeOther)
+}
+
+// readForm validates the product form. Only name and price are required (journey: ≤ 4 required fields).
+func readForm(r *http.Request, cur Currency) (Input, []string) {
+	var errs []string
+	in := Input{
+		Name:        strings.TrimSpace(r.FormValue("name")),
+		Description: strings.TrimSpace(r.FormValue("description")),
+		Category:    strings.TrimSpace(r.FormValue("category")),
+		Status:      "published",
+		MediaIDs:    ParseIDs(r.FormValue("media_ids")),
+	}
+	if r.FormValue("action") == "draft" {
+		in.Status = "draft"
+	}
+	if in.Name == "" || len([]rune(in.Name)) > 200 {
+		errs = append(errs, "Name is required (max 200 characters).")
+	}
+	price, ok := cur.ParseAmount(r.FormValue("price"))
+	if !ok {
+		errs = append(errs, "Enter a valid price.")
+	}
+	in.Price = price
+	if v := strings.TrimSpace(r.FormValue("sale_price")); v != "" {
+		sp, ok := cur.ParseAmount(v)
+		if !ok || sp >= price {
+			errs = append(errs, "Sale price must be lower than the price.")
+		}
+		in.SalePrice = &sp
+	}
+	in.Stock = optionalInt(r.FormValue("stock"))
+	for i := 1; i <= 2; i++ {
+		n := strconv.Itoa(i)
+		if o, ok := ParseOption(r.FormValue("option"+n+"_name"), r.FormValue("option"+n+"_values")); ok {
+			in.Options = append(in.Options, o)
+		}
+	}
+	return in, errs
+}
+
+func optionalInt(s string) *int64 {
+	n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
+	if err != nil || n < 0 {
+		return nil
+	}
+	return &n
+}

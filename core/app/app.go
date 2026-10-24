@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/vanicms/vanicms/core/app/httpapi"
+	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/plugins"
 	"github.com/vanicms/vanicms/core/migrations"
 	"github.com/vanicms/vanicms/core/shared/config"
@@ -42,13 +43,19 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		db.Close()
 		return nil, err
 	}
-	pm := &plugins.Manager{Dir: pluginsDir, DBPath: dbPath}
+	pm := &plugins.Manager{Dir: pluginsDir, DBPath: dbPath, DB: db, UserOf: func(r *http.Request) (int64, string) {
+		id := auth.UserID(r, db)
+		if id == 0 {
+			return 0, ""
+		}
+		return id, auth.Role(r, db, id)
+	}}
 	if err := pm.StartAll(); err != nil {
 		pm.StopAll()
 		db.Close()
 		return nil, err
 	}
-	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm}).Handler()
+	h, errs := (&httpapi.Server{DB: db, Version: version, Plugins: pm, DataDir: dataDir}).Handler()
 	for _, e := range errs {
 		log.Println(e)
 	}

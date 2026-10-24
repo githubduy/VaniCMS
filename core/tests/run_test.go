@@ -54,6 +54,8 @@ type world struct {
 	client  *http.Client // the owner's browser (keeps cookies, does not follow redirects)
 	last    *http.Response
 	body    string
+	media   []mediaItem
+	photo   []byte
 }
 
 func newClient() *http.Client {
@@ -263,6 +265,7 @@ func initScenario(sc *godog.ScenarioContext) {
 	sc.Step(`^I choose the theme "([^"]*)"$`, w.chooseTheme)
 	sc.Step(`^the shop plugin process is killed$`, w.killShop)
 	sc.Step(`^the shop plugin rejects a request without the core token$`, w.shopRejectsWithoutToken)
+	registerM2(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

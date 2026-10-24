@@ -5,15 +5,19 @@ import (
 	"database/sql"
 	"net/http"
 
+	"github.com/vanicms/vanicms/core/features/auth"
+	"github.com/vanicms/vanicms/core/features/media"
 	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/features/setup"
 	"github.com/vanicms/vanicms/core/web"
+	"github.com/vanicms/vanicms/sdk"
 )
 
 // Mounter is the part of the Module Manager the router needs.
 type Mounter interface {
 	Mount(*http.ServeMux) []error
 	Variants() map[string]string
+	AdminLinks() []sdk.Link
 }
 
 // Server holds what handlers need.
@@ -21,6 +25,7 @@ type Server struct {
 	DB      *sql.DB
 	Version string
 	Plugins Mounter
+	DataDir string
 }
 
 // Handler returns the root handler and any plugin route conflicts.
@@ -31,8 +36,15 @@ func (s *Server) Handler() (http.Handler, []error) {
 	m.Handle("GET /assets/", web.Assets())
 	wiz := &setup.Wizard{DB: s.DB, VariantsFrom: s.Plugins.Variants}
 	wiz.Register(m)
+	(&auth.Pages{DB: s.DB}).Register(m)
+	(&media.Service{DB: s.DB, DataDir: s.DataDir}).Register(m)
+	m.HandleFunc("GET /admin", s.admin)
 	errs := s.Plugins.Mount(m)
-	return wiz.Guard(m), errs
+	return auth.SameOrigin(wiz.Guard(auth.RequireAdmin(s.DB, m))), errs
+}
+
+func (s *Server) admin(w http.ResponseWriter, r *http.Request) {
+	web.Render(w, http.StatusOK, "admin.html", map[string]any{"Title": "Admin", "Links": s.Plugins.AdminLinks()})
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {

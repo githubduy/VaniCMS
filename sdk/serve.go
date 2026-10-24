@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 )
 
 // Environment variables the core sets when it starts a plugin.
@@ -21,6 +22,7 @@ const (
 const (
 	HeaderToken = "X-Vani-Token"
 	HeaderUser  = "X-Vani-User" // authenticated user id, empty for visitors
+	HeaderRole  = "X-Vani-Role" // role of that user, e.g. "admin"
 )
 
 // HookFunc handles a hook call. The return value is sent back as JSON (filters use it).
@@ -48,6 +50,26 @@ func (p *Plugin) Handle(pattern string, h http.HandlerFunc) {
 func (p *Plugin) OnHook(name string, fn HookFunc) {
 	p.manifest.Hooks = append(p.manifest.Hooks, name)
 	p.hooks[name] = fn
+}
+
+// Migration adds a SQL migration; tables must be prefixed with the plugin id + "_".
+func (p *Plugin) Migration(name, sql string) {
+	if p.manifest.Migrations == nil {
+		p.manifest.Migrations = map[string]string{}
+	}
+	p.manifest.Migrations[name] = sql
+}
+
+// AdminLink adds an entry to the core admin dashboard.
+func (p *Plugin) AdminLink(name, url string) {
+	p.manifest.Admin = append(p.manifest.Admin, Link{name, url})
+}
+
+// User returns the user the core authenticated for this request (0, "" for visitors).
+// Only trust it because every request passed the token check.
+func User(r *http.Request) (id int64, role string) {
+	id, _ = strconv.ParseInt(r.Header.Get(HeaderUser), 10, 64)
+	return id, r.Header.Get(HeaderRole)
 }
 
 // Manifest returns what the plugin will announce.

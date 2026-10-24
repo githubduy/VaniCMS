@@ -38,3 +38,31 @@
   .choice:disabled { opacity: .55; cursor: not-allowed; }
   .swatch { height: 56px; border-radius: 8px; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
 }
+
+@layer base {
+  .wide { max-width: 1100px; }
+  .ok { color: #1b7f3b; font-weight: 600; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .secondary { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+  .actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+  textarea, select { font: inherit; color: inherit; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  fieldset { border: 1px dashed var(--line); border-radius: var(--radius); padding: 1rem; margin: 0; }
+  fieldset.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .thumbs { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .thumbs img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; cursor: pointer; }
+  .thumbs img.uploading { opacity: .5; }
+  .drop { font-weight: 400; color: var(--muted); cursor: pointer; }
+  .rows { list-style: none; padding: 0; display: grid; gap: .5rem; }
+  .rows a { display: flex; gap: .75rem; align-items: center; padding: .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--fg); text-decoration: none; }
+  .rows img, .rows .noimg { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--line); }
+  .rows small { display: block; color: var(--muted); }
+  .grid { list-style: none; padding: 0; display: grid; gap: 1rem; }
+  .grid a { display: grid; gap: .35rem; color: var(--fg); text-decoration: none; }
+  .grid img, .grid .noimg { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--radius); background: var(--line); display: block; }
+  .gallery img { width: 100%; height: auto; border-radius: var(--radius); }
+  .price { font-size: 1.4rem; font-weight: 700; }
+  table.variants { width: 100%; border-collapse: collapse; }
+  table.variants td, table.variants th { padding: .35rem; text-align: start; border-bottom: 1px solid var(--line); }
+  table.variants input { width: 100%; }
+  .links { padding-left: 1.2rem; }
+}

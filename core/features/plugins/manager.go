@@ -5,6 +5,7 @@ package plugins
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/vanicms/vanicms/core/shared/sqlitex"
 	"github.com/vanicms/vanicms/sdk"
 )
 
@@ -45,6 +47,9 @@ func (p *Plugin) Up() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.up }
 type Manager struct {
 	Dir    string // folder with one sub-folder per plugin: plugins/<id>/vani-<id>.exe
 	DBPath string
+	DB     *sql.DB
+	// UserOf returns the authenticated user of a request; passed to plugins as headers.
+	UserOf func(*http.Request) (int64, string)
 	ctx    context.Context
 	stop   context.CancelFunc
 	list   []*Plugin
@@ -85,6 +90,10 @@ func (m *Manager) StartAll() error {
 		if err := m.handshake(p); err != nil {
 			m.kill(p)
 			return fmt.Errorf("plugin %s: %w", filepath.Base(exe), err)
+		}
+		if _, err := sqlitex.MigrateMap(m.DB, p.Manifest.ID, p.Manifest.Migrations); err != nil {
+			m.kill(p)
+			return err
 		}
 		m.list = append(m.list, p)
 		go m.supervise(p)

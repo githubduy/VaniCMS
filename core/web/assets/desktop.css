@@ -3,3 +3,8 @@
 .card { max-width: 440px; }
 .choices { grid-template-columns: repeat(3, 1fr); }
 .choice { padding: 1rem; }
+.home.wide { max-width: 1100px; }
+.form-wide { max-width: 760px; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.product-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 2rem; align-items: start; }

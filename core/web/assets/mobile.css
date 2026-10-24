@@ -3,3 +3,6 @@
 .steps { justify-content: space-between; }
 button, .button { width: 100%; min-height: 48px; }
 .choice { min-height: 64px; }
+.grid { grid-template-columns: repeat(2, 1fr); }
+.row2 { display: grid; gap: 1rem; }
+.actions button { flex: 1; }

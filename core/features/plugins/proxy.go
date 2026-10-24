@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httputil"
+	"strconv"
 
 	"github.com/vanicms/vanicms/sdk"
 )
@@ -12,7 +13,7 @@ import (
 // A route that clashes with an existing pattern is reported instead of panicking.
 func (m *Manager) Mount(mux *http.ServeMux) (errs []error) {
 	for _, p := range m.list {
-		h := p.proxy()
+		h := p.proxy(m.UserOf)
 		for _, route := range p.Manifest.Routes {
 			func() {
 				defer func() {
@@ -38,12 +39,29 @@ func (m *Manager) Variants() map[string]string {
 	return out
 }
 
-func (p *Plugin) proxy() http.Handler {
+// AdminLinks collects dashboard entries from all plugins.
+func (m *Manager) AdminLinks() []sdk.Link {
+	var out []sdk.Link
+	for _, p := range m.list {
+		out = append(out, p.Manifest.Admin...)
+	}
+	return out
+}
+
+func (p *Plugin) proxy(userOf func(*http.Request) (int64, string)) http.Handler {
 	rp := &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.Out.URL.Scheme, r.Out.URL.Host = "http", "plugin"
 			r.Out.Header.Set(sdk.HeaderToken, p.token)
-			r.Out.Header.Del(sdk.HeaderUser) // set by core auth only (M2+), never by the visitor
+			// Identity comes from the core session only; whatever the visitor sent is dropped.
+			r.Out.Header.Del(sdk.HeaderUser)
+			r.Out.Header.Del(sdk.HeaderRole)
+			if userOf != nil {
+				if id, role := userOf(r.In); id > 0 {
+					r.Out.Header.Set(sdk.HeaderUser, strconv.FormatInt(id, 10))
+					r.Out.Header.Set(sdk.HeaderRole, role)
+				}
+			}
 		},
 		Transport: p.client.Transport,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

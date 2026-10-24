@@ -1,0 +1,10 @@
+{{define "admin.html"}}{{template "head" .}}
+<main class="home">
+  <p class="brand">VaniCMS admin</p>
+  <h1>Dashboard</h1>
+  <ul class="links">
+    {{range .Links}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}
+  </ul>
+  <form method="post" action="/logout"><button class="secondary">Log out</button></form>
+</main>
+{{template "foot"}}{{end}}

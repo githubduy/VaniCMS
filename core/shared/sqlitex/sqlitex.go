@@ -52,6 +52,27 @@ func Migrate(db *sql.DB, owner string, files fs.FS, dir string) ([]string, error
 	}
 	sort.Strings(names)
 
+	bodies := map[string]string{}
+	for _, name := range names {
+		body, err := fs.ReadFile(files, path.Join(dir, name))
+		if err != nil {
+			return nil, err
+		}
+		bodies[name] = string(body)
+	}
+	return MigrateMap(db, owner, bodies)
+}
+
+// MigrateMap applies migrations given as name → SQL (used for plugin migrations sent in the handshake).
+func MigrateMap(db *sql.DB, owner string, bodies map[string]string) ([]string, error) {
+	if _, err := db.Exec(bootstrap); err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(bodies))
+	for n := range bodies {
+		names = append(names, n)
+	}
+	sort.Strings(names)
 	var applied []string
 	for _, name := range names {
 		var n int
@@ -61,11 +82,7 @@ func Migrate(db *sql.DB, owner string, files fs.FS, dir string) ([]string, error
 		if n > 0 {
 			continue
 		}
-		body, err := fs.ReadFile(files, path.Join(dir, name))
-		if err != nil {
-			return applied, err
-		}
-		if err := apply(db, owner, name, string(body)); err != nil {
+		if err := apply(db, owner, name, bodies[name]); err != nil {
 			return applied, fmt.Errorf("migration %s/%s: %w", owner, name, err)
 		}
 		applied = append(applied, name)
