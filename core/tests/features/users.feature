@@ -31,3 +31,34 @@ Feature: Users and roles
   Scenario: An administrator cannot disable their own account
     When the owner tries to disable the user "owner@example.com"
     Then the response status is 422
+
+  Scenario: The owner lists the people who can sign in
+    When the owner adds the user "Lan Editor" with email "editor@example.com" and role "editor" and password "editor pass 42"
+    Then GET "/admin/users" returns 200 containing "editor@example.com"
+
+  Scenario: The owner makes an editor an administrator, who can then open the users
+    When the owner adds the user "Lan Editor" with email "editor@example.com" and role "editor" and password "editor pass 42"
+    And the editor logs in with "editor@example.com" and "editor pass 42"
+    And the editor opens "/admin/users" and gets 403
+    And the owner changes the role of "editor@example.com" to "admin"
+    Then the editor opens "/admin/users" and gets 200
+
+  Scenario: An administrator cannot change their own role
+    When the owner tries to change the role of "owner@example.com" to "editor"
+    Then the response status is 422
+
+  Scenario: A role must be administrator or editor
+    When the owner adds the user "Lan Editor" with email "editor@example.com" and role "editor" and password "editor pass 42"
+    And the owner tries to change the role of "editor@example.com" to "superuser"
+    Then the response status is 422
+
+  Scenario: A signed-in user who logs out can no longer open the admin
+    When the owner logs out
+    And I visit "/admin"
+    Then I am redirected to "/login"
+
+  @concurrency
+  Scenario: Two administrators who demote each other at the same moment cannot leave none
+    When the owner adds the user "Second Admin" with email "second@example.com" and role "admin" and password "second pass 42"
+    And a second administrator logs in with "second@example.com" and "second pass 42"
+    Then the two administrators demote each other 200 times at the same moment

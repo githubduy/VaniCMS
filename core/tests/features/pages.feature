@@ -118,3 +118,83 @@ Feature: Pages and content blocks
     When the owner adds a "quote" block to a page titled "Đang viết"
     Then the response status is 200
     And the editor shows "Đang viết"
+
+  Scenario: The owner lists the pages and opens one to edit
+    When the owner saves the page "Giới thiệu" as "published" with the blocks:
+      | type      | level | text                    |
+      | paragraph |       | Chúng tôi bán gạo sạch. |
+    Then GET "/admin/pages" returns 200 containing "/gioi-thieu"
+    And the owner opens the editor of the page "Giới thiệu"
+    And the editor shows "Chúng tôi bán gạo sạch."
+
+  Scenario: The owner opens an empty editor for a new page
+    Then GET "/admin/pages/new" returns 200 containing "Add block"
+
+  Scenario: The owner edits a published page and visitors see the change
+    When the owner saves the page "Giới thiệu" as "published" with the blocks:
+      | type      | level | text              |
+      | paragraph |       | Bản cũ của trang. |
+    And the owner saves the changes to the page "Giới thiệu" with title "Giới thiệu chúng tôi" and status "published" with the blocks:
+      | type      | level | text               |
+      | paragraph |       | Bản mới của trang. |
+    Then a visitor sees "/gioi-thieu" with status 200 containing "Bản mới của trang."
+    And a visitor does not see "Bản cũ của trang." on "/gioi-thieu"
+
+  Scenario: Taking a page back to draft hides it from visitors
+    When the owner saves the page "Khuyến mãi" as "published" with the blocks:
+      | type      | level | text              |
+      | paragraph |       | Giảm giá hôm nay. |
+    And the owner saves the changes to the page "Khuyến mãi" with title "Khuyến mãi" and status "draft" with the blocks:
+      | type      | level | text              |
+      | paragraph |       | Giảm giá hôm nay. |
+    Then a visitor opens "/khuyen-mai"
+    And the response status is 404
+
+  Scenario: The owner moves blocks up and down before saving
+    When the owner saves the page "Thứ tự" as "published" with the blocks:
+      | type      | level | text   |
+      | paragraph |       | Đoạn A |
+      | paragraph |       | Đoạn B |
+      | paragraph |       | Đoạn C |
+    And the owner presses "down:0" on the page "Thứ tự" with the blocks:
+      | type      | level | text   |
+      | paragraph |       | Đoạn A |
+      | paragraph |       | Đoạn B |
+      | paragraph |       | Đoạn C |
+    And the owner presses "up:2" on the page "Thứ tự" with the blocks:
+      | type      | level | text   |
+      | paragraph |       | Đoạn B |
+      | paragraph |       | Đoạn A |
+      | paragraph |       | Đoạn C |
+    Then the editor shows "Đoạn B" before "Đoạn C"
+    And the editor shows "Đoạn C" before "Đoạn A"
+    And the owner saves the changes to the page "Thứ tự" with title "Thứ tự" and status "published" with the blocks:
+      | type      | level | text   |
+      | paragraph |       | Đoạn B |
+      | paragraph |       | Đoạn C |
+      | paragraph |       | Đoạn A |
+    Then a visitor sees "Đoạn B" before "Đoạn A" on "/thu-tu"
+
+  Scenario: The owner removes a block before saving
+    When the owner saves the page "Bỏ khối" as "published" with the blocks:
+      | type      | level | text    |
+      | paragraph |       | Giữ lại |
+      | paragraph |       | Bỏ đi   |
+    And the owner presses "remove:1" on the page "Bỏ khối" with the blocks:
+      | type      | level | text    |
+      | paragraph |       | Giữ lại |
+      | paragraph |       | Bỏ đi   |
+    Then the editor does not show "Bỏ đi"
+    And the owner saves the changes to the page "Bỏ khối" with title "Bỏ khối" and status "published" with the blocks:
+      | type      | level | text    |
+      | paragraph |       | Giữ lại |
+    Then a visitor does not see "Bỏ đi" on "/bo-khoi"
+    And a visitor sees "/bo-khoi" with status 200 containing "Giữ lại"
+
+  Scenario: A page that does not exist cannot be opened or saved
+    When I visit "/admin/pages/999"
+    Then the response status is 404
+    And I visit "/admin/pages/abc"
+    And the response status is 404
+    And the owner posts the page form to "/admin/pages/999"
+    And the response status is 404

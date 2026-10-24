@@ -106,6 +106,18 @@ func targetID(r *http.Request) int64 {
 	return id
 }
 
+// The statements that change one user. The two that take access away from an administrator also keep at least one
+// active administrator. That rule is part of the same statement that changes the row, so the check and the change
+// happen together: two administrators who demote or disable each other at the same moment cannot both succeed,
+// because the second statement sees the first one's change.
+const (
+	keepOneAdmin = ` AND NOT (role = 'admin' AND disabled = 0 AND NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin' AND disabled = 0 AND id <> ?))`
+	setRoleSQL   = `UPDATE users SET role = ? WHERE id = ?`
+	demoteSQL    = setRoleSQL + keepOneAdmin
+	disableSQL   = `UPDATE users SET disabled = 1 WHERE id = ?` + keepOneAdmin
+	enableSQL    = `UPDATE users SET disabled = 0 WHERE id = ?`
+)
+
 func (u *Users) setRole(w http.ResponseWriter, r *http.Request) {
 	id, role := targetID(r), r.FormValue("role")
 	var errs []string
@@ -114,20 +126,16 @@ func (u *Users) setRole(w http.ResponseWriter, r *http.Request) {
 		errs = append(errs, "users.error.role")
 	case id == UserID(r, u.DB):
 		errs = append(errs, "users.error.self")
-	case role != sdk.RoleAdmin && u.isLastActiveAdmin(r, id):
-		errs = append(errs, "users.error.last")
 	}
 	if len(errs) > 0 {
 		u.render(w, r, http.StatusUnprocessableEntity, errs, false)
 		return
 	}
-	res, err := u.DB.ExecContext(r.Context(), `UPDATE users SET role = ? WHERE id = ?`, role, id)
-	if err != nil {
-		http.Error(w, "Server error", http.StatusInternalServerError)
-		return
+	query, args := setRoleSQL, []any{role, id}
+	if role != sdk.RoleAdmin {
+		query, args = demoteSQL, []any{role, id, id}
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		http.NotFound(w, r)
+	if !u.changed(w, r, query, args, id) {
 		return
 	}
 	u.audit(r, "user.role_changed", id, role)
@@ -136,28 +144,15 @@ func (u *Users) setRole(w http.ResponseWriter, r *http.Request) {
 
 func (u *Users) setDisabled(w http.ResponseWriter, r *http.Request) {
 	id, off := targetID(r), r.FormValue("disabled") == "1"
-	var errs []string
-	switch {
-	case id == UserID(r, u.DB):
-		errs = append(errs, "users.error.self")
-	case off && u.isLastActiveAdmin(r, id):
-		errs = append(errs, "users.error.last")
-	}
-	if len(errs) > 0 {
-		u.render(w, r, http.StatusUnprocessableEntity, errs, false)
+	if id == UserID(r, u.DB) {
+		u.render(w, r, http.StatusUnprocessableEntity, []string{"users.error.self"}, false)
 		return
 	}
-	flag := 0
+	query, args := enableSQL, []any{id}
 	if off {
-		flag = 1
+		query, args = disableSQL, []any{id, id}
 	}
-	res, err := u.DB.ExecContext(r.Context(), `UPDATE users SET disabled = ? WHERE id = ?`, flag, id)
-	if err != nil {
-		http.Error(w, "Server error", http.StatusInternalServerError)
-		return
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		http.NotFound(w, r)
+	if !u.changed(w, r, query, args, id) {
 		return
 	}
 	if off { // sign the user out everywhere
@@ -171,19 +166,25 @@ func (u *Users) setDisabled(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/users?saved=1", http.StatusSeeOther)
 }
 
-// isLastActiveAdmin reports whether id is the only administrator who can still sign in.
-func (u *Users) isLastActiveAdmin(r *http.Request, id int64) bool {
-	var role string
-	var disabled int
-	if err := u.DB.QueryRowContext(r.Context(), `SELECT role, disabled FROM users WHERE id = ?`, id).Scan(&role, &disabled); err != nil {
+// changed runs the statement that changes one user and reports whether a row changed. When none did, it answers the
+// request: 404 when there is no such user, otherwise the last-administrator rule refused the change.
+func (u *Users) changed(w http.ResponseWriter, r *http.Request, query string, args []any, id int64) bool {
+	res, err := u.DB.ExecContext(r.Context(), query, args...)
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
 		return false
 	}
-	if role != sdk.RoleAdmin || disabled == 1 {
+	if n, _ := res.RowsAffected(); n > 0 {
+		return true
+	}
+	var found int
+	_ = u.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE id = ?`, id).Scan(&found)
+	if found == 0 {
+		http.NotFound(w, r)
 		return false
 	}
-	var others int
-	_ = u.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE role = 'admin' AND disabled = 0 AND id <> ?`, id).Scan(&others)
-	return others == 0
+	u.render(w, r, http.StatusUnprocessableEntity, []string{"users.error.last"}, false)
+	return false
 }
 
 func (u *Users) audit(r *http.Request, action string, id int64, detail string) {

@@ -316,7 +316,7 @@ Chuẩn rút ra từ dự án FPT Market:
 | **M3 — Bán hàng** | Giỏ, đặt hàng, COD/chuyển khoản/nhắn tin (mặc định theo quốc gia), quản lý đơn, thông báo | 2 tuần | Đặt được đơn và thấy trong admin |
 | **M4 — Theme** | 3 theme, tuỳ biến màu/logo, mobile, SEO | 2 tuần | Điểm Lighthouse mobile ≥ 90 |
 | **M5 — Hoàn thiện** | **Build + kiểm thử macOS/Linux (amd64, arm64)**, sao lưu/khôi phục, i18n vi/en, bảo mật (mục 7), tài liệu, kiểm thử tự động 11 bước | 1,5 tuần | Toàn bộ checklist mục 10 đạt |
-| **M6 — Phát hành v1.0** | Thử với 5 người dùng thật, sửa lỗi, trang giới thiệu, release | 1 tuần | 4/5 người đạt ≤ 4:20 |
+| **M6 — Phát hành v1.0** | Thử với 5 người dùng thật, sửa lỗi, trang giới thiệu, release, backlog kiểm thử và quét (docs/plan-deep-test.md) | 1 tuần | 4/5 người đạt ≤ 4:20 |
 
 Tổng ước lượng: **~13,5 tuần** (thêm biến thể, quốc tế hoá, plugin process riêng) cho 1 người làm toàn thời gian.
 
@@ -401,7 +401,7 @@ Feature: Webshop in 4 minutes 20 seconds
 | M5 Hoàn thiện | Xong (trừ trình duyệt 4:20 và Lighthouse) | bảo mật, sao lưu/khôi phục, xuất bản, hành trình 11 bước (HTTP), i18n vi/en, build 5 nền tảng, CI, tài liệu |
 | Core: người dùng và phân quyền | Xong | vai trò quản trị viên và biên tập viên, khoá tài khoản, kiểm tra quyền ở mọi trang quản trị (3316631) |
 | Core: trang và khối nội dung | Xong | bảng `content` (trang là type `page`), 6 loại khối, ảnh từ thư viện ở 800 px, Markdown `.md`, sitemap; gói `core/features/pages` và `core/features/blocks`; 15 kịch bản godog trong `pages.feature` |
-| M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14) |
+| M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14); backlog kiểm thử và quét (docs/plan-deep-test.md) |
 
 Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiện mới có nút lên/xuống; khối cột và HTML đã lọc; xoá trang; xem trước bản nháp); menu; hook của plugin (core chưa phát sự kiện); SMTP và quên mật khẩu; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
 
@@ -415,6 +415,7 @@ Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiệ
 - **Chữ ký số Windows:** chưa có chứng chỉ. Khi phát hành, file `.exe` chưa ký sẽ bị SmartScreen cảnh báo. Đưa vào kế hoạch phát hành: mua chứng chỉ ký mã hoặc chấp nhận cảnh báo và ghi rõ trong hướng dẫn.
 - **GitHub:** chưa tạo repo. CI sẽ chạy khi repo được đẩy lên.
 - **Tài liệu tiếng Việt:** chưa cần.
+- **Công cụ kiểm thử và quét** (govulncheck, gitleaks, gosec, fuzzing, `-race`, playwright-go, axe-core, Lighthouse CI, OWASP ZAP, định dạng junit và JSON của godog): đưa vào backlog M6, chi tiết tại docs/plan-deep-test.md.
 - **Ưu tiên core**, theo thứ tự danh sách: người dùng và phân quyền (RBAC), Page và Content cùng Block Engine, Menu, Module Manager (bật/tắt plugin), Event/Hook thật, Settings chung. Media thư viện và các tính năng cửa hàng làm sau.
 
 **M6 — 5 người thật thử nghĩa là gì:** tìm 5 người chưa từng dùng VaniCMS (không phải lập trình viên). Mỗi người làm trên máy sạch, chỉ có file zip và hướng dẫn trên màn hình, không ai chỉ dẫn. Chúng tôi quay màn hình và bấm giờ từ lúc tải về đến khi có một đơn hàng thử. Đạt: ít nhất 4/5 người hoàn thành trong 4 phút 20 giây. Mục đích: kiểm chứng lời hứa sản phẩm, không phải kiểm thử kỹ thuật.
@@ -427,4 +428,3 @@ Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiệ
 5. Event/Hook thật và Mail (SMTP tuỳ chỉnh, hàng đợi thư, quên mật khẩu, thông báo đơn hàng).
 6. Settings chung (múi giờ, định dạng ngày và số theo ngôn ngữ).
 7. Media thư viện, rồi tính năng cửa hàng còn lại.
-
