@@ -34,8 +34,9 @@ func (p *Pages) login(w http.ResponseWriter, r *http.Request) {
 	var hash string
 	var fails int
 	var locked sql.NullString
-	err := p.DB.QueryRowContext(r.Context(), `SELECT id, password_hash, failed_logins, locked_until FROM users WHERE email = ?`, email).
-		Scan(&id, &hash, &fails, &locked)
+	var disabled int
+	err := p.DB.QueryRowContext(r.Context(), `SELECT id, password_hash, failed_logins, locked_until, disabled FROM users WHERE email = ?`, email).
+		Scan(&id, &hash, &fails, &locked, &disabled)
 	now := time.Now().UTC()
 	if err == nil && locked.Valid {
 		if until, perr := time.Parse(time.RFC3339, locked.String); perr == nil && now.Before(until) {
@@ -43,7 +44,7 @@ func (p *Pages) login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err != nil || !CheckPassword(hash, r.FormValue("password")) {
+	if err != nil || disabled == 1 || !CheckPassword(hash, r.FormValue("password")) {
 		if err == nil {
 			fails++
 			var lock any
@@ -76,24 +77,6 @@ func Role(r *http.Request, db *sql.DB, id int64) string {
 	var role string
 	_ = db.QueryRowContext(r.Context(), `SELECT role FROM users WHERE id = ?`, id).Scan(&role)
 	return role
-}
-
-// RequireAdmin protects /admin/*: API calls get 401, pages are redirected to /login.
-func RequireAdmin(db *sql.DB, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/admin") {
-			id := UserID(r, db)
-			if id == 0 || Role(r, db, id) != "admin" {
-				if strings.HasPrefix(r.URL.Path, "/admin/api/") {
-					http.Error(w, "login required", http.StatusUnauthorized)
-				} else {
-					http.Redirect(w, r, "/login", http.StatusSeeOther)
-				}
-				return
-			}
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 // SameOrigin refuses state-changing requests sent by another site (CSRF defence for every form,

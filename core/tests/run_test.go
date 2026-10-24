@@ -58,6 +58,7 @@ type world struct {
 	photo   []byte
 	// M3: the shopper's browser and the link of the order they placed.
 	visitor  *http.Client
+	other    *http.Client // a second person signed in (M5 users)
 	orderURL string
 	look     map[string]string // appearance form values (M4)
 	backup   []byte            // a downloaded backup (M5b)

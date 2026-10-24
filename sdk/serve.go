@@ -63,9 +63,14 @@ func (p *Plugin) Migration(name, sql string) {
 	p.manifest.Migrations[name] = sql
 }
 
+// AdminLinkFor adds an entry to the owner's dashboard that only users with the capability see.
+func (p *Plugin) AdminLinkFor(capability, name, url string) {
+	p.manifest.Admin = append(p.manifest.Admin, Link{Name: name, URL: url, Cap: capability})
+}
+
 // AdminLink adds an entry to the core admin dashboard.
 func (p *Plugin) AdminLink(name, url string) {
-	p.manifest.Admin = append(p.manifest.Admin, Link{name, url})
+	p.manifest.Admin = append(p.manifest.Admin, Link{Name: name, URL: url})
 }
 
 // User returns the user the core authenticated for this request (0, "" for visitors).

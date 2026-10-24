@@ -5,6 +5,7 @@
   {{if .JustPublished}}<p class="ok" role="status">{{t .L "admin.live"}}</p>{{end}}
   {{range .Problems}}<p class="error" role="alert">{{t $.L "admin.notready"}} {{t $.L .}}</p>{{end}}
 
+  {{if .CanPublish}}
   <section class="card form-wide">
     {{if .Published}}
       <h2>{{t .L "admin.live.heading"}}</h2>
@@ -20,13 +21,15 @@
       <form method="post" action="/admin/publish" class="actions"><button>{{t .L "admin.publish.button"}}</button></form>
     {{end}}
   </section>
+  {{end}}
 
   <section class="card form-wide">
     <h2>{{t .L "admin.manage"}}</h2>
     <ul class="links">
       {{range .Links}}<li><a href="{{.URL}}">{{t $.L .Name}}</a></li>{{end}}
-      <li><a href="/admin/appearance">{{t .L "admin.appearance"}}</a></li>
-      <li><a href="/admin/backup">{{t .L "admin.backup"}}</a></li>
+      {{if .CanSettings}}<li><a href="/admin/appearance">{{t .L "admin.appearance"}}</a></li>{{end}}
+      {{if .CanUsers}}<li><a href="/admin/users">{{t .L "users.title"}}</a></li>{{end}}
+      {{if .CanBackup}}<li><a href="/admin/backup">{{t .L "admin.backup"}}</a></li>{{end}}
     </ul>
   </section>
   <form method="post" action="/logout"><button class="secondary">{{t .L "admin.logout"}}</button></form>

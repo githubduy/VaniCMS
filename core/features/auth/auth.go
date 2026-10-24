@@ -87,7 +87,7 @@ func UserID(r *http.Request, db *sql.DB) int64 {
 		return 0
 	}
 	var id int64
-	err = db.QueryRowContext(r.Context(), `SELECT user_id FROM sessions WHERE id_hash = ? AND expires_at > ?`,
+	err = db.QueryRowContext(r.Context(), `SELECT s.user_id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ? AND s.expires_at > ? AND u.disabled = 0`,
 		hashToken(c.Value), time.Now().UTC().Format(time.RFC3339)).Scan(&id)
 	if err != nil {
 		return 0

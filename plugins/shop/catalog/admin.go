@@ -22,9 +22,9 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Index(s.Index)
 	p.Checks(s.Checks)
 	p.Handle("GET /products.json", s.productsJSON)
-	p.AdminLink("shop.admin.orders", "/admin/shop/orders")
-	p.AdminLink("shop.admin.products", "/admin/shop/products")
-	p.AdminLink("shop.admin.store", "/admin/shop/settings")
+	p.AdminLinkFor(sdk.CapManageOrders, "shop.admin.orders", "/admin/shop/orders")
+	p.AdminLinkFor(sdk.CapManageShop, "shop.admin.products", "/admin/shop/products")
+	p.AdminLinkFor(sdk.CapManageSettings, "shop.admin.store", "/admin/shop/settings")
 	p.Handle("GET /shop", s.publicList)
 	p.Handle("GET /shop/{slug}", s.publicProduct)
 	p.Handle("GET /shop/cart", s.cartPage)
@@ -34,22 +34,22 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Handle("POST /shop/checkout", s.checkout)
 	p.Handle("GET /shop/order/{code}", s.orderPage)
 	p.Handle("GET /shop/order/{code}/qr.png", s.orderQR)
-	p.Handle("GET /admin/shop/orders", s.admin(s.adminOrders))
-	p.Handle("GET /admin/shop/orders/{id}", s.admin(s.adminOrder))
-	p.Handle("POST /admin/shop/orders/{id}/status", s.admin(s.adminOrderStatus))
-	p.Handle("GET /admin/shop/settings", s.admin(s.adminStore))
-	p.Handle("POST /admin/shop/settings", s.admin(s.adminStore))
-	p.Handle("GET /admin/shop/products", s.admin(s.adminList))
-	p.Handle("GET /admin/shop/products/new", s.admin(s.adminForm))
-	p.Handle("POST /admin/shop/products/new", s.admin(s.adminSave))
-	p.Handle("GET /admin/shop/products/{id}", s.admin(s.adminForm))
-	p.Handle("POST /admin/shop/products/{id}", s.admin(s.adminSave))
+	p.Handle("GET /admin/shop/orders", s.admin(sdk.CapManageOrders, s.adminOrders))
+	p.Handle("GET /admin/shop/orders/{id}", s.admin(sdk.CapManageOrders, s.adminOrder))
+	p.Handle("POST /admin/shop/orders/{id}/status", s.admin(sdk.CapManageOrders, s.adminOrderStatus))
+	p.Handle("GET /admin/shop/settings", s.admin(sdk.CapManageSettings, s.adminStore))
+	p.Handle("POST /admin/shop/settings", s.admin(sdk.CapManageSettings, s.adminStore))
+	p.Handle("GET /admin/shop/products", s.admin(sdk.CapManageShop, s.adminList))
+	p.Handle("GET /admin/shop/products/new", s.admin(sdk.CapManageShop, s.adminForm))
+	p.Handle("POST /admin/shop/products/new", s.admin(sdk.CapManageShop, s.adminSave))
+	p.Handle("GET /admin/shop/products/{id}", s.admin(sdk.CapManageShop, s.adminForm))
+	p.Handle("POST /admin/shop/products/{id}", s.admin(sdk.CapManageShop, s.adminSave))
 }
 
-// admin double-checks the role the core passed (the core already guards /admin/*).
-func (s *Shop) admin(h http.HandlerFunc) http.HandlerFunc {
+// admin checks the capability a page needs. The core checks it as well, before the request reaches the plugin.
+func (s *Shop) admin(capability string, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if _, role := sdk.User(r); role != "admin" {
+		if !sdk.CanRequest(r, capability) {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}

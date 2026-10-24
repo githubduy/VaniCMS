@@ -51,6 +51,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	wiz := &setup.Wizard{DB: s.DB, VariantsFrom: s.Plugins.Variants}
 	wiz.Register(m)
 	(&auth.Pages{DB: s.DB}).Register(m)
+	(&auth.Users{DB: s.DB}).Register(m)
 	(&media.Service{DB: s.DB, DataDir: s.DataDir}).Register(m)
 	s.Theme.Register(m)
 	(&seo.Service{DB: s.DB, Entries: s.Plugins.Index}).Register(m)
@@ -59,7 +60,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	m.HandleFunc("POST /admin/publish", s.publish)
 	m.HandleFunc("POST /admin/unpublish", s.unpublish)
 	errs := s.Plugins.Mount(m)
-	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.RequireAdmin(s.DB, m))))),
+	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.Guard(s.DB, m))))),
 		"/admin/backup/restore", "/setup/restore")), errs
 }
 

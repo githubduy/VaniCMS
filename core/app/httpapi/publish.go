@@ -46,7 +46,11 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, status int, p
 	get := func(k string) string { return settings.Get(ctx, s.DB, "core", k, "") }
 	web.Render(w, r, status, "admin.html", map[string]any{
 		"Title":         "admin.title",
-		"Links":         s.Plugins.AdminLinks(),
+		"Links":         s.linksFor(r),
+		"CanPublish":    auth.Can(r, s.DB, sdk.CapPublish),
+		"CanSettings":   auth.Can(r, s.DB, sdk.CapManageSettings),
+		"CanUsers":      auth.Can(r, s.DB, sdk.CapManageUsers),
+		"CanBackup":     auth.Can(r, s.DB, sdk.CapManageBackup),
 		"Checks":        s.Plugins.Checks(ctx),
 		"Problems":      problems,
 		"Published":     get("published") == "1",
@@ -89,4 +93,15 @@ func (s *Server) audit(r *http.Request, action string) {
 	_, _ = s.DB.ExecContext(r.Context(),
 		`INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (NULLIF(?, 0), ?, 'site', NULL, '')`,
 		auth.UserID(r, s.DB), action)
+}
+
+// linksFor returns the plugin links this user may see.
+func (s *Server) linksFor(r *http.Request) []sdk.Link {
+	var out []sdk.Link
+	for _, l := range s.Plugins.AdminLinks() {
+		if l.Cap == "" || auth.Can(r, s.DB, l.Cap) {
+			out = append(out, l)
+		}
+	}
+	return out
 }

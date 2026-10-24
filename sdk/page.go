@@ -58,7 +58,9 @@ func (p *Plugin) Index(fn func(context.Context) ([]Entry, error)) {
 }
 
 // Nav adds a link to the public site navigation.
-func (p *Plugin) Nav(name, url string) { p.manifest.Nav = append(p.manifest.Nav, Link{name, url}) }
+func (p *Plugin) Nav(name, url string) {
+	p.manifest.Nav = append(p.manifest.Nav, Link{Name: name, URL: url})
+}
 
 // Home makes the given plugin path the site home page when this plugin's variant is chosen.
 func (p *Plugin) Home(path string) { p.manifest.Home = path }

@@ -33,6 +33,7 @@ type Manifest struct {
 type Link struct {
 	Name string `json:"name"`
 	URL  string `json:"url"`
+	Cap  string `json:"cap,omitempty"` // capability needed to see the link; empty = everyone
 }
 
 // WriteManifest encodes m as JSON, filling in the protocol version.
