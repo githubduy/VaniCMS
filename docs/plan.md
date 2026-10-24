@@ -142,7 +142,8 @@ content      id, type, slug, title, summary, blocks (JSON), status   (trang là 
 menu_items   id, position, parent_id, sort, label, page_id, url
 mail_outbox  id, to_addr, subject, body, status, attempts, last_error, next_try_at
 password_resets id, user_id, token_hash, expires_at, used_at
-media        id, path, width, height, bytes, created_at
+media        id, path, width, height, bytes, sha256, variants, name, alt, focal_x, focal_y, created_at, deleted_at
+
 sessions     id_hash, user_id, expires_at
 audit_log    id, user_id, action, entity, entity_id, detail, created_at
 schema_migrations owner[core|<plugin>], name, applied_at
@@ -269,6 +270,9 @@ tools/vani-img/  (mục 8)
 **Hỗ trợ:** Chrome/Edge/Safari/Firefox 2 bản gần nhất, iOS Safari 16+, Android Chrome. Kiểm thử tự động (Playwright) trên cả cỡ 375px và 1366px.
 
 ## 8a. Trình quản lý Media (hiện đại)
+
+**Trạng thái:** phần lớn đã làm, xem mục 13. Còn lại: cắt và xoay ảnh, WebP, tải ảnh từ URL, cuộn vô hạn (hiện dùng nút Xem thêm).
+
 
 **Đưa ảnh vào — 4 cách, cùng một đường xử lý:**
 - **Paste từ clipboard** (Ctrl/Cmd+V) ở mọi nơi: thư viện media, ô ảnh sản phẩm, trong editor block (paste vào giữa bài → tạo block image ngay tại con trỏ). Hỗ trợ ảnh chụp màn hình, ảnh copy từ web (lấy blob; nếu clipboard chỉ có URL thì server tải về, có giới hạn kích thước + chặn IP nội bộ).
@@ -409,9 +413,10 @@ Feature: Webshop in 4 minutes 20 seconds
 | Core: email và quên mật khẩu | Xong | SMTP tuỳ chỉnh (mật khẩu mã hoá), hàng đợi thư có thử lại, gửi thử, đặt lại mật khẩu bằng email (`mail.feature`, 8 kịch bản) |
 | Core: sự kiện (hook) | Một phần | plugin phát sự kiện qua `sdk.Emit`; handler chạy bất đồng bộ; thông báo đơn hàng dùng cơ chế này. Chưa có filter đồng bộ và thử lại sự kiện (`events.feature`, 2 kịch bản) |
 | Core: cài đặt chung | Xong | múi giờ (IANA, mặc định UTC), kiểu ngày và kiểu số theo ngôn ngữ, lưu trong bảng settings; plugin nhận qua header; áp dụng cho trang quản trị, thư và đơn hàng (`settings.feature`, 8 kịch bản) |
+| Core: thư viện ảnh (mục 8a) | Một phần | trang `/admin/media`: tìm theo tên và mô tả ảnh (alt), lọc theo chưa dùng, thiếu alt và thùng rác; alt gợi ý từ tên file; điểm trọng tâm bấm trên ảnh; cho biết ảnh đang dùng ở trang nào, sản phẩm nào; chuyển vào thùng rác (ảnh đang dùng phải xác nhận), khôi phục, chọn nhiều để chuyển vào thùng rác hoặc tải zip; thùng rác tự xoá sau 30 ngày; dùng chung bộ tải lên với ô chọn ảnh (kéo-thả, dán, chụp, 3 ảnh cùng lúc, thử lại khi rớt mạng) (`media_library.feature`, 11 kịch bản) |
 | M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14); backlog kiểm thử và quét (docs/plan-deep-test.md) |
 
-Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiện mới có nút lên/xuống; khối cột và HTML đã lọc; xoá trang; xem trước bản nháp); menu chưa có bộ khởi tạo khi chọn Web Shop; hook chưa có filter đồng bộ, chưa thử lại sự kiện và chưa có phụ thuộc giữa plugin; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
+Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiện mới có nút lên/xuống; khối cột và HTML đã lọc; xoá trang; xem trước bản nháp); menu chưa có bộ khởi tạo khi chọn Web Shop; hook chưa có filter đồng bộ, chưa thử lại sự kiện và chưa có phụ thuộc giữa plugin; thay template trang của plugin qua theme; giao diện trang quản trị; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md). Thư viện ảnh: cắt và xoay ảnh, WebP (thư viện chuẩn Go không có bộ mã hoá WebP), tải ảnh từ URL, cuộn vô hạn; giao diện tải lên, dán và điểm trọng tâm chưa kiểm thử trên trình duyệt thật.
 
 ---
 
@@ -435,4 +440,4 @@ Chưa làm và ghi nhận: trang và khối (kéo-thả thứ tự khối, hiệ
 4. ~~Module Manager~~ — xong.
 5. ~~Event/Hook và Mail~~ — xong, trừ filter đồng bộ và thử lại sự kiện.
 6. ~~Settings chung~~ — xong (múi giờ mặc định UTC; kiểu ngày và số theo ngôn ngữ).
-7. Media thư viện, rồi tính năng cửa hàng còn lại.
+7. Media thư viện: phần lớn xong (xem mục 13). Đang làm: tính năng cửa hàng còn lại (danh mục và tìm kiếm, sắp xếp, xuất CSV, cảnh báo tồn kho, ảnh riêng cho biến thể).
