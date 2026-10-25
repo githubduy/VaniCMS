@@ -46,6 +46,9 @@ Feature: Header and footer menus
       | Mục ba  |          |
       | Mục một | Mục ba   |
       | Mục hai |          |
+      | Shop     |          |
+      | About us |          |
+      | Contact  |          |
     Then a visitor sees "Mục một" nested under "Mục ba" on "/"
     And a visitor sees "Mục ba" before "Mục hai" on "/"
 

@@ -328,5 +328,12 @@
   "block.left": "Cột trái",
   "block.right": "Cột phải",
   "block.html": "HTML đã lọc",
-  "block.html_text": "HTML"
+  "block.html_text": "HTML",
+  "starter.about.title": "Giới thiệu",
+  "starter.about.text": "Giới thiệu ngắn về bạn và những gì bạn bán. Sửa nội dung này trong trình biên tập.",
+  "starter.contact.title": "Liên hệ",
+  "starter.contact.text": "Điện thoại, email và địa chỉ. Sửa nội dung này trong trình biên tập.",
+  "starter.menu.shop": "Cửa hàng",
+  "starter.menu.about": "Giới thiệu",
+  "starter.menu.contact": "Liên hệ"
 }

@@ -26,30 +26,30 @@ Feature: Pages: preview of the saved page, deleting a page, and moving blocks
     Then I am redirected to "/login"
 
   Scenario: Deleting a page also removes its menu link
-    Given the owner saves the page "About us" as "published" with the blocks:
+    Given the owner saves the page "Our story" as "published" with the blocks:
       | type      | level | text          | items | ordered | label | url |
       | paragraph |       | We sell rice. |       |         |       |     |
-    And the owner adds the menu item "About" to the "header" menu linking to the page "About us"
-    Then a visitor sees the menu link "About" to "/about-us" on "/"
-    When the owner deletes the page "About us"
-    Then a visitor sees "/about-us" with status 404 containing "Page not found"
-    And a visitor does not see the menu link "About" on "/"
+    And the owner adds the menu item "Story" to the "header" menu linking to the page "Our story"
+    Then a visitor sees the menu link "Story" to "/our-story" on "/"
+    When the owner deletes the page "Our story"
+    Then a visitor sees "/our-story" with status 404 containing "Page not found"
+    And a visitor does not see the menu link "Story" on "/"
     And GET "/admin/pages?deleted=1" returns 200 containing "The page was deleted."
-    And GET "/admin/pages" returns 200 not containing "About us"
+    And GET "/admin/pages" returns 200 not containing "Our story"
 
   Scenario: The delete button asks first
-    Given the owner saves the page "About us" as "published" with the blocks:
+    Given the owner saves the page "Our story" as "published" with the blocks:
       | type      | level | text          | items | ordered | label | url |
       | paragraph |       | We sell rice. |       |         |       |     |
-    When the owner opens the delete question of the page "About us"
+    When the owner opens the delete question of the page "Our story"
     Then the response status is 200
     And the page contains "Delete the page"
 
   Scenario: The page editor marks its blocks so they can be moved by their handles
-    Given the owner saves the page "About us" as "published" with the blocks:
+    Given the owner saves the page "Our story" as "published" with the blocks:
       | type      | level | text  | items | ordered | label | url |
       | paragraph |       | One.  |       |         |       |     |
       | paragraph |       | Two.  |       |         |       |     |
-    When the owner opens the editor of the page "About us"
+    When the owner opens the editor of the page "Our story"
     Then the editor shows "data-blocks-form"
     And the editor shows "page-editor.js"

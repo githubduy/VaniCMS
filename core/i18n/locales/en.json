@@ -328,5 +328,12 @@
   "block.left": "Left column",
   "block.right": "Right column",
   "block.html": "Filtered HTML",
-  "block.html_text": "HTML"
+  "block.html_text": "HTML",
+  "starter.about.title": "About us",
+  "starter.about.text": "Tell visitors who you are and what you sell. Edit this text in the editor.",
+  "starter.contact.title": "Contact",
+  "starter.contact.text": "Phone, email and address. Edit this text in the editor.",
+  "starter.menu.shop": "Shop",
+  "starter.menu.about": "About us",
+  "starter.menu.contact": "Contact"
 }

@@ -149,6 +149,12 @@ func (s *Wizard) variant(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = settings.Set(r.Context(), s.DB, "core", "site_variant", v)
+	if v == "webshop" {
+		if err := s.starter(r.Context(), web.Locale(r)); err != nil {
+			http.Error(w, "could not create the starter pages", http.StatusInternalServerError)
+			return
+		}
+	}
 	http.Redirect(w, r, "/setup", http.StatusSeeOther)
 }
 
