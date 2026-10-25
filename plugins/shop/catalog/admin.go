@@ -26,6 +26,10 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.AdminLinkFor(sdk.CapManageShop, "shop.admin.products", "/admin/shop/products")
 	p.AdminLinkFor(sdk.CapManageSettings, "shop.admin.store", "/admin/shop/settings")
 	p.Handle("GET /shop", s.publicList)
+	p.Handle("GET /shop/category/{slug}", s.publicCategory)
+	p.Handle("GET /shop/search", s.publicSearch)
+	p.Handle("GET /admin/shop/products.csv", s.admin(sdk.CapManageShop, s.exportProducts))
+	p.Handle("GET /admin/shop/orders.csv", s.admin(sdk.CapManageOrders, s.exportOrders))
 	p.Handle("GET /shop/{slug}", s.publicProduct)
 	p.Handle("GET /shop/cart", s.cartPage)
 	p.Handle("POST /shop/cart/add", s.cartAdd)
@@ -58,12 +62,30 @@ func (s *Shop) admin(capability string, h http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Shop) adminList(w http.ResponseWriter, r *http.Request) {
-	list, err := s.List(r.Context(), false)
+	ctx := r.Context()
+	list, err := s.List(ctx, false)
 	if err != nil {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
-	render(w, r, http.StatusOK, "admin_list", map[string]any{"Title": "shop.admin.products", "Products": list, "Cur": s.CurrencyFor(r)})
+	level := s.StoreSettings(ctx).LowStock
+	low, err := s.lowStockIDs(ctx, level)
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	onlyLow := r.URL.Query().Get("low") == "1"
+	if onlyLow {
+		var kept []Product
+		for _, p := range list {
+			if low[p.ID] {
+				kept = append(kept, p)
+			}
+		}
+		list = kept
+	}
+	render(w, r, http.StatusOK, "admin_list", map[string]any{"Title": "shop.admin.products", "Products": list, "Cur": s.CurrencyFor(r),
+		"LowCount": len(low), "LowLevel": level, "OnlyLow": onlyLow})
 }
 
 func (s *Shop) adminForm(w http.ResponseWriter, r *http.Request) {
@@ -94,6 +116,17 @@ func (s *Shop) adminSave(w http.ResponseWriter, r *http.Request) {
 	}
 	in, errs := readForm(r, cur)
 	in.Overrides = variantOverrides(r, cur)
+	var badSKU bool
+	in.VariantSKU, in.VariantMedia, badSKU = variantFields(r, in.MediaIDs)
+	if badSKU {
+		errs = append(errs, "shop.admin.err.sku")
+	}
+	if taken, err := s.skuTaken(ctx, in.VariantSKU); err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	} else if taken {
+		errs = append(errs, "shop.admin.err.skutaken")
+	}
 	if len(errs) > 0 {
 		p := Product{ID: id, Name: in.Name, Description: in.Description, Category: in.Category, Status: in.Status, Price: in.Price, Options: in.Options}
 		render(w, r, http.StatusUnprocessableEntity, "admin_form", map[string]any{"Title": "shop.admin.fix", "P": p, "Cur": cur, "Errors": errs})

@@ -46,4 +46,8 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerEvents(sc, w)
 	registerSettings(sc, w)
 	registerMediaLibrary(sc, w)
+	registerShopBrowse(sc, w)
+	registerShopExport(sc, w)
+	registerShopStock(sc, w)
+	registerShopVariants(sc, w)
 }

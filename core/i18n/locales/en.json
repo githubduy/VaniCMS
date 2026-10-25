@@ -312,5 +312,7 @@
   "media.delete.confirm": "This photo is still used. Move it to the trash anyway?",
   "media.more": "Load more",
   "media.empty": "No photos here.",
-  "media.trash.hint": "Photos in the trash are deleted for good after 30 days."
+  "media.trash.hint": "Photos in the trash are deleted for good after 30 days.",
+  "stock.notify.subject": "Low stock: %s",
+  "stock.notify.body": "%s has %s left, at or below the low-stock level of %s.\n\nOpen the product in the admin to restock it."
 }

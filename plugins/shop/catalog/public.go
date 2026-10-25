@@ -2,7 +2,9 @@ package catalog
 
 import (
 	"bytes"
+	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -69,21 +71,65 @@ func effective(p Product) int64 {
 	return p.Price
 }
 
+// publicList is the shop front page: every published product, with the categories, the search box and the sort order.
 func (s *Shop) publicList(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	list, err := s.List(ctx, true)
+	list, err := s.List(r.Context(), true)
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	s.showList(w, r, list, T(sdk.Locale(r), "shop.title"), "", false)
+}
+
+// publicCategory lists the published products of one category.
+func (s *Shop) publicCategory(w http.ResponseWriter, r *http.Request) {
+	slug := r.PathValue("slug")
+	name, err := s.categoryName(r.Context(), slug)
+	if errors.Is(err, sql.ErrNoRows) {
+		shopNotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	list, err := s.query(r.Context(), true, `c.slug = ?`, slug)
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	s.showList(w, r, list, name, slug, false)
+}
+
+// publicSearch lists the published products that match the text in the search box.
+func (s *Shop) publicSearch(w http.ResponseWriter, r *http.Request) {
+	list, err := s.Search(r.Context(), r.URL.Query().Get("q"))
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	s.showList(w, r, list, T(sdk.Locale(r), "shop.search.title"), "", true)
+}
+
+// showList writes a list of products: the heading, the category links, the search box, the sort order and the
+// products. category is the slug of the category shown, if any; searching tells an empty result from an empty shop.
+func (s *Shop) showList(w http.ResponseWriter, r *http.Request, list []Product, heading, category string, searching bool) {
+	how := r.URL.Query().Get("sort")
+	sortProducts(list, how)
+	cats, err := s.Categories(r.Context())
 	if err != nil {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
 	cur := s.CurrencyFor(r)
 	var md strings.Builder
-	md.WriteString("# Shop\n\n")
+	fmt.Fprintf(&md, "# %s\n\n", heading)
 	for _, p := range list {
 		fmt.Fprintf(&md, "- [%s](/shop/%s.md) — %s\n", p.Name, p.Slug, cur.Format(p.From))
 	}
-	page(w, r, http.StatusOK, "shop_list", map[string]any{"Products": list, "Cur": cur}, sdk.Page{
-		Title: "shop.title", Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String()})
+	page(w, r, http.StatusOK, "shop_list", map[string]any{"Products": list, "Cur": cur, "Heading": heading,
+		"Cats": cats, "Category": category, "Q": r.URL.Query().Get("q"), "Sort": how, "Sorts": sortOptions,
+		"Searching": searching}, sdk.Page{Title: heading, Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String()})
 }
 
 func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {

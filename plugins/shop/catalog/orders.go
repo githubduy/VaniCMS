@@ -111,6 +111,8 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 
 // placeOrder turns the cart into an order in one transaction: checks and decrements stock, copies prices, empties the cart.
 func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, error) {
+	// The level is read before the transaction opens: a read on the pool while it is open can wait for it forever.
+	level := int64(s.StoreSettings(ctx).LowStock)
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return o, err
@@ -120,12 +122,20 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 	if err != nil || len(lines) == 0 {
 		return o, errors.New("cart is empty")
 	}
+	var alerts []lowStockAlert
 	for _, l := range lines {
 		if l.Stock.Valid && l.Stock.Int64 < l.Qty {
 			return o, fmt.Errorf("%w for %s (only %d left)", errStock, l.Name, l.Stock.Int64)
 		}
 		if err := takeStock(ctx, tx, l.VariantID, l.Qty); err != nil {
 			return o, err
+		}
+		left, tracked, err := stockOf(ctx, tx, l.VariantID)
+		if err != nil {
+			return o, err
+		}
+		if tracked && left <= level && left+l.Qty > level { // this order is the one that crossed the level
+			alerts = append(alerts, lowStockAlert{ProductID: l.ProductID, Name: l.Name, Stock: left, Level: level})
 		}
 	}
 	tok := make([]byte, 16)
@@ -154,6 +164,7 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 		return o, err
 	}
 	s.announce(o)
+	s.announceLow(alerts)
 	return o, nil
 }
 

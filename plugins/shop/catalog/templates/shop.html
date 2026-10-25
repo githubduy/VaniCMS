@@ -1,7 +1,20 @@
 {{define "shop_list"}}
 <div class="page">
-  <h1>{{t .L "shop.title"}}</h1>
-  {{if not .Products}}<p class="hint">{{t .L "shop.none"}}</p>{{end}}
+  <h1>{{.Heading}}</h1>
+  <form method="get" action="/shop/search" class="inline">
+    <label>{{t .L "shop.search.label"}} <input type="search" name="q" value="{{.Q}}" maxlength="100"></label>
+    <button>{{t .L "shop.search.button"}}</button>
+  </form>
+  {{if .Cats}}<nav class="filters" aria-label="{{t .L "shop.categories"}}">
+    <a href="/shop"{{if not .Category}} aria-current="page"{{end}}>{{t .L "shop.categories.all"}}</a>
+    {{range .Cats}}<a href="/shop/category/{{.Slug}}"{{if eq .Slug $.Category}} aria-current="page"{{end}}>{{.Name}} ({{.Count}})</a>{{end}}
+  </nav>{{end}}
+  <form method="get" class="inline">
+    <label>{{t .L "shop.sort.label"}} <select name="sort">{{range .Sorts}}<option value="{{.}}"{{if eq (or $.Sort "new") .}} selected{{end}}>{{t $.L (printf "shop.sort.%s" .)}}</option>{{end}}</select></label>
+    {{if .Q}}<input type="hidden" name="q" value="{{.Q}}">{{end}}
+    <button>{{t .L "shop.sort.apply"}}</button>
+  </form>
+  {{if not .Products}}<p class="hint">{{if .Searching}}{{t .L "shop.search.none"}}{{else}}{{t .L "shop.none"}}{{end}}</p>{{end}}
   <ul class="grid">
   {{range .Products}}
     <li><a href="/shop/{{.Slug}}">
@@ -25,9 +38,9 @@
       <p class="price">{{if and .P.SalePrice.Valid (lt .P.From .P.Price)}}<s>{{money .Cur .P.Price}}</s> {{end}}{{money .Cur .P.From}}</p>
       <form method="post" action="/shop/cart/add" class="buy">
       {{if gt (len .P.Variants) 1}}
-      <label>{{t .L "shop.choose"}} <select name="variant" required>
-        {{range .P.Variants}}<option value="{{.ID}}" {{if and .Stock.Valid (le .Stock.Int64 0)}}disabled{{end}}>{{.Label}} — {{money $.Cur .Final}}{{if and .Stock.Valid (le .Stock.Int64 0)}} {{t $.L "shop.soldout"}}{{end}}</option>{{end}}
-      </select></label>
+      <fieldset class="variant-choice"><legend>{{t .L "shop.choose"}}</legend>
+        {{range .P.Variants}}{{$out := and .Stock.Valid (le .Stock.Int64 0)}}<label class="variant-option"><input type="radio" name="variant" value="{{.ID}}" required{{if $out}} disabled{{end}}>{{if .Thumb}}<img src="{{.Thumb}}" alt="" width="64" height="64" loading="lazy">{{end}} <span>{{.Label}} — {{money $.Cur .Final}}{{if $out}} {{t $.L "shop.soldout"}}{{end}}</span></label>{{end}}
+      </fieldset>
       {{else}}{{with index .P.Variants 0}}<input type="hidden" name="variant" value="{{.ID}}">{{end}}{{end}}
       <label>{{t .L "shop.quantity"}} <input name="qty" type="number" min="1" max="99" value="1" style="width:6em"></label>
       <button>{{t .L "shop.add"}}</button>

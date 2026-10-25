@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -13,9 +14,10 @@ type Store struct {
 	BankBIN, BankAccount    string // VietQR (Vietnam)
 	BankHolder, BankDetails string // holder name; free text (IBAN/SWIFT) outside Vietnam
 	MsgApp, MsgID           string // zalo | whatsapp | messenger | telegram + phone/page/user
+	LowStock                int    // a variant with this many left or fewer is reported as running low
 }
 
-var storeKeys = []string{"name", "country", "currency", "cod", "bank", "message", "bank_bin", "bank_account", "bank_holder", "bank_details", "msg_app", "msg_id"}
+var storeKeys = []string{"name", "country", "currency", "cod", "bank", "message", "bank_bin", "bank_account", "bank_holder", "bank_details", "msg_app", "msg_id", "low_stock"}
 
 // Banks offered for VietQR (BIN → name). Owners elsewhere type bank details as text.
 var Banks = [][2]string{
@@ -41,7 +43,7 @@ func (s *Shop) StoreSettings(ctx context.Context) Store {
 		Name: v["name"], Country: v["country"], Currency: v["currency"],
 		COD: v["cod"] != "0", Bank: v["bank"] == "1", Message: v["message"] == "1",
 		BankBIN: v["bank_bin"], BankAccount: v["bank_account"], BankHolder: v["bank_holder"], BankDetails: v["bank_details"],
-		MsgApp: v["msg_app"], MsgID: v["msg_id"],
+		MsgApp: v["msg_app"], MsgID: v["msg_id"], LowStock: lowLevel(v["low_stock"]),
 	}
 	if st.Name == "" {
 		_ = s.DB.QueryRowContext(ctx, `SELECT value FROM settings WHERE owner='core' AND key='site_name'`).Scan(&st.Name)
@@ -82,7 +84,7 @@ func (s *Shop) saveStore(ctx context.Context, st Store) error {
 		}
 		return "0"
 	}
-	vals := []string{st.Name, st.Country, st.Currency, b(st.COD), b(st.Bank), b(st.Message), st.BankBIN, st.BankAccount, st.BankHolder, st.BankDetails, st.MsgApp, st.MsgID}
+	vals := []string{st.Name, st.Country, st.Currency, b(st.COD), b(st.Bank), b(st.Message), st.BankBIN, st.BankAccount, st.BankHolder, st.BankDetails, st.MsgApp, st.MsgID, strconv.Itoa(st.LowStock)}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -107,6 +109,13 @@ func (s *Shop) adminStore(w http.ResponseWriter, r *http.Request) {
 			BankBIN: f("bank_bin"), BankAccount: f("bank_account"), BankHolder: strings.ToUpper(f("bank_holder")), BankDetails: f("bank_details"),
 			MsgApp: f("msg_app"), MsgID: f("msg_id")}
 		var errs []string
+		if _, ok := r.Form["low_stock"]; !ok {
+			st.LowStock = s.StoreSettings(r.Context()).LowStock // a form without the field keeps the level
+		} else if n, err := strconv.Atoi(f("low_stock")); err == nil && n >= 0 && n <= 10000 {
+			st.LowStock = n
+		} else {
+			errs = append(errs, "shop.admin.err.lowstock")
+		}
 		if !st.COD && !st.Bank && !st.Message {
 			errs = append(errs, "shop.admin.err.orders")
 		}

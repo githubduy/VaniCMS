@@ -312,5 +312,7 @@
   "media.delete.confirm": "Ảnh này đang được dùng. Vẫn chuyển vào thùng rác?",
   "media.more": "Xem thêm",
   "media.empty": "Chưa có ảnh nào ở đây.",
-  "media.trash.hint": "Ảnh trong thùng rác sẽ bị xoá hẳn sau 30 ngày."
+  "media.trash.hint": "Ảnh trong thùng rác sẽ bị xoá hẳn sau 30 ngày.",
+  "stock.notify.subject": "Sắp hết hàng: %s",
+  "stock.notify.body": "%s còn %s, đã tới mức cảnh báo %s.\n\nMở trang sản phẩm trong quản trị để nhập thêm hàng."
 }

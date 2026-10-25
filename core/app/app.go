@@ -70,6 +70,7 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	mailer := mail.New(db, cfg.Secret)
 	bus := hooks.New()
 	bus.On("order.created", mail.OrderNotifier(db, mailer))
+	bus.On("stock.low", mail.StockNotifier(db, mailer))
 	pm.Bus = bus
 	pm.Format = general.Requests(db)
 	web.AssetVersion = fmt.Sprintf("%s-%d", version, time.Now().Unix())

@@ -2,6 +2,8 @@
 <main class="home wide">
   <p class="brand"><a href="/admin">{{t .L "shop.admin.brand"}}</a></p>
   <div class="bar"><h1>{{t .L "shop.admin.products"}}</h1><a class="button" href="/admin/shop/products/new">{{t .L "shop.admin.addproduct"}}</a></div>
+  <p><a href="/admin/shop/products.csv">{{t .L "shop.export.products"}}</a></p>
+  {{if .LowCount}}<p class="hint"><a href="/admin/shop/products?low=1">{{t .L "shop.low.count"}} {{.LowCount}} ({{t .L "shop.low.level"}} {{.LowLevel}})</a>{{if .OnlyLow}} · <a href="/admin/shop/products">{{t .L "shop.low.all"}}</a>{{end}}</p>{{end}}
   {{if not .Products}}<p class="hint">{{t .L "shop.admin.noproducts"}}</p>{{end}}
   <ul class="rows">
   {{range .Products}}
@@ -59,10 +61,12 @@
     </details>
 
     {{if gt (len .P.Variants) 1}}
-    <table class="variants"><thead><tr><th>{{t .L "shop.admin.variant"}}</th><th>{{t .L "shop.admin.price"}}</th><th>{{t .L "shop.admin.stock"}}</th></tr></thead><tbody>
+    <table class="variants"><thead><tr><th>{{t .L "shop.admin.variant"}}</th><th>{{t .L "shop.admin.price"}}</th><th>{{t .L "shop.admin.stock"}}</th><th>{{t .L "shop.admin.sku"}}</th><th>{{t .L "shop.admin.photo"}}</th></tr></thead><tbody>
     {{range .P.Variants}}<tr><td>{{.Label}}</td>
       <td><input name="variant_price_{{.ID}}" value="{{amount $.Cur .Price}}" inputmode="decimal" aria-label="{{t $.L "shop.admin.price"}} {{.Label}}"></td>
-      <td><input name="variant_stock_{{.ID}}" value="{{if .Stock.Valid}}{{.Stock.Int64}}{{end}}" inputmode="numeric" aria-label="{{t $.L "shop.admin.stock"}} {{.Label}}"></td></tr>{{end}}
+      <td><input name="variant_stock_{{.ID}}" value="{{if .Stock.Valid}}{{.Stock.Int64}}{{end}}" inputmode="numeric" aria-label="{{t $.L "shop.admin.stock"}} {{.Label}}"></td>
+      <td><input name="variant_sku_{{.ID}}" value="{{.SKU}}" maxlength="64" aria-label="{{t $.L "shop.admin.sku"}} {{.Label}}"></td>
+      <td><select name="variant_media_{{.ID}}" aria-label="{{t $.L "shop.admin.photo"}} {{.Label}}">{{$v := .}}<option value="0">{{t $.L "shop.admin.nophoto"}}</option>{{range $.P.Images}}<option value="{{.MediaID}}"{{if eq .MediaID $v.Media}} selected{{end}}>{{t $.L "shop.admin.photo"}} {{.MediaID}}</option>{{end}}</select></td></tr>{{end}}
     </tbody></table>
     {{end}}
 

@@ -5,6 +5,7 @@
   <p class="filters"><a href="/admin/shop/orders" {{if not .Status}}aria-current="page"{{end}}>{{t .L "shop.admin.all"}}</a>
     {{range .Statuses}} · <a href="?status={{.}}" {{if eq $.Status .}}aria-current="page"{{end}}>{{t $.L (printf "shop.status.%s" .)}}</a>{{end}}</p>
   {{if not .Orders}}<p class="hint">{{t .L "shop.admin.noorders"}}</p>{{end}}
+  <p><a href="/admin/shop/orders.csv">{{t .L "shop.export.orders"}}</a></p>
   <ul class="rows">{{range .Orders}}
     <li><a href="/admin/shop/orders/{{.ID}}"><span><strong>{{.Code}}</strong> · {{.Name}} · {{.Phone}}
       <small>{{$.Fmt.Stored .Created}} ·{{t $.L (printf "shop.pay.%s" .Payment)}} · <span class="status s-{{.Status}}">{{t $.L (printf "shop.status.%s" .Status)}}</span> · {{money $.Cur .Total}}</small></span></a></li>
@@ -59,6 +60,7 @@
         <label>{{t .L "shop.admin.msgid"}} <input name="msg_id" value="{{.S.MsgID}}"></label>
       </div>
     </fieldset>
+    <label>{{t .L "shop.admin.lowstock"}} <input name="low_stock" type="number" min="0" max="10000" value="{{.S.LowStock}}" inputmode="numeric"></label>
     <button>{{t .L "shop.admin.save"}}</button>
   </form>
 </main>

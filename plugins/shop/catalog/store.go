@@ -32,6 +32,8 @@ type Input struct {
 	SalePrice, Stock                    *int64
 	Options                             []Option
 	MediaIDs                            []int64
+	VariantSKU                          map[int64]string
+	VariantMedia                        map[int64]int64
 	Overrides                           map[int64]Override
 }
 
@@ -56,6 +58,9 @@ type Variant struct {
 	Label string
 	Price int64
 	Final int64
+	SKU   string
+	Media int64
+	Thumb string
 	Stock sql.NullInt64
 }
 
@@ -120,6 +125,9 @@ func (s *Shop) Save(ctx context.Context, id int64, in Input) (int64, error) {
 		return 0, err
 	}
 	if err := syncVariants(ctx, tx, id, in, string(opts), oldOpts, oldPrice, oldStock); err != nil {
+		return 0, err
+	}
+	if err := saveVariantFields(ctx, tx, id, in.VariantSKU, in.VariantMedia); err != nil {
 		return 0, err
 	}
 	return id, tx.Commit()
@@ -310,11 +318,23 @@ const productCols = `p.id, p.name, p.slug, p.description, p.status, COALESCE(c.n
 
 // List returns products, newest first; publishedOnly for the public shop.
 func (s *Shop) List(ctx context.Context, publishedOnly bool) ([]Product, error) {
-	q := `SELECT ` + productCols
+	return s.query(ctx, publishedOnly, "")
+}
+
+// query loads the products that match cond, an SQL condition on p and c with its arguments, newest first.
+func (s *Shop) query(ctx context.Context, publishedOnly bool, cond string, args ...any) ([]Product, error) {
+	var conds []string
 	if publishedOnly {
-		q += ` WHERE p.status = 'published'`
+		conds = append(conds, `p.status = 'published'`)
 	}
-	rows, err := s.DB.QueryContext(ctx, q+` ORDER BY p.id DESC LIMIT 500`)
+	if cond != "" {
+		conds = append(conds, cond)
+	}
+	q := `SELECT ` + productCols
+	if len(conds) > 0 {
+		q += ` WHERE ` + strings.Join(conds, ` AND `)
+	}
+	rows, err := s.DB.QueryContext(ctx, q+` ORDER BY p.id DESC LIMIT 500`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -390,6 +410,9 @@ func (s *Shop) Get(ctx context.Context, id int64, slug string) (Product, error) 
 		p.Variants = append(p.Variants, v)
 	}
 	if err := rows.Err(); err != nil {
+		return p, err
+	}
+	if err := s.variantExtras(ctx, &p); err != nil {
 		return p, err
 	}
 	p.From = effective(p)
