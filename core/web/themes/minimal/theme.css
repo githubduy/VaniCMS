@@ -5,3 +5,6 @@ h1, h2, .brand-name { font-family: Georgia, "Times New Roman", serif; font-weigh
 .site-header { border-bottom: 1px solid var(--line); }
 .grid a strong { font-weight: 400; }
 button, .button { border-radius: 0; }
+
+/* Two columns block: side by side on a wide screen, one under the other on a phone. */
+.cols { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }

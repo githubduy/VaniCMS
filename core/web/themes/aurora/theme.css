@@ -6,3 +6,6 @@ body { background: radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, 
 .grid a { background: var(--surface); border-radius: var(--radius); padding: .6rem; box-shadow: 0 6px 24px rgb(60 30 120 / .08); }
 .grid img, .grid .noimg { border-radius: calc(var(--radius) - 6px); }
 button, .button { border-radius: 999px; }
+
+/* Two columns block: side by side on a wide screen, one under the other on a phone. */
+.cols { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }

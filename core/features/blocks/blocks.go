@@ -24,7 +24,8 @@ type Field struct {
 	Label    string // translation key
 	Kind     string // text, textarea, select, image or url
 	Required bool
-	Max      int // longest value in characters; 0 means no limit
+	Max      int  // longest value in characters; 0 means no limit
+	Filter   bool // the text is HTML: Clean keeps only what filter.go allows
 	Options  []Option
 }
 
@@ -86,6 +87,13 @@ var Types = []Type{
 	{ID: "quote", Label: "block.quote", Fields: []Field{
 		{Name: "text", Label: "block.text", Kind: "textarea", Required: true, Max: 1000},
 		{Name: "cite", Label: "block.cite", Kind: "text", Max: 120},
+	}},
+	{ID: "columns", Label: "block.columns", Fields: []Field{
+		{Name: "left", Label: "block.left", Kind: "textarea", Required: true, Max: 2000},
+		{Name: "right", Label: "block.right", Kind: "textarea", Required: true, Max: 2000},
+	}},
+	{ID: "html", Label: "block.html", Fields: []Field{
+		{Name: "html", Label: "block.html_text", Kind: "textarea", Required: true, Max: 8000, Filter: true},
 	}},
 	{ID: "button", Label: "block.button", Fields: []Field{
 		{Name: "label", Label: "block.label", Kind: "text", Required: true, Max: 60},
@@ -174,6 +182,9 @@ func Clean(r Raw, photos Photos) (Block, string) {
 		}
 		if f.Max > 0 && len([]rune(v)) > f.Max {
 			return nil, "pages.error.length"
+		}
+		if f.Filter {
+			v = filterHTML(v)
 		}
 		switch f.Kind {
 		case "select":
@@ -352,6 +363,10 @@ func HTML(list []Block, photos Photos) string {
 				continue
 			}
 			fmt.Fprintf(&b, "<p><a class=\"button\" href=\"%s\">%s</a></p>\n", esc(str(blk, "url")), esc(str(blk, "label")))
+		case "columns":
+			fmt.Fprintf(&b, "<div class=\"cols\"><div><p>%s</p></div><div><p>%s</p></div></div>\n", lines(str(blk, "left")), lines(str(blk, "right")))
+		case "html":
+			b.WriteString(filterHTML(str(blk, "html")) + "\n")
 		}
 	}
 	return b.String()
@@ -390,6 +405,10 @@ func Markdown(list []Block, photos Photos) string {
 			if safeURL(str(blk, "url")) {
 				fmt.Fprintf(&b, "\n[%s](%s)\n", str(blk, "label"), str(blk, "url"))
 			}
+		case "columns":
+			fmt.Fprintf(&b, "\n%s\n\n%s\n", str(blk, "left"), str(blk, "right"))
+		case "html":
+			fmt.Fprintf(&b, "\n%s\n", plainText(str(blk, "html")))
 		}
 	}
 	return strings.TrimSpace(b.String()) + "\n"
@@ -402,6 +421,10 @@ func Text(list []Block) string {
 		switch str(blk, "type") {
 		case "heading", "paragraph", "quote":
 			parts = append(parts, str(blk, "text"))
+		case "columns":
+			parts = append(parts, str(blk, "left"), str(blk, "right"))
+		case "html":
+			parts = append(parts, plainText(str(blk, "html")))
 		case "list":
 			parts = append(parts, items(str(blk, "items"))...)
 		case "button":
