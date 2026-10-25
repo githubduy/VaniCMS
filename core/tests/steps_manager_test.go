@@ -247,4 +247,5 @@ func registerManager(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the install is accepted for "([^"]*)"$`, w.installAccepted)
 	sc.Step(`^the install is refused with "([^"]*)"$`, w.installRefused)
 	sc.Step(`^the Module Manager row of "([^"]*)" shows "([^"]*)"$`, w.moduleManagerRowShows)
+	registerManagerMore(sc, w)
 }

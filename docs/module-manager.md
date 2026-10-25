@@ -47,6 +47,10 @@ Chủ site xem plugin nào đang làm gì, vì sao không chạy, và plugin nà
 
 **Cài từ zip.** File zip chỉ được có một thư mục `<id>/` và các file trực tiếp bên trong; thư mục phải có `vani-<id>` hoặc `vani-<id>.exe`. Id chỉ gồm chữ thường, số và dấu gạch ngang (tối đa 40 ký tự). Dung lượng giải nén tối đa 100 MB, tối đa 50 file. Chương trình được chạy với `--manifest` (tối đa 5 giây); id và protocol phải khớp, nếu không thì từ chối và không ghi gì. Thư mục đã có cùng tên thì từ chối (chưa có gỡ cài đặt). Plugin cài xong được bật và chạy sau khi khởi động lại.
 
+**Gỡ cài đặt.** Chỉ gỡ được plugin đã tắt và không còn chạy: tắt, khởi động lại VaniCMS, rồi mới gỡ. Thư mục plugin bị xoá và dòng trong bảng `plugins` bị xoá; dữ liệu của plugin trong cơ sở dữ liệu được giữ lại.
+
+**Nhật ký.** Mỗi plugin có khung "Nhật ký (dòng cuối)" hiện 20 dòng cuối từ đầu ra chuẩn và lỗi chuẩn của nó, kể cả khi plugin không khởi động được.
+
 **Khởi động lại.** Nút "Khởi động lại VaniCMS" có câu hỏi xác nhận. Khi xác nhận, trang chờ được gửi trước, rồi chương trình: tắt site và plugin, mở một bản mới với cùng tham số (không mở trình duyệt), và thoát. Bản mới chờ tối đa 20 giây để lấy lại đúng cổng cũ. Trang chờ hỏi `/healthz` cho tới khi site ngừng rồi hoạt động lại, sau đó mở danh sách plugin; quá 60 giây thì báo chưa hoạt động lại. Trên Windows, bản mới không gắn console của bản cũ nên đóng cửa sổ cũ không làm dừng nó.
 
 **Lưu ý nếu cổng bị chiếm.** Nếu cổng cũ đã bị ứng dụng khác chiếm trong lúc khởi động lại, bản mới không tự chuyển cổng; trang chờ không tìm được site và báo lỗi sau 60 giây. Chủ site mở lại VaniCMS từ cửa sổ hoặc dòng lệnh.
@@ -55,8 +59,8 @@ Chủ site xem plugin nào đang làm gì, vì sao không chạy, và plugin nà
 
 ## 5. Ngoài phạm vi
 
-- Gỡ cài đặt plugin và cập nhật plugin.
-- Xem stderr hoặc log đầy đủ của plugin trên trang (chỉ có dòng lý do ngắn).
+- Cập nhật plugin: cài bản mới đè lên bản cũ chưa được hỗ trợ; phải gỡ cài đặt bản cũ trước.
+- Log đầy đủ: trang chỉ hiện 20 dòng cuối của mỗi plugin; bộ nhớ giữ tối đa 50 dòng.
 - Bật hoặc tắt từng hook.
 - Chạy lại plugin mà không khởi động lại VaniCMS.
 

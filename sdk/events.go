@@ -3,6 +3,8 @@ package sdk
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,9 +24,29 @@ var emitWait = 200 * time.Millisecond
 // Emit sends an event to the core, where the handlers registered for its name run. The core answers as soon as it
 // has accepted the event, not when the handlers have finished. When the core cannot be reached, or answers with a
 // server error, Emit tries again after a short wait, up to emitTries times. A refused event (the token is wrong, or
-// the event is malformed) is not sent again. An event whose answer was lost may reach the core twice.
+// the event is malformed) is not sent again. Each call of Emit has its own key, and the retries reuse it, so a retry
+// does not run the handlers twice.
 func Emit(name string, data map[string]any) error {
-	body, err := json.Marshal(map[string]any{"name": name, "data": data})
+	return emit(newEventKey(), name, data)
+}
+
+// EmitOnce is Emit with a key the plugin chooses, such as the id of an order. The core handles an event whose key it
+// has seen in the last ten minutes only once, so calling EmitOnce again with the same key, for example after the
+// plugin restarts, is safe. A key may be at most 200 bytes.
+func EmitOnce(key, name string, data map[string]any) error {
+	return emit(key, name, data)
+}
+
+// newEventKey makes a random key for an event that has none of its own.
+func newEventKey() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// emit sends the event under its key, trying again when the core is not reached.
+func emit(key, name string, data map[string]any) error {
+	body, err := json.Marshal(map[string]any{"id": key, "name": name, "data": data})
 	if err != nil {
 		return err
 	}

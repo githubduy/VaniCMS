@@ -1,0 +1,12 @@
+{{define "plugins_uninstall.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  <p>{{t .L "plugins.uninstall.ask"}} <strong>{{.ID}}</strong></p>
+  <p class="hint">{{t .L "plugins.uninstall.hint"}}</p>
+  <form method="post" action="/admin/plugins/{{.ID}}/uninstall" class="card">
+    <p class="inline"><a href="/admin/plugins">{{t .L "plugins.restart.cancel"}}</a>
+    <button class="danger">{{t .L "plugins.uninstall.confirm"}}</button></p>
+  </form>
+</main>
+{{template "foot"}}{{end}}

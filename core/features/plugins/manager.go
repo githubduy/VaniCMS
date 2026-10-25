@@ -90,6 +90,13 @@ type Manager struct {
 	waiting map[string][]string
 	// failed lists the plugins that are on but did not start, with the reason.
 	failed map[string]string
+
+	// seen remembers the event keys handled lately, so an event sent again is not handled twice.
+	seen   map[string]time.Time
+	seenMu sync.Mutex
+	// logs keeps the last output lines of each plugin folder, for the Module Manager.
+	logs  map[string]*logBuf
+	logMu sync.Mutex
 }
 
 // MaxFails is how many crashes in a row disable a plugin.
@@ -198,7 +205,8 @@ func (m *Manager) StopAll() {
 func (m *Manager) launch(p *Plugin) error {
 	cmd := exec.Command(p.exe)
 	cmd.Env = append(os.Environ(), sdk.EnvSocket+"="+p.sock, sdk.EnvToken+"="+p.token, sdk.EnvDB+"="+m.DBPath, sdk.EnvCallback+"="+p.callback)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	out := m.logFor(filepath.Base(filepath.Dir(p.exe)))
+	cmd.Stdout, cmd.Stderr = io.MultiWriter(os.Stdout, out), io.MultiWriter(os.Stderr, out)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return err

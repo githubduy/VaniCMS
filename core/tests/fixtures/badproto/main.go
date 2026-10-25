@@ -1,9 +1,10 @@
 // Command badproto is a sample plugin that answers with a protocol version this core does not speak. The core must
-// report it as failed, and the site must still start.
+// report it as failed, show why in the Module Manager, and still start the site.
 package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -12,6 +13,7 @@ import (
 )
 
 func main() {
+	fmt.Fprintln(os.Stderr, "badproto refuses to start on purpose")
 	sock := os.Getenv("VANI_SOCKET")
 	_ = os.Remove(sock)
 	ln, err := net.Listen("unix", sock)

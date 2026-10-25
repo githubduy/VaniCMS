@@ -40,3 +40,10 @@ Feature: Hooks: filters change what visitors see, actions are delivered again, s
     When a visitor opens "/hooktest/event"
     Then the response status is 200
     And within 5 seconds the core has received 1 events
+
+  Scenario: A plugin event sent twice with one key is handled once
+    Given the core counts the event "hooktest.ping"
+    When a visitor opens "/hooktest/event-once"
+    Then the response status is 200
+    And within 5 seconds the core has received 1 events
+    And the core has still received 1 events

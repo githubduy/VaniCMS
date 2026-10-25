@@ -53,6 +53,34 @@ Feature: Module Manager: what each plugin does, failures, installing from a zip 
     And I visit "/admin/plugins"
     Then the Module Manager row of "hooktest" shows "Running"
 
+  Scenario: The Module Manager shows the last output of a plugin that fails to start
+    Given an empty data folder
+    And VaniCMS starts with the sample plugins
+    And setup is completed
+    When I visit "/admin/plugins"
+    Then the Module Manager row of "badproto" shows "refuses to start on purpose"
+
+  Scenario: The owner uninstalls a plugin that is switched off, after a restart
+    Given an empty data folder
+    And VaniCMS starts with the shop plugin in a new plugin folder
+    And setup is completed
+    When the owner installs the sample plugin "hooktest" from a zip
+    Then the install is accepted for "hooktest"
+    When the owner switches off the plugin "hooktest" in the Module Manager
+    And VaniCMS restarts
+    And I visit "/admin/plugins"
+    Then the Module Manager row of "hooktest" shows "Turned off"
+    When the owner uninstalls the plugin "hooktest"
+    Then the plugin folder "hooktest" is gone
+    When I visit "/admin/plugins"
+    Then the Module Manager has no row for "hooktest"
+
+  Scenario: A plugin that is running cannot be uninstalled
+    Given an empty data folder
+    And VaniCMS starts with the shop plugin in a new plugin folder
+    And setup is completed
+    When the owner tries to uninstall the plugin "shop"
+
   Scenario: An install is refused for a zip with the wrong layout, or for a plugin already installed
     Given an empty data folder
     And VaniCMS starts with the shop plugin in a new plugin folder

@@ -40,6 +40,16 @@ func main() {
 		received++
 		return map[string]any{"ok": true}, nil
 	})
+	p.Handle("GET /hooktest/event-once", func(w http.ResponseWriter, r *http.Request) {
+		// Two sends with the same key: the core must handle the event once.
+		for i := 0; i < 2; i++ {
+			if err := sdk.EmitOnce("order-42", "hooktest.ping", map[string]any{"again": i}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
+		_, _ = w.Write([]byte("sent"))
+	})
 	p.Handle("GET /hooktest/state", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()

@@ -16,7 +16,7 @@ The core starts every `plugins/<id>/vani-<id>` it finds. Plugins are compiled Go
 
 ## Installing a plugin
 
-The Module Manager (`/admin/plugins`) installs a plugin from a zip. The zip holds one folder named after the plugin, and inside it the program `vani-<id>` (or `vani-<id>.exe`). The core runs the program with `--manifest` and keeps the plugin only if the id matches the folder and the protocol is the one the core speaks. The plugin starts after VaniCMS restarts, which the same page can do. See `docs/module-manager.md`.
+The Module Manager (`/admin/plugins`) installs a plugin from a zip. The zip holds one folder named after the plugin, and inside it the program `vani-<id>` (or `vani-<id>.exe`). The core runs the program with `--manifest` and keeps the plugin only if the id matches the folder and the protocol is the one the core speaks. The plugin starts after VaniCMS restarts, which the same page can do. See `docs/module-manager.md`. A plugin that is switched off can be removed from the same page after a restart; its data stays in the database.
 
 ## A minimal plugin
 
@@ -69,6 +69,7 @@ Build it as `plugins/hello/vani-hello.exe` (Windows) or `plugins/hello/vani-hell
 | `p.Requires(ids...)` | start this plugin only when the plugins it names run too (see Dependencies) |
 | `sdk.ThemeFile(r, plugin, name)` | the active theme's copy of a plugin template, or false (see Theme copies) |
 | `sdk.Emit(name, data)` | send an event to the core, whose handlers run in the background. Retried up to three times when the core cannot be reached or answers with a server error |
+| `sdk.EmitOnce(key, name, data)` | like Emit, with a key you choose, such as an order id. The core handles one key once in ten minutes, so sending the same event again is safe |
 | `sdk.OpenDB()` | the site database, shared with the core |
 | `sdk.User(r)` | the logged-in user id and role, set by the core (0 for visitors) |
 | `sdk.Locale(r)` | the visitor's language |

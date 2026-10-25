@@ -22,7 +22,7 @@ const restartDelay = 800 * time.Millisecond
 // installErrors are the messages an install can end with; the page shows only these keys.
 var installErrors = map[string]bool{"plugins.install.size": true, "plugins.install.nofile": true,
 	"plugins.install.notzip": true, "plugins.install.layout": true, "plugins.install.badid": true,
-	"plugins.install.exists": true, "plugins.install.badplugin": true}
+	"plugins.install.exists": true, "plugins.install.badplugin": true, "plugins.uninstall.first": true}
 
 // Admin is the Module Manager's page: what each plugin does now, the switch, installing from a zip and restarting.
 type Admin struct {
@@ -38,6 +38,8 @@ func (a *Admin) Register(m *http.ServeMux) {
 	m.HandleFunc("POST /admin/plugins/install", a.install)
 	m.HandleFunc("GET /admin/plugins/restart", a.askRestart)
 	m.HandleFunc("POST /admin/plugins/restart", a.restart)
+	m.HandleFunc("GET /admin/plugins/{id}/uninstall", a.askUninstall)
+	m.HandleFunc("POST /admin/plugins/{id}/uninstall", a.uninstall)
 }
 
 // list shows every plugin folder with its state and switch, and the install form.
@@ -50,7 +52,8 @@ func (a *Admin) list(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Render(w, r, http.StatusOK, "plugins.html", map[string]any{"Title": "plugins.title",
 		"Plugins": statuses, "Saved": q.Get("saved") == "1", "Installed": q.Get("installed"),
-		"Error": knownError(q.Get("error")), "Pending": pending, "CanRestart": a.Restart != nil})
+		"Error": knownError(q.Get("error")), "Pending": pending, "CanRestart": a.Restart != nil,
+		"Removed": q.Get("removed")})
 }
 
 // knownError returns the key when it is an install message, and "" otherwise.
@@ -160,6 +163,37 @@ func (a *Admin) restart(w http.ResponseWriter, r *http.Request) {
 		}
 	})
 	web.Render(w, r, http.StatusOK, "plugins_restarting.html", map[string]any{"Title": "plugins.restart.title"})
+}
+
+// askUninstall asks the owner to confirm the removal of a plugin folder.
+func (a *Admin) askUninstall(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !a.known(id) {
+		http.NotFound(w, r)
+		return
+	}
+	web.Render(w, r, http.StatusOK, "plugins_uninstall.html", map[string]any{"Title": "plugins.uninstall.title", "ID": id})
+}
+
+// uninstall removes a plugin folder. A plugin that is on or running is refused, and the list says what to do first.
+func (a *Admin) uninstall(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !a.known(id) {
+		http.NotFound(w, r)
+		return
+	}
+	if err := a.Manager.Uninstall(id); err != nil {
+		if !errors.Is(err, errUninstallFirst) {
+			http.Error(w, "could not remove the plugin", http.StatusInternalServerError)
+			return
+		}
+		http.Redirect(w, r, "/admin/plugins?error="+url.QueryEscape(errUninstallFirst.Error()), http.StatusSeeOther)
+		return
+	}
+	uid, _ := a.Manager.UserOf(r)
+	_, _ = a.DB.ExecContext(r.Context(), `INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (NULLIF(?, 0), 'plugin.uninstalled', 'plugin', NULL, ?)`,
+		uid, id)
+	http.Redirect(w, r, "/admin/plugins?removed="+url.QueryEscape(id), http.StatusSeeOther)
 }
 
 // known reports whether a plugin folder with this id exists.

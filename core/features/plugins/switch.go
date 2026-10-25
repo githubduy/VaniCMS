@@ -12,6 +12,7 @@ type Status struct {
 	Needs   []string // plugins it needs that do not serve now
 	Hooks   []string // hooks it listens to while it runs
 	Error   string   // why it does not run, when it failed
+	Log     []string // the last lines the plugin wrote
 }
 
 // enabled reads the switch of a plugin. A plugin without a row is on; the row is created so the admin lists it.
@@ -32,7 +33,7 @@ func (m *Manager) Statuses() []Status {
 	var out []Status
 	for _, exe := range m.Discover() {
 		id := filepath.Base(filepath.Dir(exe))
-		st := Status{ID: id, Name: id, On: m.enabled(id)}
+		st := Status{ID: id, Name: id, On: m.enabled(id), Log: m.logFor(id).Tail()}
 		_ = m.DB.QueryRow(`SELECT version, name FROM plugins WHERE id = ?`, id).Scan(&st.Version, &st.Name)
 		if st.Name == "" {
 			st.Name = id

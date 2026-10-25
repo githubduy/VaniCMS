@@ -5,6 +5,7 @@
   <p class="hint">{{t .L "plugins.hint"}}</p>
   {{if .Saved}}<p class="ok" role="status">{{t .L "plugins.saved"}}</p>{{end}}
   {{if .Installed}}<p class="ok" role="status">{{t .L "plugins.install.ok"}} <strong>{{.Installed}}</strong></p>{{end}}
+  {{if .Removed}}<p class="ok" role="status">{{t .L "plugins.uninstall.removed"}} <strong>{{.Removed}}</strong></p>{{end}}
   {{if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
   {{if and .Pending .CanRestart}}<p class="hint">{{t .L "plugins.restart.pending"}}</p>{{end}}
   <ul class="rows">
@@ -15,11 +16,14 @@
         {{if .Error}}<small class="error">{{t $.L "plugins.error"}} {{.Error}}</small>{{end}}
         {{if .Needs}}<small>{{t $.L "plugins.needs"}} {{range .Needs}}<code>{{.}}</code> {{end}}</small>{{end}}
         {{if .Hooks}}<small>{{t $.L "plugins.hooks"}} {{range .Hooks}}<code>{{.}}</code> {{end}}</small>{{end}}
+        {{if .Log}}<details><summary>{{t $.L "plugins.log"}}</summary><pre class="log">{{range .Log}}{{.}}
+{{end}}</pre></details>{{end}}
       </span>
       <form method="post" action="/admin/plugins/{{.ID}}/enabled" class="inline">
         {{if .On}}<input type="hidden" name="enabled" value="0"><button class="secondary">{{t $.L "plugins.turn_off"}}</button>
         {{else}}<input type="hidden" name="enabled" value="1"><button>{{t $.L "plugins.turn_on"}}</button>{{end}}
       </form>
+      {{if not .On}}<p class="inline"><a href="/admin/plugins/{{.ID}}/uninstall">{{t $.L "plugins.uninstall.link"}}</a></p>{{end}}
     </li>
   {{else}}
     <li>{{t .L "plugins.none"}}</li>
