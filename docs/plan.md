@@ -271,7 +271,7 @@ tools/vani-img/  (mục 8)
 
 ## 8a. Trình quản lý Media (hiện đại)
 
-**Trạng thái:** phần lớn đã làm, xem mục 13. Còn lại: cắt và xoay ảnh, WebP, tải ảnh từ URL, cuộn vô hạn (hiện dùng nút Xem thêm).
+**Trạng thái:** phần lớn đã làm, xem mục 13. Còn lại: cắt và xoay ảnh, WebP, tải ảnh từ URL, cuộn vô hạn (hiện dùng nút Xem thêm). Làm sau. Ưu tiên thư viện chuẩn Go; nếu Go làm không tốt thì dùng công cụ ngoài hỗ trợ.
 
 
 **Đưa ảnh vào — 4 cách, cùng một đường xử lý:**
