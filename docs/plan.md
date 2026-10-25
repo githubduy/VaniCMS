@@ -448,3 +448,4 @@ Chưa làm và ghi nhận: bản Playwright của hành trình 4:20; autocert (d
 5. ~~Event/Hook và Mail~~ — xong, kể cả thử lại sự kiện từ plugin (`sdk.Emit`).
 6. ~~Settings chung~~ — xong (múi giờ mặc định UTC; kiểu ngày và số theo ngôn ngữ).
 7. ~~Media thư viện~~ và ~~tính năng cửa hàng còn lại~~ — xong, kể cả thư viện ảnh (xem mục 13).
+8. **Hệ sinh thái extension của Shop (1.1 và 1.2)** — kế hoạch chi tiết và quyết định ở `docs/ecosystem-1.1.md`. Đã chốt: nhiều tiền tệ; thuế cấu hình theo quốc gia; POS và CRM trong repo chính, làm trên nhánh `feature/...`; 1.1 làm nhóm 1 (POS, CRM, Desktop Manager), 1.2 làm nhóm 2 (Warehouse); extension đóng gói trong zip, cài qua Module Manager. Bước đầu: API v1 cho catalog, stock, orders (có tiền tệ và thuế), token API có scope, webhook có ký, `Idempotency-Key`, và `locations`.
