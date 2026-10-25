@@ -135,7 +135,7 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 			return o, err
 		}
 		if tracked && left <= level && left+l.Qty > level { // this order is the one that crossed the level
-			alerts = append(alerts, lowStockAlert{ProductID: l.ProductID, Name: l.Name, Stock: left, Level: level})
+			alerts = append(alerts, lowStockAlert{ProductID: l.ProductID, VariantID: l.VariantID, Name: l.Name, Stock: left, Level: level})
 		}
 	}
 	tok := make([]byte, 16)

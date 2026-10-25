@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 	"strconv"
 	"strings"
@@ -18,8 +19,8 @@ const defaultLowStock = 3
 
 // lowStockAlert is a variant of a product that an order brought down to the low-stock level.
 type lowStockAlert struct {
-	ProductID, Stock, Level int64
-	Name                    string
+	ProductID, VariantID, Stock, Level int64
+	Name                               string
 }
 
 // lowLevel reads the level the owner set. An empty or negative value means the default.
@@ -66,7 +67,9 @@ func (s *Shop) announceLow(alerts []lowStockAlert) {
 	for _, a := range alerts {
 		// The shop name of a variant has an em dash; plain ASCII keeps the mail subject readable in any mail client.
 		name := strings.ReplaceAll(a.Name, " — ", " / ")
-		err := sdk.Emit("stock.low", map[string]any{"product": name, "stock": a.Stock, "threshold": a.Level, "id": a.ProductID})
+		// The variant and the stock it fell to make the key: an order crosses the level once, so the pair is unique.
+		key := fmt.Sprintf("low:%d:%d", a.VariantID, a.Stock)
+		err := sdk.EmitOnce(key, "stock.low", map[string]any{"product": name, "stock": a.Stock, "threshold": a.Level, "id": a.ProductID})
 		if err != nil {
 			log.Printf("shop: low stock of %s not announced: %v", a.Name, err)
 		}
