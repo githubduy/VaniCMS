@@ -57,9 +57,11 @@ Mỗi mục là một extension riêng, có vòng đời riêng. Không mục n�
 - Có kịch bản **hỏng có kiểm soát** bắt buộc: extension crash, treo, trả 500, hoặc gửi webhook trùng. Shop phải vẫn nhận đơn và trả 200 cho khách.
 - Fuzzing cho parser của webhook và API (theo `docs/fuzzing.md`), chạy cuối milestone.
 
-## 6. Quyết định cần bạn chọn
+## 6. Quyết định đã chốt
 
-1. **Tiền tệ và thuế trong POS:** một tiền tệ mỗi cửa hàng, hay nhiều tiền tệ?
-2. **Ai sở hữu extension POS và CRM:** cùng một repo với core, hay repo riêng (theo quy tắc độc lập)?
-3. **Phạm vi 1.1:** chỉ nhóm 1 (POS, CRM, Desktop) hay gồm cả nhóm 2?
-4. **Cách phát hành extension:** cùng một binary tải thêm (như `vani-shop`), hay file zip cài qua Module Manager?
+1. **Tiền tệ và thuế:** hỗ trợ nhiều tiền tệ. Thuế cấu hình theo từng quốc gia (tỷ lệ, cách tính giá đã gồm thuế hay chưa).
+2. **Repo:** POS và CRM nằm trong repo chính, làm trên nhánh `feature/...`.
+3. **Phạm vi:** 1.1 làm nhóm 1 (POS, CRM, Desktop Manager). 1.2 làm nhóm 2 (Warehouse).
+4. **Phát hành:** extension đóng gói cùng trong file zip, cài qua Module Manager (theo cơ chế cài zip đã có).
+
+Hệ quả: tiền tệ và thuế phải có trong thiết kế API v1 (mục 2), vì mọi giá và đơn hàng đều mang tiền tệ và thuế.
