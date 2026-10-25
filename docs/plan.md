@@ -306,7 +306,7 @@ Chuẩn rút ra từ dự án FPT Market:
 - Tối đa 8 ảnh/sản phẩm, ảnh đầu vào ≤ 10MB.
 - Gọi qua interface `imagex.Processor` (`Process(src, opts) → variants`). Hai bản cài đặt:
   1. **Mặc định — pure Go trong binary** (`image/jpeg`, `image/png`, `golang.org/x/image/webp`, `x/image/draw`): đủ cho shop nhỏ, giữ "1 file chạy".
-  2. **Tuỳ chọn — process ảnh riêng** `vani-img` (binary phụ dựng trên **libvips**, nhanh hơn ~4–8 lần, ít RAM, ghi được WebP/AVIF). VaniCMS tự phát hiện file `vani-img` cạnh binary (hoặc đường dẫn trong `config.json`) → chuyển sang dùng; không có thì dùng bản pure Go.
+  2. **[ĐÃ HUỶ, xem docs/cancelled-plans.md] Tuỳ chọn — process ảnh riêng** `vani-img` (binary phụ dựng trên **libvips**, nhanh hơn ~4–8 lần, ít RAM, ghi được WebP/AVIF). VaniCMS tự phát hiện file `vani-img` cạnh binary (hoặc đường dẫn trong `config.json`) → chuyển sang dùng; không có thì dùng bản pure Go.
 - Giao tiếp với `vani-img`: tiến trình con sống lâu, nói chuyện qua stdin/stdout (JSON dòng + đường dẫn file tạm), không mở cổng mạng; chết thì tự khởi động lại, lỗi 3 lần liên tiếp thì quay về pure Go.
 - `vani-img` là bản tải thêm (không bắt buộc), phát hành riêng cho từng nền tảng; binary chính vẫn CGO_ENABLED=0.
 - Đo thật ở M2: nếu pure Go không đạt "8MB → < 3 giây" trên máy tầm trung thì ưu tiên làm `vani-img` cho Windows ngay trong v1.
@@ -423,7 +423,7 @@ Feature: Webshop in 4 minutes 20 seconds
 | Core: kiểm tra phần còn coming soon | Xong | mỗi lần công bố cửa hàng đều quét các địa chỉ storefront xem còn trang Coming soon (503) chưa; bước cài đặt đếm số loại site còn coming soon (`coming_soon.feature`, `coming_soon_setup.feature`) |
 | M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14); backlog kiểm thử và quét (docs/plan-deep-test.md) |
 
-Chưa làm và ghi nhận: đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
+Chưa làm và ghi nhận: bản Playwright của hành trình 4:20; autocert (dùng Caddy, xem docs/deploy-vps.md).
 
 ---
 

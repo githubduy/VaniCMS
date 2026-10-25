@@ -12,6 +12,7 @@ Công cụ nào cần mạng, Docker, Chrome hoặc CI trên GitHub thì để �
 - staticcheck 2025.1.1 cho core, sdk, plugins/shop.
 - godog: 198 kịch bản, 1606 bước, tất cả pass.
 - Coverage do godog đo (`-coverpkg=github.com/vanicms/vanicms/core/...`): 79.6% trong tiến trình chính (sau gỡ cài đặt plugin và khoá sự kiện). Số giảm nhẹ so với 80.2% vì mã tải ảnh từ URL, cắt xoay và WebP thêm nhánh lỗi chưa có kịch bản. Plugin shop chạy tiến trình riêng nên không được tính.
+- Lighthouse 12 và Chrome 156 portable, đặt trong `tools/` (không đưa lên git). Đo mobile ngày 2026-10-25 trên trang chủ và `/shop`: hiệu năng 100, trợ năng 95, thực hành tốt 96, SEO 100. Còn hai lỗi nhỏ, chưa sửa: `/favicon.ico` trả 404 (lỗi console) và hai liên kết bộ lọc shop nhỏ hơn 24px (vùng chạm).
 - Unit test: imagex, sqlitex, auth, shop/catalog pass. Nhiều gói khác không có test.
 
 Có trong `.github/workflows/ci.yml` nhưng chưa chạy lần nào: gofmt, vet, staticcheck, go test.
