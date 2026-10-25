@@ -56,6 +56,7 @@ type Photo struct {
 	Thumb         string // a small copy for the editor
 	Width, Height int    // size of URL
 	Name          string // how the editor lists it
+	WebP          string // the same copy as WebP, when there is one
 }
 
 // Photos is the part of the media library the blocks use.
@@ -336,8 +337,16 @@ func HTML(list []Block, photos Photos) string {
 			if !ok {
 				continue
 			}
-			fmt.Fprintf(&b, "<figure><img src=\"%s\" alt=\"%s\" width=\"%d\" height=\"%d\" loading=\"lazy\">",
+			if p.WebP != "" {
+				fmt.Fprintf(&b, "<figure><picture><source type=\"image/webp\" srcset=\"%s\">", esc(p.WebP))
+			} else {
+				b.WriteString("<figure>")
+			}
+			fmt.Fprintf(&b, "<img src=\"%s\" alt=\"%s\" width=\"%d\" height=\"%d\" loading=\"lazy\">",
 				esc(p.URL), esc(str(blk, "alt")), p.Width, p.Height)
+			if p.WebP != "" {
+				b.WriteString("</picture>")
+			}
 			if c := str(blk, "caption"); c != "" {
 				fmt.Fprintf(&b, "<figcaption>%s</figcaption>", esc(c))
 			}

@@ -11,7 +11,7 @@ The first start creates a `data` folder next to the program:
 
 ```
 data/
-  config.json     server settings and the secret key (keep it private)
+  config.json     server settings and the secret key (keep it private); "allow_local_fetch": true lets the photo library fetch pictures from the local network
   site.db         everything you enter: pages, products, orders, settings
   uploads/        photos you upload
   themes/         optional: your own themes (see themes.md)

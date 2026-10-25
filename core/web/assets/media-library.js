@@ -1,6 +1,7 @@
 // The photo library page. Photos are uploaded when they are dropped, pasted or chosen, through window.VaniMedia (the
 // same uploader as the picker in the editors). A click on a photo sets its focal point. Moving a photo that is in use
-// to the trash asks first.
+// to the trash asks first. Photos added by the infinite scroll get the same behaviour: the focal dot is placed again
+// when media-more.js reports them.
 (() => {
   const PARALLEL = 3;
   const root = document.querySelector('[data-library]');
@@ -70,19 +71,31 @@
     input.addEventListener('change', () => { add(input.files); input.value = ''; });
   }
 
-  // A click on the photo puts the focal point there; the form beside it saves the point.
-  for (const box of document.querySelectorAll('[data-focal]')) {
-    const img = box.querySelector('img'), dot = box.querySelector('i'), form = box.closest('form');
-    const x = form.querySelector('input[name=x]'), y = form.querySelector('input[name=y]');
-    const place = () => { dot.style.left = x.value + '%'; dot.style.top = y.value + '%'; };
-    place();
-    box.addEventListener('click', e => {
-      const r = img.getBoundingClientRect();
-      x.value = String(Math.round(((e.clientX - r.left) / r.width) * 1000) / 10);
-      y.value = String(Math.round(((e.clientY - r.top) / r.height) * 1000) / 10);
-      place();
-    });
+  // placeFocal moves the dot of every focal box in scope to the saved point.
+  function placeFocal(scope) {
+    for (const box of scope.querySelectorAll('[data-focal]')) {
+      const form = box.closest('form');
+      const x = form.querySelector('input[name=x]'), y = form.querySelector('input[name=y]');
+      const dot = box.querySelector('i');
+      dot.style.left = x.value + '%'; dot.style.top = y.value + '%';
+    }
   }
+  placeFocal(document);
+  document.addEventListener('media:loaded', e => placeFocal(e.detail));
+
+  // A click on the photo puts the focal point there; the form beside it saves the point. The listener is on the
+  // document, so photos added later by the infinite scroll work too.
+  document.addEventListener('click', e => {
+    const box = e.target.closest('[data-focal]');
+    if (!box) return;
+    const img = box.querySelector('img'), form = box.closest('form');
+    const x = form.querySelector('input[name=x]'), y = form.querySelector('input[name=y]');
+    const r = img.getBoundingClientRect();
+    if (!r.width || !r.height) return; // the picture is not laid out yet
+    x.value = String(Math.round(((e.clientX - r.left) / r.width) * 1000) / 10);
+    y.value = String(Math.round(((e.clientY - r.top) / r.height) * 1000) / 10);
+    placeFocal(box.parentElement || document);
+  });
 
   // A photo in use goes to the trash only after the editor confirms; the form then says force.
   document.addEventListener('click', e => {

@@ -61,9 +61,16 @@ func (s *Service) library(w http.ResponseWriter, r *http.Request) {
 		}
 		nextURL = "/admin/media?" + v.Encode()
 	}
+	if q.Get("fragment") == "1" {
+		// The next part of the grid, for the infinite scroll: the cards only, and the address of the part after.
+		w.Header().Set("X-Next", nextURL)
+		web.Render(w, r, http.StatusOK, "media_grid", map[string]any{"Items": cards, "Here": r.URL.RequestURI()})
+		return
+	}
 	web.Render(w, r, http.StatusOK, "media.html", map[string]any{"Title": "media.title", "Items": cards,
 		"Q": search, "View": view, "Views": views, "NextURL": nextURL, "Here": r.URL.RequestURI(),
-		"Error": q.Get("error"), "Skipped": q.Get("skipped"), "Saved": q.Get("saved") == "1",
+		"Error": libraryError(q.Get("error")), "Fetched": q.Get("fetched"), "Made": q.Get("made"),
+		"Skipped": q.Get("skipped"), "Saved": q.Get("saved") == "1",
 		"Deleted": q.Get("deleted") == "1", "Restored": q.Get("restored") == "1"})
 }
 

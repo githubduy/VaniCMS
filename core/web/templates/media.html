@@ -5,8 +5,10 @@
   {{if .Saved}}<p class="ok" role="status">{{t .L "media.saved"}}</p>{{end}}
   {{if .Deleted}}<p class="ok" role="status">{{t .L "media.deleted"}}</p>{{end}}
   {{if .Restored}}<p class="ok" role="status">{{t .L "media.restored"}}</p>{{end}}
+  {{if .Fetched}}<p class="ok" role="status">{{t .L "media.fetched"}}</p>{{end}}
+  {{if .Made}}<p class="ok" role="status">{{t .L "media.made"}}</p>{{end}}
   {{if and .Skipped (ne .Skipped "0")}}<p class="error" role="alert">{{t .L "media.skipped"}} {{.Skipped}}</p>{{end}}
-  {{if eq .Error "inuse"}}<p class="error" role="alert">{{t .L "media.error.inuse"}}</p>{{end}}
+  {{if eq .Error "inuse"}}<p class="error" role="alert">{{t .L "media.error.inuse"}}</p>{{else if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
 
   <section class="card" data-library>
     <div class="actions">
@@ -16,6 +18,14 @@
     <p class="hint">{{t .L "media.drop"}}</p>
     <ul class="media-queue" data-queue data-waiting="{{t .L "media.waiting"}}" data-uploading="{{t .L "media.uploading"}}"
       data-done="{{t .L "media.done"}}" data-failed="{{t .L "media.failed"}}" data-retry="{{t .L "media.retry"}}"></ul>
+  </section>
+
+  <section class="card">
+    <h2>{{t .L "media.fetch.title"}}</h2>
+    <form method="post" action="/admin/media/fetch" class="media-tools">
+      <label>{{t .L "media.fetch.label"}} <input type="url" name="url" required placeholder="https://" maxlength="2000"></label>
+      <button>{{t .L "media.fetch.button"}}</button>
+    </form>
   </section>
 
   <form method="get" action="/admin/media" class="media-tools">
@@ -32,8 +42,20 @@
   </form>
 
   {{if .Items}}
-  <ul class="media-grid">
-    {{range .Items}}
+  <ul class="media-grid" data-grid data-more="{{.NextURL}}">
+    {{template "media_grid" .}}
+  </ul>
+  <div data-more-end></div>
+  {{if .NextURL}}<p class="more"><a href="{{.NextURL}}" data-more-link>{{t .L "media.more"}}</a></p>{{end}}
+  {{else}}<p class="hint">{{t .L "media.empty"}}</p>{{end}}
+  {{if eq .View "trash"}}<p class="hint">{{t .L "media.trash.hint"}}</p>{{end}}
+</main>
+<script src="/assets/media.js?v={{v}}" defer></script>
+<script src="/assets/media-library.js?v={{v}}" defer></script>
+<script src="/assets/media-more.js?v={{v}}" defer></script>
+{{template "foot"}}{{end}}
+
+{{define "media_grid"}}{{range .Items}}
     <li class="media-card" id="m-{{.ID}}">
       <label class="pick"><input type="checkbox" name="ids" value="{{.ID}}" form="bulk">
         <span class="name">{{if .Name}}{{.Name}}{{else}}{{t $.L "media.noname"}}{{end}}</span></label>
@@ -49,6 +71,7 @@
       {{else}}
       <details>
         <summary>{{t $.L "media.edit"}}</summary>
+        <p><a href="/admin/media/{{.ID}}/edit">{{t $.L "media.edit.open"}}</a></p>
         <form method="post" action="/admin/media/{{.ID}}/alt">
           <input type="hidden" name="back" value="{{$.Here}}">
           <label>{{t $.L "media.alt.label"}} <input name="alt" value="{{.Alt}}" maxlength="200"></label>
@@ -69,12 +92,4 @@
       </details>
       {{end}}
     </li>
-    {{end}}
-  </ul>
-  {{if .NextURL}}<p><a href="{{.NextURL}}">{{t .L "media.more"}}</a></p>{{end}}
-  {{else}}<p class="hint">{{t .L "media.empty"}}</p>{{end}}
-  {{if eq .View "trash"}}<p class="hint">{{t .L "media.trash.hint"}}</p>{{end}}
-</main>
-<script src="/assets/media.js?v={{v}}" defer></script>
-<script src="/assets/media-library.js?v={{v}}" defer></script>
-{{template "foot"}}{{end}}
+{{end}}{{end}}

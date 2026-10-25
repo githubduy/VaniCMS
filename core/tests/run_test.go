@@ -67,6 +67,7 @@ type world struct {
 	started  int64             // journey clock, unix nanoseconds (M5d)
 	mailbox  *fakeSMTP         // a fake mail server for the mail features
 	events   *atomic.Int32     // events the core handled, counted by the last "counts the event" step
+	webSrv   *httptest.Server  // a web server that serves photos, for the fetch steps
 }
 
 func newClient() *http.Client {
@@ -103,6 +104,10 @@ func (w *world) stop() {
 	if w.srv != nil {
 		w.srv.Close()
 		w.srv = nil
+	}
+	if w.webSrv != nil {
+		w.webSrv.Close()
+		w.webSrv = nil
 	}
 	if w.app != nil {
 		w.app.Close()
@@ -298,6 +303,7 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerHooks(sc, w)
 	registerPlugins(sc, w)
 	registerManager(sc, w)
+	registerMediaTools(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

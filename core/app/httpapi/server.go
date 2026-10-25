@@ -41,13 +41,14 @@ type Mounter interface {
 
 // Server holds what handlers need.
 type Server struct {
-	DB      *sql.DB
-	Version string
-	Plugins Mounter
-	DataDir string
-	Theme   *theme.Engine
-	Modules *plugins.Admin // the Module Manager's page; nil leaves it out
-	Mail    *mail.Service  // the outbox and the password reset; nil leaves them out
+	DB              *sql.DB
+	Version         string
+	Plugins         Mounter
+	DataDir         string
+	Theme           *theme.Engine
+	Modules         *plugins.Admin // the Module Manager's page; nil leaves it out
+	Mail            *mail.Service  // the outbox and the password reset; nil leaves them out
+	AllowLocalFetch bool           // photos may be fetched from private networks (config.json allow_local_fetch)
 }
 
 // Handler returns the root handler and any plugin route conflicts.
@@ -61,7 +62,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	wiz.Register(m)
 	(&auth.Pages{DB: s.DB}).Register(m)
 	(&auth.Users{DB: s.DB}).Register(m)
-	(&media.Service{DB: s.DB, DataDir: s.DataDir}).Register(m)
+	(&media.Service{DB: s.DB, DataDir: s.DataDir, AllowLocalFetch: s.AllowLocalFetch}).Register(m)
 	s.Theme.Register(m)
 	(&general.Admin{DB: s.DB}).Register(m)
 	(&seo.Service{DB: s.DB, Entries: s.entries}).Register(m)

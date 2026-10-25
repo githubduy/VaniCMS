@@ -14,6 +14,8 @@ import (
 type Config struct {
 	Port   int    `json:"port"`
 	Secret string `json:"secret"` // signs sessions and plugin tokens; never leaves data/
+	// AllowLocalFetch lets the photo library fetch images from private and loopback addresses. Off by default.
+	AllowLocalFetch bool `json:"allow_local_fetch,omitempty"`
 }
 
 const fileName = "config.json"

@@ -95,7 +95,7 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	mailer.Start()
 	restart := make(chan struct{}, 1)
 	pm.ThemeDir = eng.OverrideDir
-	h, errs := (&httpapi.Server{DB: db, Mail: mailer, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm, Restart: restart}}).Handler()
+	h, errs := (&httpapi.Server{DB: db, AllowLocalFetch: cfg.AllowLocalFetch, Mail: mailer, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm, Restart: restart}}).Handler()
 	for _, e := range errs {
 		log.Println(e)
 	}

@@ -44,10 +44,12 @@ type Item struct {
 	Medium       string  `json:"medium"`      // the 800 px copy, when there is one
 	MediumWidth  int     `json:"mediumWidth"` // size of Medium
 	MediumHeight int     `json:"mediumHeight"`
-	Name         string  `json:"name"`   // the file name as uploaded
-	Alt          string  `json:"alt"`    // describes the photo; empty means the alt text is still missing
-	FocalX       float64 `json:"focalX"` // where the subject is, in percent of the width
-	FocalY       float64 `json:"focalY"` // and of the height
+	Name         string  `json:"name"`                 // the file name as uploaded
+	Alt          string  `json:"alt"`                  // describes the photo; empty means the alt text is still missing
+	FocalX       float64 `json:"focalX"`               // where the subject is, in percent of the width
+	FocalY       float64 `json:"focalY"`               // and of the height
+	WebP         string  `json:"webp,omitempty"`       // the main copy as WebP, when there is one
+	MediumWebP   string  `json:"mediumWebp,omitempty"` // the 800 px copy as WebP
 	Dup          bool    `json:"duplicate,omitempty"`
 	Ms           int64   `json:"ms"` // processing time, shown in admin and checked by tests
 }
@@ -56,6 +58,8 @@ type Item struct {
 type Service struct {
 	DB      *sql.DB
 	DataDir string
+	// AllowLocalFetch lets a photo be fetched from a private or loopback address. The owner sets it in config.json.
+	AllowLocalFetch bool
 }
 
 // Register adds the upload API, the library page and the public /uploads/ file server.
@@ -67,6 +71,9 @@ func (s *Service) Register(m *http.ServeMux) {
 	m.HandleFunc("POST /admin/media/{id}/focal", s.setFocal)
 	m.HandleFunc("POST /admin/media/{id}/delete", s.remove)
 	m.HandleFunc("POST /admin/media/{id}/restore", s.restore)
+	m.HandleFunc("POST /admin/media/fetch", s.fetch)
+	m.HandleFunc("GET /admin/media/{id}/edit", s.editPage)
+	m.HandleFunc("POST /admin/media/{id}/edit", s.edit)
 	uploads := http.StripPrefix("/uploads/", http.FileServer(http.Dir(filepath.Join(s.DataDir, "uploads"))))
 	m.Handle("GET /uploads/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -129,6 +136,18 @@ func (s *Service) Store(name string, data []byte) (Item, error) {
 	if err != nil {
 		return Item{}, err
 	}
+	name = cleanName(name)
+	it, err := s.save(name, suggestAlt(name), hash, vs)
+	if err != nil {
+		return Item{}, err
+	}
+	it.Ms = time.Since(start).Milliseconds()
+	return it, nil
+}
+
+// save writes the variants of a photo and records it. hash identifies the photo; alt is its first alt text. The
+// variants come JPEG first, the main picture before its smaller copies.
+func (s *Service) save(name, alt, hash string, vs []imagex.Variant) (Item, error) {
 	dir := filepath.Join("uploads", time.Now().Format("2006"), time.Now().Format("01"))
 	if err := os.MkdirAll(filepath.Join(s.DataDir, dir), 0o755); err != nil {
 		return Item{}, err
@@ -136,20 +155,22 @@ func (s *Service) Store(name string, data []byte) (Item, error) {
 	base := randomName()
 	paths := map[string]string{}
 	for _, v := range vs {
-		file := base + ".jpg"
+		key, ext := strconv.Itoa(v.Side), ".jpg"
+		if v.Format == imagex.WebP {
+			key, ext = key+".webp", ".webp"
+		}
+		file := base + ext
 		if v.Side > 0 {
-			file = base + "-" + strconv.Itoa(v.Side) + ".jpg"
+			file = base + "-" + strconv.Itoa(v.Side) + ext
 		}
 		rel := filepath.ToSlash(filepath.Join(dir, file))
 		if err := os.WriteFile(filepath.Join(s.DataDir, rel), v.Data, 0o644); err != nil {
 			return Item{}, err
 		}
-		paths[strconv.Itoa(v.Side)] = rel
+		paths[key] = rel
 	}
 	variants, _ := json.Marshal(paths)
 	mainV := vs[0]
-	name = cleanName(name)
-	alt := suggestAlt(name)
 	res, err := s.DB.Exec(`INSERT INTO media (path, sha256, width, height, bytes, variants, name, alt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 		paths["0"], hash, mainV.Width, mainV.Height, len(mainV.Data), string(variants), name, alt)
 	if err != nil {
@@ -158,7 +179,6 @@ func (s *Service) Store(name string, data []byte) (Item, error) {
 	id, _ := res.LastInsertId()
 	it := item(id, paths["0"], string(variants), mainV.Width, mainV.Height, len(mainV.Data))
 	it.Name, it.Alt, it.FocalX, it.FocalY = name, alt, 50, 50
-	it.Ms = time.Since(start).Milliseconds()
 	return it, nil
 }
 
@@ -217,9 +237,15 @@ func item(id int64, path, variants string, w, h, n int) Item {
 		thumb = t
 	}
 	it := Item{ID: id, URL: "/" + path, Thumb: "/" + thumb, Width: w, Height: h, Bytes: n}
+	if v["0.webp"] != "" {
+		it.WebP = "/" + v["0.webp"]
+	}
 	if m := v["800"]; m != "" {
 		it.Medium = "/" + m
 		it.MediumWidth, it.MediumHeight = imagex.FitDims(w, h, 800)
+		if v["800.webp"] != "" {
+			it.MediumWebP = "/" + v["800.webp"]
+		}
 	}
 	return it
 }

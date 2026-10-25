@@ -41,8 +41,10 @@ func (l library) List() []blocks.Photo {
 func photo(it media.Item) blocks.Photo {
 	p := blocks.Photo{ID: it.ID, URL: it.URL, Thumb: it.Thumb, Width: it.Width, Height: it.Height,
 		Name: fmt.Sprintf("#%d %dx%d", it.ID, it.Width, it.Height)}
+	p.WebP = it.WebP
 	if it.Medium != "" {
 		p.URL, p.Width, p.Height = it.Medium, it.MediumWidth, it.MediumHeight
+		p.WebP = it.MediumWebP
 	}
 	return p
 }

@@ -1,5 +1,6 @@
-// Package imagex turns an uploaded image into upright, compressed JPEG variants (pure Go).
-// Standard: longest side ≤ 1600 px, target < 900 KB, never > 1200 KB; extra 800 and 400 px versions.
+// Package imagex turns an uploaded image into upright, compressed variants (pure Go): JPEG for every browser, and WebP
+// (encoded by libwebp transpiled to Go). Standard: longest side ≤ 1600 px, JPEG target < 900 KB, never > 1200 KB;
+// extra 800 and 400 px versions. It also turns and crops a stored photo.
 package imagex
 
 import (
@@ -8,11 +9,13 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"math"
 	"net/http"
 
 	_ "image/gif"
 	_ "image/png"
 
+	"github.com/gen2brain/webp"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 )
@@ -28,15 +31,25 @@ const (
 // Sizes of the extra variants (longest side).
 var Sizes = []int{800, 400}
 
+// webpQuality is the quality of the WebP copies.
+const webpQuality = 80
+
 // ErrNotImage is returned for anything that does not decode as JPEG, PNG, GIF or WebP.
 var ErrNotImage = errors.New("not a supported image")
 
 // ErrTooLarge is returned for images with more than MaxPixels pixels.
 var ErrTooLarge = errors.New("image dimensions too large")
 
+// Formats of the variants.
+const (
+	JPEG = "jpeg"
+	WebP = "webp"
+)
+
 // Variant is one encoded output.
 type Variant struct {
-	Side          int // requested longest side; 0 = main image
+	Side          int    // requested longest side; 0 = main image
+	Format        string // JPEG or WebP
 	Width, Height int
 	Data          []byte
 }
@@ -63,21 +76,51 @@ func Process(src []byte) ([]Variant, error) {
 	if ct == "image/jpeg" {
 		main = orient(main, jpegOrientation(src))
 	}
-	out := []Variant{}
+	return variants(main)
+}
+
+// ProcessImage makes the variants of a picture that is already upright, such as a stored photo after a turn or a crop.
+func ProcessImage(img image.Image) ([]Variant, error) {
+	return variants(fit(img, MaxSide))
+}
+
+// Decode reads a picture of any supported format.
+func Decode(src []byte) (image.Image, error) {
+	img, _, err := image.Decode(bytes.NewReader(src))
+	if err != nil {
+		return nil, ErrNotImage
+	}
+	return img, nil
+}
+
+// variants encodes the main picture (JPEG under the size target, and WebP) and the smaller copies of both formats.
+func variants(main *image.RGBA) ([]Variant, error) {
+	w, h := main.Bounds().Dx(), main.Bounds().Dy()
 	data, err := encodeUnder(main)
 	if err != nil {
 		return nil, err
 	}
-	out = append(out, Variant{0, main.Bounds().Dx(), main.Bounds().Dy(), data})
+	wp, err := encodeWebP(main)
+	if err != nil {
+		return nil, err
+	}
+	// The JPEG variants come first, main image then the smaller copies; the WebP copies follow in the same order.
+	out := []Variant{{0, JPEG, w, h, data}}
+	webps := []Variant{{0, WebP, w, h, wp}}
 	for _, side := range Sizes {
 		v := fit(main, side)
 		b, err := encode(v, 80)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, Variant{side, v.Bounds().Dx(), v.Bounds().Dy(), b})
+		wb, err := encodeWebP(v)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, Variant{side, JPEG, v.Bounds().Dx(), v.Bounds().Dy(), b})
+		webps = append(webps, Variant{side, WebP, v.Bounds().Dx(), v.Bounds().Dy(), wb})
 	}
-	return out, nil
+	return append(out, webps...), nil
 }
 
 // FitDims returns the size of a w×h picture scaled so that its longest side is at most side. A smaller picture keeps
@@ -91,6 +134,63 @@ func FitDims(w, h, side int) (int, int) {
 	}
 	return w * side / h, side
 }
+
+// Rotate turns img a quarter turn: clockwise when cw is true, counter-clockwise otherwise.
+func Rotate(img image.Image, cw bool) *image.RGBA {
+	b := img.Bounds()
+	dst := image.NewRGBA(image.Rect(0, 0, b.Dy(), b.Dx()))
+	for y := 0; y < b.Dy(); y++ {
+		for x := 0; x < b.Dx(); x++ {
+			c := img.At(b.Min.X+x, b.Min.Y+y)
+			if cw {
+				dst.Set(b.Dy()-1-y, x, c)
+			} else {
+				dst.Set(y, b.Dx()-1-x, c)
+			}
+		}
+	}
+	return dst
+}
+
+// Crop returns the part of img inside r, clipped to the picture.
+func Crop(img image.Image, r image.Rectangle) *image.RGBA {
+	r = r.Intersect(img.Bounds())
+	dst := image.NewRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
+	draw.Draw(dst, dst.Bounds(), img, r.Min, draw.Src)
+	return dst
+}
+
+// CropBox returns the largest box of the given aspect (width ÷ height) that fits a w×h picture and is centred on the
+// point fx, fy, in percent. The box moves inside the picture when the point is near an edge. A ratio of 0 keeps the
+// whole picture.
+func CropBox(w, h int, ratio, fx, fy float64) image.Rectangle {
+	if ratio <= 0 {
+		return image.Rect(0, 0, w, h)
+	}
+	bw, bh := float64(w), float64(h)
+	if bw/bh > ratio {
+		bw = bh * ratio
+	} else {
+		bh = bw / ratio
+	}
+	cx, cy := pct(fx)/100*float64(w), pct(fy)/100*float64(h)
+	x0 := math.Min(math.Max(cx-bw/2, 0), float64(w)-bw)
+	y0 := math.Min(math.Max(cy-bh/2, 0), float64(h)-bh)
+	return image.Rect(round(x0), round(y0), round(x0+bw), round(y0+bh))
+}
+
+// FreeBox turns a box given in percent of a w×h picture (left, top, width, height) into a rectangle inside it.
+func FreeBox(w, h int, x, y, bw, bh float64) image.Rectangle {
+	x0, y0 := pct(x)/100*float64(w), pct(y)/100*float64(h)
+	x1 := math.Min(x0+pct(bw)/100*float64(w), float64(w))
+	y1 := math.Min(y0+pct(bh)/100*float64(h), float64(h))
+	return image.Rect(round(x0), round(y0), round(x1), round(y1))
+}
+
+// pct keeps a percentage between 0 and 100.
+func pct(v float64) float64 { return math.Max(0, math.Min(100, v)) }
+
+func round(v float64) int { return int(math.Round(v)) }
 
 // fit scales img down so its longest side is ≤ side, drawing onto white (no alpha in JPEG).
 func fit(img image.Image, side int) *image.RGBA {
@@ -134,5 +234,11 @@ func encodeUnder(img *image.RGBA) ([]byte, error) {
 func encode(img image.Image, q int) ([]byte, error) {
 	var buf bytes.Buffer
 	err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: q})
+	return buf.Bytes(), err
+}
+
+func encodeWebP(img image.Image) ([]byte, error) {
+	var buf bytes.Buffer
+	err := webp.Encode(&buf, img, webp.Options{Quality: webpQuality})
 	return buf.Bytes(), err
 }

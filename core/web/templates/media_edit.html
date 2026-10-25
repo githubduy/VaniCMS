@@ -1,0 +1,38 @@
+{{define "media_edit.html"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
+  <h1>{{t .L .Title}}</h1>
+  <p><a href="/admin/media">{{t .L "media.edit.back"}}</a></p>
+  {{if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
+  <p><img src="{{.Item.Medium}}{{if not .Item.Medium}}{{.Item.URL}}{{end}}" alt="{{.Item.Alt}}" style="max-width: 100%; height: auto"></p>
+  <p class="hint">{{.Item.Width}}×{{.Item.Height}}</p>
+
+  <section class="card">
+    <h2>{{t .L "media.edit.turn"}}</h2>
+    <form method="post" action="/admin/media/{{.Item.ID}}/edit" class="inline">
+      <button name="op" value="rotate-left" class="secondary">{{t .L "media.edit.left"}}</button>
+      <button name="op" value="rotate-right" class="secondary">{{t .L "media.edit.right"}}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>{{t .L "media.edit.crop"}}</h2>
+    <form method="post" action="/admin/media/{{.Item.ID}}/edit">
+      <input type="hidden" name="op" value="crop">
+      <label>{{t .L "media.edit.ratio"}}
+        <select name="ratio">
+          <option value="free">{{t .L "media.edit.free"}}</option>
+          <option value="1:1">1:1</option>
+          <option value="4:3">4:3</option>
+          <option value="16:9">16:9</option>
+        </select></label>
+      <p class="hint">{{t .L "media.edit.box"}}</p>
+      <label>{{t .L "media.edit.left.edge"}} <input type="number" name="x" min="0" max="100" step="0.1" value="0"></label>
+      <label>{{t .L "media.edit.top.edge"}} <input type="number" name="y" min="0" max="100" step="0.1" value="0"></label>
+      <label>{{t .L "media.edit.width"}} <input type="number" name="w" min="0" max="100" step="0.1" value="100"></label>
+      <label>{{t .L "media.edit.height"}} <input type="number" name="h" min="0" max="100" step="0.1" value="100"></label>
+      <button>{{t .L "media.edit.apply"}}</button>
+    </form>
+  </section>
+</main>
+{{template "foot"}}{{end}}
