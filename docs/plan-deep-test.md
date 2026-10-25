@@ -26,7 +26,7 @@ Việc nhỏ: `build.sh` bỏ qua staticcheck vì công cụ nằm trong `GOPATH
 | 1 | govulncheck | Quét lỗ hổng đã biết trong dependency và thư viện chuẩn Go | Cần mạng để tải cơ sở dữ liệu lỗ hổng; chạy trước khi phát hành | Cao |
 | 2 | gitleaks | Quét bí mật trong git: mật khẩu SMTP, khoá bí mật | Chạy trước lần đẩy đầu tiên lên GitHub | Cao |
 | 3 | gosec | Rà lỗi bảo mật Go: timeout HTTP server, quyền file, lỗi bị bỏ qua | Cài bằng `go install`, cần mạng | Trung bình |
-| 4 | Fuzzing (`go test -fuzz`) | Đầu vào từ người dùng: `blocks.Clean`, `blocks.FromForm`, `sdk.Slugify`, `imagex.Process` | Có sẵn trong Go | Trung bình |
+| 4 | Fuzzing (`go test -fuzz`) | Đầu vào từ người dùng: 7 target trong `*_fuzz_test.go` | Chạy độc lập, không qua godog; chỉ cuối milestone và sau thay đổi lớn. Xem `docs/fuzzing.md` và `scripts/fuzz.ps1` | Trung bình |
 | 5 | `go test -race` | Phát hiện đua dữ liệu | Chạy trên CI Linux; máy phát triển thiếu gcc | Trung bình |
 | 6 | playwright-go | Bước `@ui`: trình biên tập và trang công khai ở 375px và 1366px, không cuộn ngang; chạy cả khi tắt JavaScript | Trình duyệt headless tải qua Playwright; cần mạng lần đầu | Cao |
 | 7 | axe-core | Kiểm tra trợ năng: nhãn form, độ tương phản; nạp file JS của axe-core vào trang rồi chạy qua playwright-go | Cần tải file axe-core | Cao |
@@ -41,7 +41,7 @@ Ghi chú:
 ## 3. Thứ tự chạy đề xuất
 
 1. **Trước lần đẩy GitHub đầu tiên:** gitleaks (2), govulncheck (1).
-2. **Mỗi PR trên CI:** staticcheck (đã có), `go test -race` trên Linux (5), fuzz ngắn cho các hàm nhận dữ liệu từ người dùng (4), `godog @ui` (6) khi có.
+2. **Mỗi PR trên CI:** staticcheck (đã có), `go test -race` trên Linux (5), `godog @ui` (6) khi có. Fuzzing (4) không chạy theo PR: `go test ./...` chỉ chạy seed của các target. Chạy đầy đủ độc lập khi kết thúc milestone hoặc sau thay đổi lớn, theo `docs/fuzzing.md`.
 3. **Trước phát hành (M6):** gosec (3), axe-core (7), Lighthouse CI (8), OWASP ZAP baseline (9), và thử với 5 người thật (`plan.md` mục 9).
 
 ## 4. Khoảng trống

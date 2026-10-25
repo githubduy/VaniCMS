@@ -139,6 +139,7 @@ func (e *Engine) Register(m *http.ServeMux) {
 		w.Header().Set("Cache-Control", "public, max-age=300")
 		_, _ = w.Write(b)
 	})
+	m.HandleFunc("GET /favicon.ico", e.favicon)
 	m.HandleFunc("GET /admin/appearance", e.appearance)
 	m.HandleFunc("POST /admin/appearance", e.appearance)
 }

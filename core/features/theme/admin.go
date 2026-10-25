@@ -6,12 +6,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/vanicms/vanicms/core/features/media"
 	"github.com/vanicms/vanicms/core/features/settings"
 	"github.com/vanicms/vanicms/core/i18n"
 	"github.com/vanicms/vanicms/core/web"
 )
 
-// appearance: theme, accent colour, font, logo, site name/description and the AI-crawler switch.
+// appearance: theme, accent colour, font, logo, favicon, site name/description and the AI-crawler switch.
 func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	get := func(k, def string) string { return settings.Get(ctx, e.DB, "core", k, def) }
@@ -45,10 +46,20 @@ func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 				errs = append(errs, "appearance.error.logo")
 			}
 		}
+		favicon := ""
+		if ids := strings.Split(f("favicon_media"), ","); ids[0] != "" {
+			id, _ := strconv.ParseInt(ids[len(ids)-1], 10, 64) // the last uploaded image wins
+			if it, ok := media.Find(ctx, e.DB, id); ok {
+				favicon = it.Thumb // the 400 px copy is enough for an icon
+			} else {
+				errs = append(errs, "appearance.error.favicon")
+			}
+		}
 		if len(errs) > 0 {
 			data["Errors"] = errs
 			data["V"] = map[string]string{"theme": f("theme"), "accent": f("accent"), "font": f("font"), "site_name": f("site_name"),
-				"site_description": f("site_description"), "ai_bots": f("ai_bots"), "logo": get("logo", ""), "locale": f("locale")}
+				"site_description": f("site_description"), "ai_bots": f("ai_bots"), "logo": get("logo", ""), "favicon": get("favicon", ""),
+				"locale": f("locale")}
 			web.Render(w, r, http.StatusUnprocessableEntity, "appearance.html", data)
 			return
 		}
@@ -60,6 +71,9 @@ func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 			"site_description": f("site_description"), "ai_bots": ai, "locale": f("locale")}
 		if logo != "" || f("logo_clear") == "1" {
 			vals["logo"] = logo
+		}
+		if favicon != "" || f("favicon_clear") == "1" {
+			vals["favicon"] = favicon
 		}
 		for k, v := range vals {
 			if err := settings.Set(ctx, e.DB, "core", k, v); err != nil {
@@ -73,6 +87,7 @@ func (e *Engine) appearance(w http.ResponseWriter, r *http.Request) {
 	active := e.Active(r)
 	info, _ := e.Info(active)
 	data["V"] = map[string]string{"theme": active, "accent": get("accent", info.Accent), "font": get("font", info.Font),
-		"site_name": get("site_name", "VaniCMS"), "site_description": get("site_description", ""), "ai_bots": get("ai_bots", "allow"), "logo": get("logo", ""), "locale": get("locale", i18n.Default)}
+		"site_name": get("site_name", "VaniCMS"), "site_description": get("site_description", ""), "ai_bots": get("ai_bots", "allow"),
+		"logo": get("logo", ""), "favicon": get("favicon", ""), "locale": get("locale", i18n.Default)}
 	web.Render(w, r, http.StatusOK, "appearance.html", data)
 }

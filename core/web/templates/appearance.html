@@ -26,6 +26,13 @@
       <label class="radio"><input type="checkbox" name="logo_clear" value="1"> {{t .L "appearance.logo.remove"}}</label>
       <p class="hint" data-status></p>
     </fieldset>
+    <fieldset class="media" data-media><legend>{{t .L "appearance.favicon"}}</legend>
+      <input type="hidden" name="favicon_media" value="">
+      <div class="thumbs">{{if .V.favicon}}<img src="{{.V.favicon}}" alt="{{t .L "appearance.favicon.current"}}" width="32" height="32">{{end}}</div>
+      <label class="drop">{{t .L "appearance.favicon.drop"}}<input type="file" accept="image/*" hidden></label>
+      <label class="radio"><input type="checkbox" name="favicon_clear" value="1"> {{t .L "appearance.favicon.remove"}}</label>
+      <p class="hint" data-status></p>
+    </fieldset>
     <label>{{t .L "appearance.sitename"}} <input name="site_name" value="{{.V.site_name}}" required maxlength="80"></label>
     <label>{{t .L "appearance.sitedesc"}} <textarea name="site_description" rows="2" maxlength="300">{{.V.site_description}}</textarea></label>
     <label class="radio"><input type="checkbox" name="ai_bots" value="block" {{if eq .V.ai_bots "block"}}checked{{end}}> {{t .L "appearance.aibots"}}</label>

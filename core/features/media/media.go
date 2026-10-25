@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -252,7 +253,8 @@ func item(id int64, path, variants string, w, h, n int) Item {
 
 // cleanName keeps the base name of an uploaded file, without folders or control characters, up to 120 characters.
 func cleanName(name string) string {
-	name = filepath.Base(strings.ReplaceAll(name, `\`, "/"))
+	// path, not filepath: after the replacement only "/" separates names, on every system.
+	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
 	if name == "." || name == "/" {
 		return ""
 	}

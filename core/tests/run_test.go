@@ -304,6 +304,7 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerPlugins(sc, w)
 	registerManager(sc, w)
 	registerMediaTools(sc, w)
+	registerFavicon(sc, w)
 }
 
 func TestFeatures(t *testing.T) {
