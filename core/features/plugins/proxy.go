@@ -85,7 +85,7 @@ func (p *Plugin) proxy(m *Manager) http.Handler {
 		},
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !p.Up() {
+		if !m.live()[p.manifest().ID] {
 			unavailable(w, p.Manifest.Name)
 			return
 		}

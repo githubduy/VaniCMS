@@ -10,8 +10,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"github.com/vanicms/vanicms/core/app"
@@ -24,14 +26,15 @@ func main() {
 	dataFlag := flag.String("data", "", "data folder (default: data/ next to the executable)")
 	portFlag := flag.Int("port", 0, "port (default: config.json, then 8080, then a free one)")
 	noBrowser := flag.Bool("no-browser", false, "do not open the browser")
+	restarted := flag.Bool("restarted", false, "started by a restart from the Module Manager: wait for the port")
 	flag.Parse()
 
-	if err := run(*dataFlag, *portFlag, !*noBrowser); err != nil {
+	if err := run(*dataFlag, *portFlag, !*noBrowser, *restarted); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(dataDir string, port int, openBrowser bool) error {
+func run(dataDir string, port int, openBrowser, restarted bool) error {
 	if dataDir == "" {
 		dataDir = filepath.Join(filepath.Dir(exePath()), "data")
 	}
@@ -45,7 +48,7 @@ func run(dataDir string, port int, openBrowser bool) error {
 	if port == 0 {
 		port = cfg.Port
 	}
-	ln, err := listen(port)
+	ln, err := listen(port, restarted)
 	if err != nil {
 		return err
 	}
@@ -63,8 +66,13 @@ func run(dataDir string, port int, openBrowser bool) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	var restarting atomic.Bool
 	go func() {
-		<-ctx.Done()
+		select {
+		case <-ctx.Done():
+		case <-a.Restart:
+			restarting.Store(true)
+		}
 		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(sctx)
@@ -72,11 +80,42 @@ func run(dataDir string, port int, openBrowser bool) error {
 	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	a.Close()
+	if restarting.Load() {
+		return relaunch()
+	}
 	return nil
 }
 
-// listen tries the wanted port on localhost, falling back to any free port.
-func listen(port int) (net.Listener, error) {
+// relaunch starts a new copy of this program with the same arguments, without a browser, and asks it to wait for the
+// port. The old copy has closed the site and the port before it calls this.
+func relaunch() error {
+	var args []string
+	for _, arg := range os.Args[1:] {
+		if arg == "-no-browser" || arg == "--no-browser" || arg == "-restarted" || arg == "--restarted" {
+			continue
+		}
+		args = append(args, arg)
+	}
+	args = append(args, "-no-browser", "-restarted")
+	cmd := exec.Command(exePath(), args...)
+	detach(cmd)
+	return cmd.Start()
+}
+
+// listen tries the wanted port on localhost, falling back to any free port. A restarted copy waits for the wanted
+// port, because the copy before it is still closing.
+func listen(port int, restarted bool) (net.Listener, error) {
+	if restarted {
+		deadline := time.Now().Add(20 * time.Second)
+		for {
+			ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+			if err == nil || time.Now().After(deadline) {
+				return ln, err
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+	}
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err == nil {
 		return ln, nil

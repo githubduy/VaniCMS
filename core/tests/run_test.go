@@ -295,6 +295,7 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerM5(sc, w)
 	registerHooks(sc, w)
 	registerPlugins(sc, w)
+	registerManager(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

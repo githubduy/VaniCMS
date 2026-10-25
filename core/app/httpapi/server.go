@@ -80,7 +80,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	}
 	errs := s.Plugins.Mount(m)
 	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.Guard(s.DB, m))))),
-		"/admin/backup/restore", "/setup/restore")), errs
+		"/admin/backup/restore", "/setup/restore", "/admin/plugins/install")), errs
 }
 
 func (s *Server) admin(w http.ResponseWriter, r *http.Request) {

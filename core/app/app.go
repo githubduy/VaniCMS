@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/vanicms/vanicms/core/app/httpapi"
@@ -37,6 +38,8 @@ type App struct {
 	Mail        *mail.Service
 	Handler     http.Handler
 	stopJanitor context.CancelFunc // ends the trash cleanup started by New
+	Restart     chan struct{}      // receives a value when the Module Manager asks for a restart
+	closeOnce   sync.Once
 }
 
 // New prepares dataDir, migrates, starts plugins from pluginsDir and builds the router.
@@ -90,14 +93,15 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		i18n.Merge(p.Manifest.Strings)
 	}
 	mailer.Start()
+	restart := make(chan struct{}, 1)
 	pm.ThemeDir = eng.OverrideDir
-	h, errs := (&httpapi.Server{DB: db, Mail: mailer, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm}}).Handler()
+	h, errs := (&httpapi.Server{DB: db, Mail: mailer, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm, Restart: restart}}).Handler()
 	for _, e := range errs {
 		log.Println(e)
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	go media.Janitor(ctx, db, dataDir)
-	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h, Mail: mailer, stopJanitor: stop}, nil
+	return &App{Config: cfg, DB: db, Plugins: pm, Handler: h, Mail: mailer, stopJanitor: stop, Restart: restart}, nil
 }
 
 // StartPath is the page the browser opens on start: setup until the first owner exists, then the dashboard.
@@ -110,6 +114,10 @@ func (a *App) StartPath() string {
 
 // Close stops plugins and closes the DB.
 func (a *App) Close() {
+	a.closeOnce.Do(a.close)
+}
+
+func (a *App) close() {
 	if a.stopJanitor != nil {
 		a.stopJanitor()
 	}

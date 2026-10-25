@@ -4,11 +4,15 @@
   <h1>{{t .L .Title}}</h1>
   <p class="hint">{{t .L "plugins.hint"}}</p>
   {{if .Saved}}<p class="ok" role="status">{{t .L "plugins.saved"}}</p>{{end}}
+  {{if .Installed}}<p class="ok" role="status">{{t .L "plugins.install.ok"}} <strong>{{.Installed}}</strong></p>{{end}}
+  {{if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
+  {{if and .Pending .CanRestart}}<p class="hint">{{t .L "plugins.restart.pending"}}</p>{{end}}
   <ul class="rows">
   {{range .Plugins}}
     <li>
-      <span><strong>{{.ID}}</strong>
-        <small>{{if .Version}}{{.Version}} · {{end}}{{if .Running}}{{t $.L "plugins.running"}}{{else if .Needs}}{{t $.L "plugins.waiting"}}{{else if .On}}{{t $.L "plugins.stopped"}}{{else}}{{t $.L "plugins.off"}}{{end}}</small>
+      <span><strong>{{.Name}}</strong> <code class="plugin-id">{{.ID}}</code>
+        <small>{{if .Version}}{{.Version}} · {{end}}{{t $.L .State}}</small>
+        {{if .Error}}<small class="error">{{t $.L "plugins.error"}} {{.Error}}</small>{{end}}
         {{if .Needs}}<small>{{t $.L "plugins.needs"}} {{range .Needs}}<code>{{.}}</code> {{end}}</small>{{end}}
         {{if .Hooks}}<small>{{t $.L "plugins.hooks"}} {{range .Hooks}}<code>{{.}}</code> {{end}}</small>{{end}}
       </span>
@@ -21,5 +25,14 @@
     <li>{{t .L "plugins.none"}}</li>
   {{end}}
   </ul>
+  <section class="card form-wide">
+    <h2>{{t .L "plugins.install.title"}}</h2>
+    <p class="hint">{{t .L "plugins.install.hint"}}</p>
+    <form method="post" action="/admin/plugins/install" enctype="multipart/form-data">
+      <input type="file" name="plugin" accept=".zip" required>
+      <button>{{t .L "plugins.install.submit"}}</button>
+    </form>
+  </section>
+  {{if .CanRestart}}<p class="inline"><a href="/admin/plugins/restart">{{t .L "plugins.restart.button"}}</a></p>{{end}}
 </main>
 {{template "foot"}}{{end}}

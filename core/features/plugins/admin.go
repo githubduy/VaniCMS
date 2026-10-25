@@ -2,28 +2,63 @@ package plugins
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
+	"net/url"
 	"path/filepath"
+	"time"
 
+	"github.com/vanicms/vanicms/core/i18n"
+	"github.com/vanicms/vanicms/core/shared/csrf"
 	"github.com/vanicms/vanicms/core/web"
 )
 
-// Admin is the Module Manager's page: turn each plugin on or off. A change takes effect at the next start.
+// maxUpload caps an install upload: a plugin zip is a program and its files, far below this.
+const maxUpload = 110 << 20
+
+// restartDelay gives the browser time to receive the page that says VaniCMS is restarting.
+const restartDelay = 800 * time.Millisecond
+
+// installErrors are the messages an install can end with; the page shows only these keys.
+var installErrors = map[string]bool{"plugins.install.size": true, "plugins.install.nofile": true,
+	"plugins.install.notzip": true, "plugins.install.layout": true, "plugins.install.badid": true,
+	"plugins.install.exists": true, "plugins.install.badplugin": true}
+
+// Admin is the Module Manager's page: what each plugin does now, the switch, installing from a zip and restarting.
 type Admin struct {
 	DB      *sql.DB
 	Manager *Manager
+	Restart chan<- struct{} // asks the program to restart; nil leaves the restart out
 }
 
 // Register adds the routes.
 func (a *Admin) Register(m *http.ServeMux) {
 	m.HandleFunc("GET /admin/plugins", a.list)
 	m.HandleFunc("POST /admin/plugins/{id}/enabled", a.set)
+	m.HandleFunc("POST /admin/plugins/install", a.install)
+	m.HandleFunc("GET /admin/plugins/restart", a.askRestart)
+	m.HandleFunc("POST /admin/plugins/restart", a.restart)
 }
 
-// list shows every plugin folder with its switch.
+// list shows every plugin folder with its state and switch, and the install form.
 func (a *Admin) list(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	statuses := a.Manager.Statuses()
+	pending := false
+	for _, st := range statuses {
+		pending = pending || st.State == "plugins.pending_start" || st.State == "plugins.pending_stop"
+	}
 	web.Render(w, r, http.StatusOK, "plugins.html", map[string]any{"Title": "plugins.title",
-		"Plugins": a.Manager.Statuses(), "Saved": r.URL.Query().Get("saved") == "1"})
+		"Plugins": statuses, "Saved": q.Get("saved") == "1", "Installed": q.Get("installed"),
+		"Error": knownError(q.Get("error")), "Pending": pending, "CanRestart": a.Restart != nil})
+}
+
+// knownError returns the key when it is an install message, and "" otherwise.
+func knownError(key string) string {
+	if installErrors[key] {
+		return key
+	}
+	return ""
 }
 
 // set turns a plugin on (enabled=1) or off (enabled=0). Only a plugin folder that exists can be switched.
@@ -50,6 +85,81 @@ func (a *Admin) set(w http.ResponseWriter, r *http.Request) {
 	_, _ = a.DB.ExecContext(r.Context(), `INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (NULLIF(?, 0), ?, 'plugin', NULL, ?)`,
 		uid, action, id)
 	http.Redirect(w, r, "/admin/plugins?saved=1", http.StatusSeeOther)
+}
+
+// install takes a plugin zip from the form and installs it. The plugin starts at the next start.
+func (a *Admin) install(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
+	if err := r.ParseMultipartForm(4 << 20); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			a.refuse(w, r, "plugins.install.size")
+			return
+		}
+		a.refuse(w, r, "plugins.install.nofile")
+		return
+	}
+	if !csrf.Verify(r) {
+		http.Error(w, i18n.T(web.Locale(r), "plugins.install.form"), http.StatusForbidden)
+		return
+	}
+	files := r.MultipartForm.File["plugin"]
+	if len(files) == 0 {
+		a.refuse(w, r, "plugins.install.nofile")
+		return
+	}
+	f, err := files[0].Open()
+	if err != nil {
+		a.refuse(w, r, "plugins.install.nofile")
+		return
+	}
+	defer f.Close()
+	got, err := a.Manager.Install(f, files[0].Size)
+	if err != nil {
+		key := "plugins.install.badplugin"
+		var ie *InstallError
+		if errors.As(err, &ie) {
+			key = ie.Key
+		}
+		a.refuse(w, r, key)
+		return
+	}
+	uid, _ := a.Manager.UserOf(r)
+	_, _ = a.DB.ExecContext(r.Context(), `INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (NULLIF(?, 0), 'plugin.installed', 'plugin', NULL, ?)`,
+		uid, got.ID)
+	http.Redirect(w, r, "/admin/plugins?installed="+url.QueryEscape(got.ID), http.StatusSeeOther)
+}
+
+// refuse sends the editor back to the list with the message key of the refusal.
+func (a *Admin) refuse(w http.ResponseWriter, r *http.Request, key string) {
+	http.Redirect(w, r, "/admin/plugins?error="+url.QueryEscape(key), http.StatusSeeOther)
+}
+
+// askRestart asks the owner to confirm the restart before the site goes offline.
+func (a *Admin) askRestart(w http.ResponseWriter, r *http.Request) {
+	if a.Restart == nil {
+		http.NotFound(w, r)
+		return
+	}
+	web.Render(w, r, http.StatusOK, "plugins_restart.html", map[string]any{"Title": "plugins.restart.title"})
+}
+
+// restart starts a restart of the program after the page is sent. The program shuts down, starts a new copy and
+// exits; the page waits for the site to come back.
+func (a *Admin) restart(w http.ResponseWriter, r *http.Request) {
+	if a.Restart == nil {
+		http.NotFound(w, r)
+		return
+	}
+	uid, _ := a.Manager.UserOf(r)
+	_, _ = a.DB.ExecContext(r.Context(), `INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (NULLIF(?, 0), 'site.restart', 'site', NULL, '')`, uid)
+	time.AfterFunc(restartDelay, func() {
+		select {
+		case a.Restart <- struct{}{}:
+		default:
+		}
+	})
+	web.Render(w, r, http.StatusOK, "plugins_restarting.html", map[string]any{"Title": "plugins.restart.title"})
 }
 
 // known reports whether a plugin folder with this id exists.

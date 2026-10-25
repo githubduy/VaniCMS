@@ -33,15 +33,16 @@ func (w *world) ownerSwitchesOff(id string) error {
 
 // moduleManagerRow returns the list item of a plugin on the Module Manager page.
 func (w *world) moduleManagerRow(id string) (string, error) {
-	start := strings.Index(w.body, "<strong>"+id+"</strong>")
-	if start < 0 {
+	at := strings.Index(w.body, `class="plugin-id">`+id+`</code>`)
+	if at < 0 {
 		return "", fmt.Errorf("the Module Manager has no row for %q", id)
 	}
-	end := strings.Index(w.body[start:], "</li>")
-	if end < 0 {
+	start := strings.LastIndex(w.body[:at], "<li>")
+	end := strings.Index(w.body[at:], "</li>")
+	if start < 0 || end < 0 {
 		return "", fmt.Errorf("the row of %q is not closed", id)
 	}
-	return w.body[start : start+end], nil
+	return w.body[start : at+end], nil
 }
 
 // moduleManagerWaits checks that the row of a plugin says it waits, and names the plugin it needs.

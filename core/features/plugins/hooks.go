@@ -51,9 +51,10 @@ func (p *Plugin) subscribes(name string) bool {
 
 // subscribed returns the running plugins that listed the hook, in the order they were started.
 func (m *Manager) subscribed(name string) []*Plugin {
+	live := m.live()
 	var out []*Plugin
 	for _, p := range m.list {
-		if p.subscribes(name) {
+		if live[p.manifest().ID] && p.subscribes(name) {
 			out = append(out, p)
 		}
 	}

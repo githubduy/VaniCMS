@@ -40,5 +40,27 @@ func unmet(ids []string, ready map[string]bool) []string {
 	return out
 }
 
+// live returns the ids of the plugins that serve now: each one is up, and every plugin it needs serves too. It is worked
+// out at each call, so a plugin whose needs crash later stops serving at once.
+func (m *Manager) live() map[string]bool {
+	ok := map[string]bool{}
+	for _, p := range m.list {
+		if p.Up() {
+			ok[p.manifest().ID] = true
+		}
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, p := range m.list {
+			mf := p.manifest()
+			if ok[mf.ID] && len(unmet(mf.Requires, ok)) > 0 {
+				delete(ok, mf.ID)
+				changed = true
+			}
+		}
+	}
+	return ok
+}
+
 // Waiting returns the plugins that are on but do not start, with the plugins they need that do not run.
 func (m *Manager) Waiting() map[string][]string { return m.waiting }

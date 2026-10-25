@@ -23,6 +23,7 @@ func buildFixtures(dir string) {
 	buildPlugin(filepath.Join(fixtureDir, "shop", "vani-shop"), shop)
 	buildPlugin(filepath.Join(fixtureDir, "hooktest", "vani-hooktest"), "github.com/vanicms/vanicms/core/tests/fixtures/hooktest")
 	buildPlugin(filepath.Join(fixtureDir, "companion", "vani-companion"), companion)
+	buildPlugin(filepath.Join(fixtureDir, "badproto", "vani-badproto"), "github.com/vanicms/vanicms/core/tests/fixtures/badproto")
 	buildPlugin(filepath.Join(aloneDir, "shop", "vani-shop"), shop)
 	buildPlugin(filepath.Join(aloneDir, "companion", "vani-companion"), companion)
 }

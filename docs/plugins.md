@@ -14,6 +14,10 @@ plugins/
 
 The core starts every `plugins/<id>/vani-<id>` it finds. Plugins are compiled Go programs that import only `github.com/vanicms/vanicms/sdk`. They cannot import the core's internals.
 
+## Installing a plugin
+
+The Module Manager (`/admin/plugins`) installs a plugin from a zip. The zip holds one folder named after the plugin, and inside it the program `vani-<id>` (or `vani-<id>.exe`). The core runs the program with `--manifest` and keeps the plugin only if the id matches the folder and the protocol is the one the core speaks. The plugin starts after VaniCMS restarts, which the same page can do. See `docs/module-manager.md`.
+
 ## A minimal plugin
 
 ```go
@@ -93,7 +97,7 @@ The core calls these hooks today:
 
 ## Dependencies
 
-`p.Requires("shop")` tells the core to start the plugin only when each plugin it names runs too. A plugin that waits has no routes and does not run. The Module Manager shows it as waiting, with the plugins it needs. The check happens when the core starts: if a required plugin fails later, the plugin that needs it keeps running.
+`p.Requires("shop")` tells the core to start the plugin only when each plugin it names runs too. A plugin that waits has no routes and does not run. The Module Manager shows it as waiting, with the plugins it needs. The check runs all the time. If a required plugin stops while the site runs, the plugin that needs it stops serving at once: its routes answer 503 and its hooks are not called, until the required plugin is back.
 
 ## Theme copies of templates
 
