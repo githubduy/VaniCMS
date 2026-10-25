@@ -61,7 +61,9 @@ Build it as `plugins/hello/vani-hello.exe` (Windows) or `plugins/hello/vani-hell
 | `p.Index(fn)` | URLs for `sitemap.xml`, `llms.txt` and `feed.json` |
 | `p.Checks(fn)` | readiness items on the dashboard; the store cannot be published while one fails |
 | `p.Translations(catalog)` | texts in each language (see below) |
-| `p.OnHook(name, fn)` | receive a core event. Declared in the protocol; the core does not emit events yet |
+| `p.OnHook(name, fn)` | receive a core hook: a filter returns a value, an action gets a payload (see Hooks) |
+| `p.Requires(ids...)` | start this plugin only when the plugins it names run too (see Dependencies) |
+| `sdk.ThemeFile(r, plugin, name)` | the active theme's copy of a plugin template, or false (see Theme copies) |
 | `sdk.OpenDB()` | the site database, shared with the core |
 | `sdk.User(r)` | the logged-in user id and role, set by the core (0 for visitors) |
 | `sdk.Locale(r)` | the visitor's language |
@@ -73,6 +75,35 @@ Build it as `plugins/hello/vani-hello.exe` (Windows) or `plugins/hello/vani-hell
 Return an `sdk.Page`, not a full HTML document. The core adds the theme, the navigation, the `<title>`, meta and Open Graph tags, the canonical link, and the Markdown version (`/path.md`). Put a `Markdown` field on pages that should be readable by AI assistants. Set `NoIndex: true` on pages that must not be indexed (carts, checkout, orders).
 
 Titles and labels may be translation keys: the core translates them when the key exists in the merged catalog.
+
+## Hooks
+
+The core calls a plugin for each hook the plugin subscribes to with `p.OnHook(name, fn)`.
+
+- **Filter:** the core sends a text value and uses the value the plugin returns. A filter that takes longer than 200 ms, fails, or answers with something other than text is skipped and logged; the core keeps the value it had.
+- **Action:** the core sends a payload and does not wait. Each plugin has its own queue of up to 64 actions. A failed action is tried again after 0.5 s and then 1 s; after the third failure it is logged and dropped.
+
+The core calls these hooks today:
+
+| Hook | Kind | Value or payload |
+|---|---|---|
+| `page.title` | filter | the title of a page, on the public page and the owner's preview |
+| `page.description` | filter | the description of a page (its summary, or the start of its text) |
+| `page.saved` | action | `{"id": …, "slug": "…", "status": "…"}` after the owner saves a page |
+
+## Dependencies
+
+`p.Requires("shop")` tells the core to start the plugin only when each plugin it names runs too. A plugin that waits has no routes and does not run. The Module Manager shows it as waiting, with the plugins it needs. The check happens when the core starts: if a required plugin fails later, the plugin that needs it keeps running.
+
+## Theme copies of templates
+
+A theme can replace the template of a plugin page without a change to the plugin. Put the copy in the theme's folder in the data folder:
+
+```
+data/themes/<theme>/plugins/<plugin>/card.html
+```
+
+The plugin asks for it with `sdk.ThemeFile(r, "hello", "card.html")`. The function returns the copy when the active theme has one, and false otherwise, so the plugin falls back to its built-in template. The override works only when the active theme has a folder in `data/themes/<theme>/`; a theme that ships with the program has no such folder. File names must be plain: lower-case letters, digits and dashes, ending in `.html`.
 
 ## Translations
 
@@ -93,4 +124,4 @@ Keep your keys under your own name (`hello.nav`, `hello.button`). Pass one catal
 
 ## Testing
 
-Write Gherkin features next to the plugin and run them against the real binary, the way `core/tests` does for the core. The Web Shop's unit tests and `core/tests/features/shop.feature` are good references.
+Write Gherkin features next to the plugin and run them against the real binary, the way `core/tests` does for the core. The Web Shop's unit tests and `core/tests/features/shop.feature` are good references. `core/tests/fixtures` holds two small sample plugins, `hooktest` and `companion`, that show hooks, dependencies and theme copies (`hooks.feature`, `plugin_dependencies.feature`).

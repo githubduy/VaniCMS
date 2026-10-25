@@ -10,8 +10,8 @@ Công cụ nào cần mạng, Docker, Chrome hoặc CI trên GitHub thì để �
 
 - gofmt, `go vet` (core, sdk, plugins/shop), `go build`.
 - staticcheck 2025.1.1 cho core, sdk, plugins/shop.
-- godog: 167 kịch bản, 1348 bước, tất cả pass.
-- Coverage do godog đo: 80.2% trong tiến trình chính. Số này giảm nhẹ so với lần trước vì menu, plugin, mail và sự kiện thêm nhánh lỗi chưa có kịch bản. Plugin shop chạy tiến trình riêng nên không được tính.
+- godog: 176 kịch bản, 1417 bước, tất cả pass.
+- Coverage do godog đo (`-coverpkg=github.com/vanicms/vanicms/core/...`): 80.6% trong tiến trình chính, tăng nhẹ so với 80.2% nhờ kịch bản hook, phụ thuộc và thay mẫu. Plugin shop chạy tiến trình riêng nên không được tính.
 - Unit test: imagex, sqlitex, auth, shop/catalog pass. Nhiều gói khác không có test.
 
 Có trong `.github/workflows/ci.yml` nhưng chưa chạy lần nào: gofmt, vet, staticcheck, go test.

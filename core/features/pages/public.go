@@ -42,16 +42,13 @@ func (s *Service) public(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	photos := library{ctx: ctx, db: s.DB}
-	desc := p.Summary
-	if desc == "" {
-		desc = blocks.Description(p.Blocks, 160)
-	}
+	title, desc := s.title(ctx, p), s.description(ctx, p)
 	s.Theme.Write(w, r, sdk.Page{
-		Title:       p.Title,
+		Title:       title,
 		Description: desc,
-		Body:        "<h1>" + html.EscapeString(p.Title) + "</h1>\n" + blocks.HTML(p.Blocks, photos),
-		Markdown:    "# " + p.Title + "\n\n" + blocks.Markdown(p.Blocks, photos),
-		JSONLD:      []any{map[string]any{"@context": "https://schema.org", "@type": "WebPage", "name": p.Title, "description": desc}},
+		Body:        "<h1>" + html.EscapeString(title) + "</h1>\n" + blocks.HTML(p.Blocks, photos),
+		Markdown:    "# " + title + "\n\n" + blocks.Markdown(p.Blocks, photos),
+		JSONLD:      []any{map[string]any{"@context": "https://schema.org", "@type": "WebPage", "name": title, "description": desc}},
 	})
 }
 

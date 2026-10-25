@@ -40,6 +40,7 @@ func TestMain(m *testing.M) {
 	if err := cmd.Run(); err != nil {
 		panic("build vani-shop: " + err.Error())
 	}
+	buildFixtures(dir)
 	pluginsDir = dir
 	code := m.Run()
 	os.RemoveAll(dir)
@@ -292,6 +293,8 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerM3(sc, w)
 	registerM4(sc, w)
 	registerM5(sc, w)
+	registerHooks(sc, w)
+	registerPlugins(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

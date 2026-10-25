@@ -216,12 +216,12 @@ Cách ly plugin bằng quy ước thay vì file: tiền tố bảng `<plugin>_`,
 1. Module Manager tìm `data/plugins/*/plugin.json` (+ plugin nhúng sẵn: `shop`) → khởi động file chạy của plugin bật, truyền token bí mật qua biến môi trường.
 2. **Handshake:** plugin báo `protocol`, id, phiên bản, route, hook, block, quyền RBAC, settings schema, biến thể site, migration, template mặc định.
 3. **HTTP:** plugin nghe trên **unix socket** (Windows 10 1803+ hỗ trợ AF_UNIX, Go `net` dùng được trực tiếp — không cần thư viện named pipe), file socket ở thư mục tạm, không mở cổng mạng. Core nhận mọi request, kiểm tra auth + RBAC + CSRF, rồi reverse-proxy (`httputil.ReverseProxy`) các route thuộc plugin, kèm header user/quyền đã xác thực.
-4. **Render (đã làm M4):** plugin trả *page envelope* (`sdk.Page`: tiêu đề, mô tả, đoạn HTML thân trang, Markdown, JSON-LD, breadcrumbs); core bọc bằng layout của theme đang dùng, thêm meta SEO, hoặc trả Markdown khi URL kết thúc bằng `.md`. Theme đổi giao diện plugin qua CSS; ghi đè template thân trang của plugin để sau.
+4. **Render (đã làm M4):** plugin trả *page envelope* (`sdk.Page`: tiêu đề, mô tả, đoạn HTML thân trang, Markdown, JSON-LD, breadcrumbs); core bọc bằng layout của theme đang dùng, thêm meta SEO, hoặc trả Markdown khi URL kết thúc bằng `.md`. Theme đổi giao diện plugin qua CSS; theme thay template thân trang của plugin qua `sdk.ThemeFile` (mục 13).
 5. **Hook:** core gọi plugin qua RPC JSON trên cùng kênh. Action chạy bất đồng bộ (hàng đợi, thử lại); filter đồng bộ, timeout 200ms, quá hạn thì bỏ qua và ghi log.
 6. **Dữ liệu:** plugin mở **cùng file SQLite** (WAL hỗ trợ nhiều process), chỉ được ghi bảng tiền tố của mình + bảng chung dạng ghi thêm (`audit_log`, `media_usage`) → giữ được giao dịch nguyên tử khi đặt hàng. Đọc core (user, media, settings) qua API của SDK. Migration của plugin do core chạy.
 7. **Vòng đời:** core giám sát, plugin chết thì khởi động lại (lùi dần); 5 lần liên tiếp → tắt plugin, route trả 503 thân thiện. Core giữ stdin của plugin; core thoát → stdin đóng → plugin tự thoát (chạy mọi OS, không cần Job Object).
 
-**Trạng thái M1 (đã làm):** handshake, proxy route, token, tự khởi động lại, wizard. **Chưa:** gọi hook qua RPC từ core (SDK đã có endpoint), render view-model qua theme (M4 — M1 plugin trả HTML), quyền RBAC/user header (M2).
+**Trạng thái M1 (đã làm):** handshake, proxy route, token, tự khởi động lại, wizard. **Chưa (lúc M1):** gọi hook qua RPC từ core (làm ở mục 13), render view-model qua theme (M4 — M1 plugin trả HTML), quyền RBAC/user header (M2).
 
 **Repo (go.work):**
 ```
@@ -411,7 +411,10 @@ Feature: Webshop in 4 minutes 20 seconds
 | Core: menu đầu trang và chân trang | Xong | lồng tối đa 3 cấp; kéo-thả có nút ↑↓ thay thế; liên kết tới trang nháp tự ẩn khỏi menu (`menu.feature`, 13 kịch bản) |
 | Core: quản lý plugin | Xong | bật/tắt plugin trong quản trị, có hiệu lực sau khi khởi động lại; dữ liệu plugin được giữ (`modules.feature`, 5 kịch bản) |
 | Core: email và quên mật khẩu | Xong | SMTP tuỳ chỉnh (mật khẩu mã hoá), hàng đợi thư có thử lại, gửi thử, đặt lại mật khẩu bằng email (`mail.feature`, 8 kịch bản) |
-| Core: sự kiện (hook) | Một phần | plugin phát sự kiện qua `sdk.Emit`; handler chạy bất đồng bộ; thông báo đơn hàng dùng cơ chế này. Chưa có filter đồng bộ và thử lại sự kiện (`events.feature`, 2 kịch bản) |
+| Core: sự kiện (hook) | Xong | core gọi plugin qua `POST /_vani/hook/{tên}`: action xếp hàng riêng cho từng plugin, thử lại tối đa 3 lần (chờ 0,5 s rồi 1 s); filter đồng bộ, timeout 200 ms, quá hạn hoặc lỗi thì bỏ qua và ghi log; trang gọi filter `page.title`, `page.description` và action `page.saved`. Plugin phát sự kiện qua `sdk.Emit`; handler chạy bất đồng bộ; thông báo đơn hàng dùng cơ chế này. (`events.feature`, 2 kịch bản; `hooks.feature`, 4 kịch bản) |
+| Core: phụ thuộc giữa plugin | Xong | plugin khai `p.Requires("id")`; plugin thiếu, đã tắt hoặc đang chờ thì không chạy và không gắn route; Module Manager hiện "Đang chờ" và plugin đó cần gì (`plugin_dependencies.feature`, 5 kịch bản cùng hai dòng dưới) |
+| Core: theme thay mẫu của plugin | Xong | theme có thư mục `data/themes/<id>/plugins/<plugin>/` thay mẫu của plugin qua `sdk.ThemeFile`; theme dựng sẵn không thay được; shop chưa dùng cơ chế này |
+| Core: trang quản lý plugin | Xong | `/admin/plugins` hiện trạng thái (đang chạy, đang chờ, chưa chạy, đã tắt), plugin đang chờ cần gì và hook plugin lắng nghe |
 | Core: cài đặt chung | Xong | múi giờ (IANA, mặc định UTC), kiểu ngày và kiểu số theo ngôn ngữ, lưu trong bảng settings; plugin nhận qua header; áp dụng cho trang quản trị, thư và đơn hàng (`settings.feature`, 8 kịch bản) |
 | Core: thư viện ảnh (mục 8a) | Một phần | trang `/admin/media`: tìm theo tên và mô tả ảnh (alt), lọc theo chưa dùng, thiếu alt và thùng rác; alt gợi ý từ tên file; điểm trọng tâm bấm trên ảnh; cho biết ảnh đang dùng ở trang nào, sản phẩm nào; chuyển vào thùng rác (ảnh đang dùng phải xác nhận), khôi phục, chọn nhiều để chuyển vào thùng rác hoặc tải zip; thùng rác tự xoá sau 30 ngày; dùng chung bộ tải lên với ô chọn ảnh (kéo-thả, dán, chụp, 3 ảnh cùng lúc, thử lại khi rớt mạng) (`media_library.feature`, 11 kịch bản) |
 | Shop: danh mục, tìm kiếm, sắp xếp, CSV, tồn kho thấp, SKU và ảnh biến thể | Xong | trang danh mục `/shop/category/{slug}`; tìm theo tên, mô tả và SKU; sắp xếp mới nhất, giá, tên; xuất CSV sản phẩm theo từng biến thể và đơn hàng; mức tồn kho thấp (mặc định 3) lọc danh sách và gửi thư cho chủ shop khi một đơn kéo biến thể xuống mức đó; mỗi size có SKU và ảnh riêng, khách chọn size bằng ảnh (`shop_browse.feature`, `shop_export.feature`, `shop_stock.feature`, `shop_variants.feature`, 16 kịch bản) |
@@ -420,7 +423,7 @@ Feature: Webshop in 4 minutes 20 seconds
 | Core: kiểm tra phần còn coming soon | Xong | mỗi lần công bố cửa hàng đều quét các địa chỉ storefront xem còn trang Coming soon (503) chưa; bước cài đặt đếm số loại site còn coming soon (`coming_soon.feature`, `coming_soon_setup.feature`) |
 | M6 Phát hành v1.0 | Chưa | 5 người thật thử; 4/5 đạt ≤ 4:20 (xem mục 14); backlog kiểm thử và quét (docs/plan-deep-test.md) |
 
-Chưa làm và ghi nhận: hook chưa có filter đồng bộ (timeout 200ms), chưa thử lại sự kiện và chưa có phụ thuộc giữa plugin (cần plugin mẫu để kiểm thử bằng godog); thay template trang của plugin qua theme (cần đổi giao thức sdk, plugin hiện trả HTML đã render); giao diện trang quản trị (chưa có định nghĩa cụ thể); danh mục mẫu của bộ khởi tạo (thuộc plugin shop); thư viện ảnh: cắt và xoay ảnh, WebP, tải ảnh từ URL, cuộn vô hạn; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
+Chưa làm và ghi nhận: sự kiện từ plugin (`sdk.Emit`) chưa được thử lại; phụ thuộc chỉ được kiểm lúc khởi động, nên plugin cần bị sập sau đó vẫn để plugin phụ thuộc chạy tiếp; shop chưa dùng `sdk.ThemeFile`; danh mục mẫu của bộ khởi tạo (thuộc plugin shop); thư viện ảnh: cắt và xoay ảnh, WebP, tải ảnh từ URL, cuộn vô hạn; đo Lighthouse; bản Playwright của hành trình 4:20; `vani-img`; autocert (dùng Caddy, xem docs/deploy-vps.md).
 
 ---
 
@@ -442,6 +445,6 @@ Chưa làm và ghi nhận: hook chưa có filter đồng bộ (timeout 200ms), c
 2. ~~Page, Content và Block Engine~~ — xong.
 3. ~~Menu~~ — xong.
 4. ~~Module Manager~~ — xong.
-5. ~~Event/Hook và Mail~~ — xong, trừ filter đồng bộ và thử lại sự kiện.
+5. ~~Event/Hook và Mail~~ — xong; còn thử lại sự kiện từ plugin (`sdk.Emit`).
 6. ~~Settings chung~~ — xong (múi giờ mặc định UTC; kiểu ngày và số theo ngôn ngữ).
 7. ~~Media thư viện~~ và ~~tính năng cửa hàng còn lại~~ — xong, trừ phần còn lại của thư viện ảnh (cắt và xoay, WebP, tải từ URL, cuộn vô hạn; xem mục 13).

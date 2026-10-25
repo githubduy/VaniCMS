@@ -116,6 +116,16 @@ func (e *Engine) Active(r *http.Request) string {
 	return id
 }
 
+// OverrideDir returns the folder of the active theme in the data folder, where the theme may replace plugin templates.
+// It returns "" for a built-in theme.
+func (e *Engine) OverrideDir(r *http.Request) string {
+	dir := filepath.Join(e.DataDir, "themes", e.Active(r))
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return ""
+	}
+	return dir
+}
+
 // Register serves /theme/{id}/{file} and the appearance admin page.
 func (e *Engine) Register(m *http.ServeMux) {
 	m.HandleFunc("GET /theme/{id}/{file}", func(w http.ResponseWriter, r *http.Request) {

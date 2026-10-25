@@ -34,10 +34,17 @@ const (
 var reserved = map[string]bool{"admin": true, "assets": true, "healthz": true, "index": true, "language": true,
 	"login": true, "logout": true, "setup": true, "shop": true, "theme": true, "uploads": true}
 
+// Hooks is what the pages need from the plugins: filters that may change a value, and actions that announce an event.
+type Hooks interface {
+	Filter(ctx context.Context, name, value string) string
+	Act(name string, payload map[string]any)
+}
+
 // Service serves the page editor and the public pages.
 type Service struct {
 	DB    *sql.DB
 	Theme *theme.Engine
+	Hooks Hooks
 }
 
 // row is a page as stored.
@@ -178,5 +185,11 @@ func (s *Service) save(ctx context.Context, userID int64, p *row) error {
 		userID, p.ID, p.Slug+" "+p.Status); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if s.Hooks != nil {
+		s.Hooks.Act("page.saved", map[string]any{"id": p.ID, "slug": p.Slug, "status": p.Status})
+	}
+	return nil
 }

@@ -1,6 +1,7 @@
 package plugins
 
 import (
+	"encoding/base64"
 	"fmt"
 	"net/http"
 	"net/http/httputil"
@@ -57,6 +58,12 @@ func (p *Plugin) proxy(m *Manager) http.Handler {
 			// Identity comes from the core session only; whatever the visitor sent is dropped.
 			r.Out.Header.Del(sdk.HeaderUser)
 			r.Out.Header.Del(sdk.HeaderRole)
+			r.Out.Header.Del(sdk.HeaderThemeDir)
+			if m.ThemeDir != nil {
+				if dir := m.ThemeDir(r.In); dir != "" {
+					r.Out.Header.Set(sdk.HeaderThemeDir, base64.RawURLEncoding.EncodeToString([]byte(dir)))
+				}
+			}
 			r.Out.Header.Set(sdk.HeaderLocale, locale(m, r.In))
 			if m.Format != nil {
 				f := m.Format(r.In)

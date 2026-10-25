@@ -28,11 +28,12 @@ func (s *Service) preview(w http.ResponseWriter, r *http.Request) {
 		loadFailed(w, r, err)
 		return
 	}
+	title := s.title(r.Context(), p)
 	note := `<p class="hint">` + html.EscapeString(i18n.T(web.Locale(r), "pages.preview.banner")) + `</p>`
 	s.Theme.Write(w, r, sdk.Page{
-		Title:   p.Title,
+		Title:   title,
 		NoIndex: true,
-		Body:    note + "\n<h1>" + html.EscapeString(p.Title) + "</h1>\n" + blocks.HTML(p.Blocks, library{ctx: r.Context(), db: s.DB}),
+		Body:    note + "\n<h1>" + html.EscapeString(title) + "</h1>\n" + blocks.HTML(p.Blocks, library{ctx: r.Context(), db: s.DB}),
 	})
 }
 

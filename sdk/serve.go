@@ -23,11 +23,12 @@ const (
 // Headers set by the core on proxied requests.
 const (
 	HeaderToken    = "X-Vani-Token"
-	HeaderUser     = "X-Vani-User"     // authenticated user id, empty for visitors
-	HeaderRole     = "X-Vani-Role"     // role of that user, e.g. "admin"
-	HeaderDate     = "X-Vani-Date"     // date style of the request's language, a key of DateStyles
-	HeaderNumber   = "X-Vani-Number"   // number style of the request's language, a key of NumberStyles
-	HeaderTimezone = "X-Vani-Timezone" // site time zone, an IANA name such as "Asia/Ho_Chi_Minh"
+	HeaderUser     = "X-Vani-User"      // authenticated user id, empty for visitors
+	HeaderRole     = "X-Vani-Role"      // role of that user, e.g. "admin"
+	HeaderDate     = "X-Vani-Date"      // date style of the request's language, a key of DateStyles
+	HeaderNumber   = "X-Vani-Number"    // number style of the request's language, a key of NumberStyles
+	HeaderTimezone = "X-Vani-Timezone"  // site time zone, an IANA name such as "Asia/Ho_Chi_Minh"
+	HeaderThemeDir = "X-Vani-Theme-Dir" // folder of the active theme in the data folder, base64url; empty for built-in themes
 )
 
 // HookFunc handles a hook call. The return value is sent back as JSON (filters use it).
@@ -57,6 +58,11 @@ func (p *Plugin) Handle(pattern string, h http.HandlerFunc) {
 func (p *Plugin) OnHook(name string, fn HookFunc) {
 	p.manifest.Hooks = append(p.manifest.Hooks, name)
 	p.hooks[name] = fn
+}
+
+// Requires names the plugins this one needs. The core starts this plugin only when each of them runs too.
+func (p *Plugin) Requires(ids ...string) {
+	p.manifest.Requires = append(p.manifest.Requires, ids...)
 }
 
 // Migration adds a SQL migration; tables must be prefixed with the plugin id + "_".

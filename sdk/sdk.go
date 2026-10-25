@@ -19,6 +19,7 @@ type Manifest struct {
 	SiteVariant string   `json:"site_variant,omitempty"` // e.g. "webshop"
 	Routes      []string `json:"routes,omitempty"`       // "GET /shop/{slug}"
 	Hooks       []string `json:"hooks,omitempty"`        // "order.created"
+	Requires    []string `json:"requires,omitempty"`     // plugins that must run too, e.g. "shop"
 	// Migrations are applied by the core (owner = ID) before any route is mounted.
 	Migrations map[string]string `json:"migrations,omitempty"`
 	Admin      []Link            `json:"admin,omitempty"` // entries for the admin dashboard

@@ -8,7 +8,10 @@
   {{range .Plugins}}
     <li>
       <span><strong>{{.ID}}</strong>
-        <small>{{if .Version}}{{.Version}} · {{end}}{{if .Running}}{{t $.L "plugins.running"}}{{else if .On}}{{t $.L "plugins.stopped"}}{{else}}{{t $.L "plugins.off"}}{{end}}</small></span>
+        <small>{{if .Version}}{{.Version}} · {{end}}{{if .Running}}{{t $.L "plugins.running"}}{{else if .Needs}}{{t $.L "plugins.waiting"}}{{else if .On}}{{t $.L "plugins.stopped"}}{{else}}{{t $.L "plugins.off"}}{{end}}</small>
+        {{if .Needs}}<small>{{t $.L "plugins.needs"}} {{range .Needs}}<code>{{.}}</code> {{end}}</small>{{end}}
+        {{if .Hooks}}<small>{{t $.L "plugins.hooks"}} {{range .Hooks}}<code>{{.}}</code> {{end}}</small>{{end}}
+      </span>
       <form method="post" action="/admin/plugins/{{.ID}}/enabled" class="inline">
         {{if .On}}<input type="hidden" name="enabled" value="0"><button class="secondary">{{t $.L "plugins.turn_off"}}</button>
         {{else}}<input type="hidden" name="enabled" value="1"><button>{{t $.L "plugins.turn_on"}}</button>{{end}}

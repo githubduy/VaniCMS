@@ -90,6 +90,7 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 		i18n.Merge(p.Manifest.Strings)
 	}
 	mailer.Start()
+	pm.ThemeDir = eng.OverrideDir
 	h, errs := (&httpapi.Server{DB: db, Mail: mailer, Version: version, Plugins: pm, DataDir: dataDir, Theme: eng, Modules: &plugins.Admin{DB: db, Manager: pm}}).Handler()
 	for _, e := range errs {
 		log.Println(e)

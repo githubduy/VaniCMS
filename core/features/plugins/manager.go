@@ -34,6 +34,7 @@ type Plugin struct {
 	client   *http.Client
 	callback string       // unix socket where the plugin sends its events
 	cbSrv    *http.Server // serves callback
+	jobs     chan hookJob // actions waiting for this plugin; work delivers them in order
 
 	mu     sync.Mutex
 	cmd    *exec.Cmd
@@ -45,6 +46,13 @@ type Plugin struct {
 
 // Up reports whether the process is currently serving.
 func (p *Plugin) Up() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.up }
+
+// manifest returns the manifest the plugin announced at its handshake.
+func (p *Plugin) manifest() sdk.Manifest {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.Manifest
+}
 
 // Manager owns all plugin processes.
 type Manager struct {
@@ -59,11 +67,16 @@ type Manager struct {
 	Format func(*http.Request) sdk.Format
 	// Render wraps plugin page envelopes in the active theme.
 	Render Renderer
+	// ThemeDir returns the folder of the active theme when that theme may replace plugin templates, or "".
+	ThemeDir func(*http.Request) string
 	// Bus receives the events plugins emit. Nil drops them.
 	Bus  *hooks.Bus
 	ctx  context.Context
 	stop context.CancelFunc
 	list []*Plugin
+
+	// waiting lists the plugins that are on but do not start, with the plugins they need that do not run.
+	waiting map[string][]string
 }
 
 // MaxFails is how many crashes in a row disable a plugin.
@@ -85,15 +98,17 @@ func (m *Manager) Discover() []string {
 	return out
 }
 
-// StartAll launches every discovered plugin and waits for its handshake.
+// StartAll launches every discovered plugin and waits for its handshake. A plugin runs only when the plugins it needs
+// run too; the others are stopped and listed by Waiting.
 func (m *Manager) StartAll() error {
 	m.ctx, m.stop = context.WithCancel(context.Background())
+	var found []*Plugin
 	for _, exe := range m.Discover() {
 		id := filepath.Base(filepath.Dir(exe))
 		if !m.enabled(id) { // switched off in the Module Manager: not started, data kept
 			continue
 		}
-		p := &Plugin{exe: exe, token: randomHex(24), sock: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock"), callback: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock")}
+		p := &Plugin{exe: exe, token: randomHex(24), sock: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock"), callback: filepath.Join(os.TempDir(), "vani-"+randomHex(6)+".sock"), jobs: make(chan hookJob, queueSize)}
 		if err := m.listenEvents(p); err != nil {
 			return fmt.Errorf("plugin %s: %w", filepath.Base(exe), err)
 		}
@@ -109,13 +124,28 @@ func (m *Manager) StartAll() error {
 			m.kill(p)
 			return fmt.Errorf("plugin %s: %w", filepath.Base(exe), err)
 		}
-		if _, err := sqlitex.MigrateMap(m.DB, p.Manifest.ID, p.Manifest.Migrations); err != nil {
+		found = append(found, p)
+	}
+	run, waiting := resolve(found)
+	m.waiting = waiting
+	for _, p := range found {
+		if needs, ok := waiting[p.manifest().ID]; ok {
+			log.Printf("plugin %s waits for %v", p.manifest().ID, needs)
 			m.kill(p)
+		}
+	}
+	for i, p := range run {
+		mf := p.manifest()
+		if _, err := sqlitex.MigrateMap(m.DB, mf.ID, mf.Migrations); err != nil {
+			for _, q := range run[i:] {
+				m.kill(q)
+			}
 			return err
 		}
-		_, _ = m.DB.Exec(`UPDATE plugins SET version = ? WHERE id = ?`, p.Manifest.Version, id)
+		_, _ = m.DB.Exec(`UPDATE plugins SET version = ? WHERE id = ?`, mf.Version, filepath.Base(filepath.Dir(p.exe)))
 		m.list = append(m.list, p)
 		go m.supervise(p)
+		go m.work(p)
 	}
 	return nil
 }
@@ -194,12 +224,12 @@ func (m *Manager) supervise(p *Plugin) {
 			return
 		}
 		if fails >= MaxFails {
-			log.Printf("plugin %s crashed %d times, disabled", p.Manifest.ID, fails)
+			log.Printf("plugin %s crashed %d times, disabled", p.manifest().ID, fails)
 			return
 		}
 		time.Sleep(time.Duration(fails*fails) * 100 * time.Millisecond)
 		if err := m.launch(p); err != nil {
-			log.Printf("plugin %s restart: %v", p.Manifest.ID, err)
+			log.Printf("plugin %s restart: %v", p.manifest().ID, err)
 			return
 		}
 		if err := m.handshake(p); err == nil {

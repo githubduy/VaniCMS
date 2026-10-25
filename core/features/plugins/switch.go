@@ -6,8 +6,10 @@ import "path/filepath"
 type Status struct {
 	ID      string
 	Version string
-	On      bool // the switch: a plugin that is on starts at the next start
-	Running bool // the plugin is serving requests now
+	On      bool     // the switch: a plugin that is on starts at the next start
+	Running bool     // the plugin is serving requests now
+	Needs   []string // plugins it needs that do not run, so it waits
+	Hooks   []string // hooks it listens to while it runs
 }
 
 // enabled reads the switch of a plugin. A plugin without a row is on; the row is created so the admin lists it.
@@ -27,21 +29,14 @@ func (m *Manager) Statuses() []Status {
 	var out []Status
 	for _, exe := range m.Discover() {
 		id := filepath.Base(filepath.Dir(exe))
-		st := Status{ID: id, On: m.enabled(id)}
+		st := Status{ID: id, On: m.enabled(id), Needs: m.waiting[id]}
 		_ = m.DB.QueryRow(`SELECT version FROM plugins WHERE id = ?`, id).Scan(&st.Version)
 		for _, p := range m.list {
-			if pid, version := p.identity(); pid == id && p.Up() {
-				st.Running, st.Version = true, version
+			if mf := p.manifest(); mf.ID == id && p.Up() {
+				st.Running, st.Version, st.Hooks = true, mf.Version, mf.Hooks
 			}
 		}
 		out = append(out, st)
 	}
 	return out
-}
-
-// identity returns the id and the version that the plugin reported at its handshake.
-func (p *Plugin) identity() (string, string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.Manifest.ID, p.Manifest.Version
 }

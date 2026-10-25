@@ -35,6 +35,8 @@ type Mounter interface {
 	Home(variant string) http.Handler
 	Index(context.Context) []sdk.Entry
 	Checks(context.Context) []sdk.Check
+	Filter(ctx context.Context, name, value string) string
+	Act(name string, payload map[string]any)
 }
 
 // Server holds what handlers need.
@@ -64,7 +66,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	(&general.Admin{DB: s.DB}).Register(m)
 	(&seo.Service{DB: s.DB, Entries: s.entries}).Register(m)
 	(&backup.Service{DB: s.DB, DataDir: s.DataDir, Version: s.Version}).Register(m)
-	(&pages.Service{DB: s.DB, Theme: s.Theme}).Register(m)
+	(&pages.Service{DB: s.DB, Theme: s.Theme, Hooks: s.Plugins}).Register(m)
 	(&menu.Service{DB: s.DB}).Register(m)
 	m.HandleFunc("GET /admin", s.admin)
 	m.HandleFunc("POST /admin/publish", s.publish)
