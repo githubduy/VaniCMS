@@ -50,4 +50,6 @@ func registerM5(sc *godog.ScenarioContext, w *world) {
 	registerShopExport(sc, w)
 	registerShopStock(sc, w)
 	registerShopVariants(sc, w)
+	registerPagesManage(sc, w)
+	registerComingSoon(sc, w)
 }

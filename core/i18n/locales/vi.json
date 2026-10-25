@@ -314,5 +314,19 @@
   "media.empty": "Chưa có ảnh nào ở đây.",
   "media.trash.hint": "Ảnh trong thùng rác sẽ bị xoá hẳn sau 30 ngày.",
   "stock.notify.subject": "Sắp hết hàng: %s",
-  "stock.notify.body": "%s còn %s, đã tới mức cảnh báo %s.\n\nMở trang sản phẩm trong quản trị để nhập thêm hàng."
+  "stock.notify.body": "%s còn %s, đã tới mức cảnh báo %s.\n\nMở trang sản phẩm trong quản trị để nhập thêm hàng.",
+  "pages.preview": "Xem trước",
+  "pages.preview.banner": "Xem trước: đây là bản đã lưu. Khách không thấy trang này.",
+  "pages.delete": "Xoá trang",
+  "pages.delete.title": "Xoá trang",
+  "pages.delete.ask": "Bạn chắc muốn xoá trang",
+  "pages.delete.hint": "Các liên kết trong menu và liên kết ảnh của trang cũng bị xoá. Không thể hoàn tác.",
+  "pages.delete.cancel": "Huỷ",
+  "pages.delete.confirm": "Xoá",
+  "pages.deleted": "Đã xoá trang.",
+  "block.columns": "Hai cột",
+  "block.left": "Cột trái",
+  "block.right": "Cột phải",
+  "block.html": "HTML đã lọc",
+  "block.html_text": "HTML"
 }

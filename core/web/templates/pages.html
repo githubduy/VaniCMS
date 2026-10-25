@@ -3,6 +3,7 @@
   <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p class="hint">{{t .L "pages.hint"}}</p>
+  {{if .Deleted}}<p class="ok" role="status">{{t .L "pages.deleted"}}</p>{{end}}
   <p><a class="button" href="/admin/pages/new">{{t .L "pages.new"}}</a></p>
   {{if .Pages}}
   <ul class="rows">

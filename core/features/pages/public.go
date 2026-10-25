@@ -21,6 +21,9 @@ func (s *Service) Register(m *http.ServeMux) {
 	m.HandleFunc("GET /admin/pages/new", s.newPage)
 	m.HandleFunc("POST /admin/pages", s.submitNew)
 	m.HandleFunc("GET /admin/pages/{id}", s.edit)
+	m.HandleFunc("GET /admin/pages/{id}/preview", s.preview)
+	m.HandleFunc("GET /admin/pages/{id}/delete", s.confirmDelete)
+	m.HandleFunc("POST /admin/pages/{id}/delete", s.remove)
 	m.HandleFunc("POST /admin/pages/{id}", s.submitEdit)
 	m.HandleFunc("GET /{slug}", s.public)
 }

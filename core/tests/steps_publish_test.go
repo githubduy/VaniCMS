@@ -9,6 +9,9 @@ import (
 )
 
 func (w *world) publishStore() error {
+	if err := w.storefrontIsComingSoon(); err != nil { // the coming soon parts are checked before the store opens
+		return err
+	}
 	if err := w.do(w.client, "POST", "/admin/publish", nil); err != nil {
 		return err
 	}

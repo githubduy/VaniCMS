@@ -38,7 +38,8 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not list pages", http.StatusInternalServerError)
 		return
 	}
-	web.Render(w, r, http.StatusOK, "pages.html", map[string]any{"Title": "pages.title", "Pages": rows})
+	web.Render(w, r, http.StatusOK, "pages.html", map[string]any{"Title": "pages.title", "Pages": rows,
+		"Deleted": r.URL.Query().Get("deleted") == "1"})
 }
 
 // newPage shows an empty editor.
@@ -186,7 +187,7 @@ func (s *Service) editor(w http.ResponseWriter, r *http.Request, status int, d d
 	web.Render(w, r, status, "page_edit.html", map[string]any{
 		"Title": heading, "Action": action, "Public": public, "Errors": errs, "Saved": saved,
 		"Name": d.Title, "Slug": d.Slug, "Summary": d.Summary, "Status": d.Status,
-		"Blocks": blocks.Forms(d.Blocks, library{ctx: r.Context(), db: s.DB}), "Types": blocks.Types,
+		"ID": d.ID, "Blocks": blocks.Forms(d.Blocks, library{ctx: r.Context(), db: s.DB}), "Types": blocks.Types,
 	})
 }
 

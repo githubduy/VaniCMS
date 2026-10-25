@@ -2,11 +2,12 @@
 <main class="home wide">
   <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <p><a href="/admin/pages">{{t .L "pages.title"}}</a></p>
+  {{if .ID}}<p class="inline"><a href="/admin/pages/{{.ID}}/preview">{{t .L "pages.preview"}}</a> · <a href="/admin/pages/{{.ID}}/delete">{{t .L "pages.delete"}}</a></p>{{end}}
   <h1>{{t .L .Title}}</h1>
   {{if .Saved}}<p class="ok" role="status">{{t .L "pages.saved"}}</p>{{end}}
   {{range .Errors}}<p class="error" role="alert">{{.}}</p>{{end}}
 
-  <form method="post" action="{{.Action}}" class="card form-wide">
+  <form method="post" action="{{.Action}}" class="card form-wide" data-blocks-form>
     <button name="action" value="save">{{t .L "pages.save"}}</button>
     <label>{{t .L "pages.name"}} <input name="title" value="{{.Name}}" required maxlength="200"></label>
     <label>{{t .L "pages.slug"}} <input name="slug" value="{{.Slug}}" maxlength="120" aria-describedby="slug-hint"></label>
@@ -21,8 +22,8 @@
 
     <h2>{{t .L "pages.blocks"}}</h2>
     {{range .Blocks}}
-    <fieldset id="block-{{.Number}}">
-      <legend>{{.Number}}. {{t $.L .Label}}</legend>
+    <fieldset id="block-{{.Number}}" data-block="{{.Index}}">
+      <legend><span class="handle" aria-hidden="true">⠿</span> <span data-num>{{.Number}}</span>. {{t $.L .Label}}</legend>
       <input type="hidden" name="b{{.Index}}_type" value="{{.TypeID}}">
       {{range .Fields}}
       <label>{{t $.L .Label}}
@@ -49,4 +50,6 @@
     <button name="action" value="save">{{t .L "pages.save"}}</button>
   </form>
 </main>
+<script src="/assets/vendor/sortable-1.15.6.min.js?v={{v}}" defer></script>
+<script src="/assets/page-editor.js?v={{v}}" defer></script>
 {{template "foot"}}{{end}}

@@ -314,5 +314,19 @@
   "media.empty": "No photos here.",
   "media.trash.hint": "Photos in the trash are deleted for good after 30 days.",
   "stock.notify.subject": "Low stock: %s",
-  "stock.notify.body": "%s has %s left, at or below the low-stock level of %s.\n\nOpen the product in the admin to restock it."
+  "stock.notify.body": "%s has %s left, at or below the low-stock level of %s.\n\nOpen the product in the admin to restock it.",
+  "pages.preview": "Preview",
+  "pages.preview.banner": "Preview: this is the saved page. Visitors cannot see it.",
+  "pages.delete": "Delete page",
+  "pages.delete.title": "Delete page",
+  "pages.delete.ask": "Delete the page",
+  "pages.delete.hint": "Its menu links and photo links are removed too. This cannot be undone.",
+  "pages.delete.cancel": "Cancel",
+  "pages.delete.confirm": "Delete",
+  "pages.deleted": "The page was deleted.",
+  "block.columns": "Two columns",
+  "block.left": "Left column",
+  "block.right": "Right column",
+  "block.html": "Filtered HTML",
+  "block.html_text": "HTML"
 }
