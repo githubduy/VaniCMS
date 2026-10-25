@@ -57,7 +57,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	m.HandleFunc("GET /healthz", s.health)
 	m.HandleFunc("GET /language", s.language)
 	m.Handle("GET /assets/", web.Assets())
-	wiz := &setup.Wizard{DB: s.DB, VariantsFrom: s.Plugins.Variants}
+	wiz := &setup.Wizard{DB: s.DB, VariantsFrom: s.Plugins.Variants, Hooks: s.Plugins}
 	wiz.Register(m)
 	(&auth.Pages{DB: s.DB}).Register(m)
 	(&auth.Users{DB: s.DB}).Register(m)

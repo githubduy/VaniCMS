@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 
@@ -44,6 +45,20 @@ func main() {
 		defer mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]int{"refused": refused, "received": received})
+	})
+	p.Handle("GET /hooktest/event", func(w http.ResponseWriter, r *http.Request) {
+		// The first tries reach a socket that is not there yet; the real one is back before the last try.
+		real := os.Getenv(sdk.EnvCallback)
+		_ = os.Setenv(sdk.EnvCallback, real+".missing")
+		go func() {
+			time.Sleep(300 * time.Millisecond)
+			_ = os.Setenv(sdk.EnvCallback, real)
+		}()
+		if err := sdk.Emit("hooktest.ping", map[string]any{"at": time.Now().UnixNano()}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write([]byte("sent"))
 	})
 	if err := p.Run(); err != nil {
 		log.Fatal(err)

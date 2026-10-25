@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -53,12 +54,29 @@ func page(w http.ResponseWriter, r *http.Request, status int, name string, data 
 	data["L"] = sdk.Locale(r)
 	data["Fmt"] = sdk.FormatOf(r)
 	var buf bytes.Buffer
-	if err := tpl.ExecuteTemplate(&buf, name, data); err != nil {
+	if err := fragment(r, &buf, name, data); err != nil {
 		http.Error(w, "template error", http.StatusInternalServerError)
 		return
 	}
 	p.Status, p.Body = status, buf.String()
 	sdk.WritePage(w, p)
+}
+
+// fragment renders a fragment template into buf. The active theme may replace it with its copy in
+// plugins/shop/<name with dashes>.html; a copy that does not parse is logged and the built-in fragment is used.
+func fragment(r *http.Request, buf *bytes.Buffer, name string, data map[string]any) error {
+	if src, ok := sdk.ThemeFile(r, "shop", strings.ReplaceAll(name, "_", "-")+".html"); ok {
+		t, err := tpl.Clone()
+		if err == nil {
+			t, err = t.New("theme").Parse(string(src))
+		}
+		if err == nil {
+			return t.ExecuteTemplate(buf, "theme", data)
+		}
+		log.Printf("shop: the theme copy of %s is not used: %v", name, err)
+		buf.Reset()
+	}
+	return tpl.ExecuteTemplate(buf, name, data)
 }
 
 var crumbShop = sdk.Link{Name: "Shop", URL: "/shop"}

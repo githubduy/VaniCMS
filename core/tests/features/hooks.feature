@@ -34,3 +34,9 @@ Feature: Hooks: filters change what visitors see, actions are delivered again, s
       | type      | level | text       | items | ordered | label | url |
       | paragraph |       | Try again. |       |         |       |     |
     Then within 5 seconds the hook plugin has received 1 saved pages
+
+  Scenario: A plugin event reaches the core even when its first tries fail
+    Given the core counts the event "hooktest.ping"
+    When a visitor opens "/hooktest/event"
+    Then the response status is 200
+    And within 5 seconds the core has received 1 events

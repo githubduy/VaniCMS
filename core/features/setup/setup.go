@@ -34,6 +34,12 @@ var Themes = []Theme{
 type Wizard struct {
 	DB           *sql.DB
 	VariantsFrom func() map[string]string
+	Hooks        Hooks // told when the owner chooses the site type; nil leaves them out
+}
+
+// Hooks is what the setup needs from the plugins: actions that announce an event.
+type Hooks interface {
+	Act(name string, payload map[string]any)
 }
 
 // Done reports whether setup has finished.
@@ -154,6 +160,9 @@ func (s *Wizard) variant(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "could not create the starter pages", http.StatusInternalServerError)
 			return
 		}
+	}
+	if s.Hooks != nil {
+		s.Hooks.Act("setup.variant", map[string]any{"variant": v, "lang": web.Locale(r)})
 	}
 	http.Redirect(w, r, "/setup", http.StatusSeeOther)
 }

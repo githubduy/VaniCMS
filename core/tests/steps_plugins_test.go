@@ -78,10 +78,20 @@ func (w *world) marketThemeReplacesCard() error {
 	return os.WriteFile(filepath.Join(dir, "card.html"), []byte(`<p class="themed">Themed card</p>`), 0o644)
 }
 
+// marketThemeReplacesShopList keeps a copy of the shop's product list in the folder of the market theme.
+func (w *world) marketThemeReplacesShopList() error {
+	dir := filepath.Join(w.dir, "themes", "market", "plugins", "shop")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "shop-list.html"), []byte(`<p class="themed">Themed shop</p>`), 0o644)
+}
+
 func registerPlugins(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^VaniCMS starts with the sample plugins$`, w.startWithSamplePlugins)
 	sc.Step(`^VaniCMS starts with the companion plugin only$`, w.startWithCompanionOnly)
 	sc.Step(`^the market theme replaces the card of the companion plugin$`, w.marketThemeReplacesCard)
+	sc.Step(`^the market theme replaces the shop list page$`, w.marketThemeReplacesShopList)
 	sc.Step(`^the owner switches off the plugin "([^"]*)" in the Module Manager$`, w.ownerSwitchesOff)
 	sc.Step(`^the Module Manager shows that "([^"]*)" waits for "([^"]*)"$`, w.moduleManagerWaits)
 	sc.Step(`^the Module Manager lists the hook "([^"]*)" for "([^"]*)"$`, w.moduleManagerListsHook)

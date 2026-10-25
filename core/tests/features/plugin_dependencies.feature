@@ -48,3 +48,13 @@ Feature: Plugin dependencies, theme copies of plugin templates and the Module Ma
     And setup is completed
     When I visit "/admin/plugins"
     Then the Module Manager lists the hook "page.title" for "hooktest"
+
+  Scenario: The active theme replaces the product list of the shop
+    Given an empty data folder
+    And VaniCMS starts with the sample plugins
+    And setup is completed
+    And the shop has the product "T-shirt" priced "199000" with sizes "S, M" and stock 5
+    And the store is published
+    And the market theme replaces the shop list page
+    When a visitor opens "/shop"
+    Then the page contains "Themed shop"

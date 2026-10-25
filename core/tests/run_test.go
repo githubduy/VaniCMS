@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -65,6 +66,7 @@ type world struct {
 	backup   []byte            // a downloaded backup (M5b)
 	started  int64             // journey clock, unix nanoseconds (M5d)
 	mailbox  *fakeSMTP         // a fake mail server for the mail features
+	events   *atomic.Int32     // events the core handled, counted by the last "counts the event" step
 }
 
 func newClient() *http.Client {

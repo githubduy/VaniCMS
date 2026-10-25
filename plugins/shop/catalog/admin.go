@@ -21,6 +21,7 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Home("/shop")
 	p.Index(s.Index)
 	p.Checks(s.Checks)
+	p.OnHook("setup.variant", s.starterCategories)
 	p.Handle("GET /products.json", s.productsJSON)
 	p.AdminLinkFor(sdk.CapManageOrders, "shop.admin.orders", "/admin/shop/orders")
 	p.AdminLinkFor(sdk.CapManageShop, "shop.admin.products", "/admin/shop/products")

@@ -68,6 +68,7 @@ Build it as `plugins/hello/vani-hello.exe` (Windows) or `plugins/hello/vani-hell
 | `p.OnHook(name, fn)` | receive a core hook: a filter returns a value, an action gets a payload (see Hooks) |
 | `p.Requires(ids...)` | start this plugin only when the plugins it names run too (see Dependencies) |
 | `sdk.ThemeFile(r, plugin, name)` | the active theme's copy of a plugin template, or false (see Theme copies) |
+| `sdk.Emit(name, data)` | send an event to the core, whose handlers run in the background. Retried up to three times when the core cannot be reached or answers with a server error |
 | `sdk.OpenDB()` | the site database, shared with the core |
 | `sdk.User(r)` | the logged-in user id and role, set by the core (0 for visitors) |
 | `sdk.Locale(r)` | the visitor's language |
@@ -94,6 +95,7 @@ The core calls these hooks today:
 | `page.title` | filter | the title of a page, on the public page and the owner's preview |
 | `page.description` | filter | the description of a page (its summary, or the start of its text) |
 | `page.saved` | action | `{"id": …, "slug": "…", "status": "…"}` after the owner saves a page |
+| `setup.variant` | action | `{"variant": "webshop", "lang": "vi"}` after the owner chooses the site type; the Web Shop makes its starter categories here |
 
 ## Dependencies
 
@@ -108,6 +110,8 @@ data/themes/<theme>/plugins/<plugin>/card.html
 ```
 
 The plugin asks for it with `sdk.ThemeFile(r, "hello", "card.html")`. The function returns the copy when the active theme has one, and false otherwise, so the plugin falls back to its built-in template. The override works only when the active theme has a folder in `data/themes/<theme>/`; a theme that ships with the program has no such folder. File names must be plain: lower-case letters, digits and dashes, ending in `.html`.
+
+The Web Shop uses the same rule for its page fragments. Its fragment `shop_list` is replaced by `plugins/shop/shop-list.html`: dashes take the place of underscores in the file name, and the file holds only the body of the fragment.
 
 ## Translations
 

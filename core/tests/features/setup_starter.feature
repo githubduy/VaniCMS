@@ -16,3 +16,10 @@ Feature: A new Web Shop starts with an about page, a contact page and a header m
     And a visitor sees the menu link "About us" to "/about-us" on "/"
     And a visitor sees the menu link "Contact" to "/contact" on "/"
     And a visitor sees the menu link "Shop" to "/shop" on "/"
+
+  Scenario: Choosing the Web Shop also makes the starter shop categories
+    When I create the admin "Lan" "owner@example.com" with password "correct horse 42"
+    And I choose the site type "webshop"
+    Then within 5 seconds the shop has the category "New arrivals"
+    And within 5 seconds the shop has the category "Best sellers"
+    And within 5 seconds the shop has the category "On sale"
