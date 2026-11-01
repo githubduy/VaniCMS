@@ -55,6 +55,9 @@ type Variant struct {
 }
 
 // Process decodes src, fixes orientation, flattens transparency on white and encodes the variants.
+// Speed: BenchmarkProcessLargePhoto (imagex_test.go) and the "processing took less than 3 seconds" step of the
+// "A large photo is compressed to the size standard" scenario (core/tests/features/media.feature). Re-check both after
+// changing the resize or encode steps below.
 func Process(src []byte) ([]Variant, error) {
 	ct := http.DetectContentType(src)
 	if ct != "image/jpeg" && ct != "image/png" && ct != "image/gif" && ct != "image/webp" {
@@ -94,33 +97,70 @@ func Decode(src []byte) (image.Image, error) {
 }
 
 // variants encodes the main picture (JPEG under the size target, and WebP) and the smaller copies of both formats.
+// WebP does not depend on the JPEG output, so the two encoders run side by side. The WebP encoder is the slowest
+// step (about 0.3 s for the main picture on the development PC); measure it with BenchmarkProcessLargePhoto before
+// and after any change here.
 func variants(main *image.RGBA) ([]Variant, error) {
+	smaller := make([]*image.RGBA, len(Sizes))
+	for i, side := range Sizes {
+		smaller[i] = fit(main, side)
+	}
+	type result struct {
+		vs  []Variant
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		vs, err := webpVariants(main, smaller)
+		done <- result{vs, err}
+	}()
+	out, err := jpegVariants(main, smaller)
+	r := <-done
+	if err != nil {
+		return nil, err
+	}
+	if r.err != nil {
+		return nil, r.err
+	}
+	return append(out, r.vs...), nil
+}
+
+// jpegVariants encodes the main picture under the size target, then the smaller copies at quality 80.
+func jpegVariants(main *image.RGBA, smaller []*image.RGBA) ([]Variant, error) {
 	w, h := main.Bounds().Dx(), main.Bounds().Dy()
 	data, err := encodeUnder(main)
 	if err != nil {
 		return nil, err
 	}
-	wp, err := encodeWebP(main)
-	if err != nil {
-		return nil, err
-	}
-	// The JPEG variants come first, main image then the smaller copies; the WebP copies follow in the same order.
 	out := []Variant{{0, JPEG, w, h, data}}
-	webps := []Variant{{0, WebP, w, h, wp}}
-	for _, side := range Sizes {
-		v := fit(main, side)
+	for i, side := range Sizes {
+		v := smaller[i]
 		b, err := encode(v, 80)
 		if err != nil {
 			return nil, err
 		}
+		out = append(out, Variant{side, JPEG, v.Bounds().Dx(), v.Bounds().Dy(), b})
+	}
+	return out, nil
+}
+
+// webpVariants encodes the main picture and the smaller copies as WebP.
+func webpVariants(main *image.RGBA, smaller []*image.RGBA) ([]Variant, error) {
+	w, h := main.Bounds().Dx(), main.Bounds().Dy()
+	wp, err := encodeWebP(main)
+	if err != nil {
+		return nil, err
+	}
+	out := []Variant{{0, WebP, w, h, wp}}
+	for i, side := range Sizes {
+		v := smaller[i]
 		wb, err := encodeWebP(v)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, Variant{side, JPEG, v.Bounds().Dx(), v.Bounds().Dy(), b})
-		webps = append(webps, Variant{side, WebP, v.Bounds().Dx(), v.Bounds().Dy(), wb})
+		out = append(out, Variant{side, WebP, v.Bounds().Dx(), v.Bounds().Dy(), wb})
 	}
-	return append(out, webps...), nil
+	return out, nil
 }
 
 // FitDims returns the size of a w×h picture scaled so that its longest side is at most side. A smaller picture keeps
@@ -192,7 +232,8 @@ func pct(v float64) float64 { return math.Max(0, math.Min(100, v)) }
 
 func round(v float64) int { return int(math.Round(v)) }
 
-// fit scales img down so its longest side is ≤ side, drawing onto white (no alpha in JPEG).
+// fit scales img down so its longest side is ≤ side, drawing onto white (no alpha in JPEG). It uses approximate
+// bilinear resampling: about 14× faster than CatmullRom on a 12 MP photo, at some cost in sharpness.
 func fit(img image.Image, side int) *image.RGBA {
 	b := img.Bounds()
 	w, h := FitDims(b.Dx(), b.Dy(), side)
@@ -201,7 +242,7 @@ func fit(img image.Image, side int) *image.RGBA {
 	if w == b.Dx() && h == b.Dy() {
 		draw.Draw(dst, dst.Bounds(), img, b.Min, draw.Over)
 	} else {
-		draw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Over, nil)
+		draw.ApproxBiLinear.Scale(dst, dst.Bounds(), img, b, draw.Over, nil)
 	}
 	return dst
 }

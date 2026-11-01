@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"math/rand"
 	"testing"
 )
 
@@ -66,5 +67,44 @@ func TestOrientationRotatesPortraitPhoto(t *testing.T) {
 	}
 	if vs[0].Width != 100 || vs[0].Height != 200 {
 		t.Fatalf("want 100x200, got %dx%d", vs[0].Width, vs[0].Height)
+	}
+}
+
+// largePhoto builds a 4000×3000 JPEG of about 8 MB, the photo of the "A large photo is compressed to the size
+// standard" scenario in core/tests/features/media.feature.
+func largePhoto(t testing.TB) []byte {
+	img := image.NewRGBA(image.Rect(0, 0, 4000, 3000))
+	r := rand.New(rand.NewSource(1))
+	for y := 0; y < 3000; y++ {
+		for x := 0; x < 4000; x++ {
+			n := uint8(r.Intn(40))
+			img.Set(x, y, color.RGBA{uint8(x/16) + n, uint8(y/12) + n, 128, 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 95}); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// BenchmarkProcessLargePhoto times Process on the large photo. Run it with:
+//
+//	go test -run=^$ -bench=ProcessLargePhoto ./shared/imagex/
+//
+// Before the speed-up (CatmullRom resize, encoders in sequence) it took about 2.1 s on the development PC; after it,
+// about 1 s. The "processing took less than 3 seconds" step of media.feature checks the same work through the upload.
+func BenchmarkProcessLargePhoto(b *testing.B) {
+	src := largePhoto(b)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		vs, err := Process(src)
+		if err != nil {
+			b.Fatal(err)
+		}
+		if vs[0].Width != 1600 || len(vs) != 6 {
+			b.Fatalf("unexpected variants: %d, main %dx%d", len(vs), vs[0].Width, vs[0].Height)
+		}
 	}
 }
