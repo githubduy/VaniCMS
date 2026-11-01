@@ -309,7 +309,7 @@ Chuẩn rút ra từ dự án FPT Market:
   2. **[ĐÃ HUỶ, xem docs/cancelled-plans.md] Tuỳ chọn — process ảnh riêng** `vani-img` (binary phụ dựng trên **libvips**, nhanh hơn ~4–8 lần, ít RAM, ghi được WebP/AVIF). VaniCMS tự phát hiện file `vani-img` cạnh binary (hoặc đường dẫn trong `config.json`) → chuyển sang dùng; không có thì dùng bản pure Go.
 - Giao tiếp với `vani-img`: tiến trình con sống lâu, nói chuyện qua stdin/stdout (JSON dòng + đường dẫn file tạm), không mở cổng mạng; chết thì tự khởi động lại, lỗi 3 lần liên tiếp thì quay về pure Go.
 - `vani-img` là bản tải thêm (không bắt buộc), phát hành riêng cho từng nền tảng; binary chính vẫn CGO_ENABLED=0.
-- Đo thật ở M2: nếu pure Go không đạt "8MB → < 3 giây" trên máy tầm trung thì ưu tiên làm `vani-img` cho Windows ngay trong v1.
+- Đo thật ở M2: nếu pure Go không đạt "8MB → < 3 giây" trên máy tầm trung thì ưu tiên làm `vani-img` cho Linux ngay trong v1.
 
 ---
 
@@ -317,12 +317,12 @@ Chuẩn rút ra từ dự án FPT Market:
 
 | Giai đoạn | Nội dung | Thời lượng ước | Xong khi |
 |---|---|---|---|
-| **M0 — Khung** | Repo, giấy phép, CI build **Windows amd64**, binary chạy + trang "Hello", migration, lint/vet/test, godog | 1 tuần | Tải `.exe` từ CI chạy được trên Windows sạch |
-| **M1 — Cài đặt + tách plugin** | **Giao thức plugin + SDK + Module Manager khởi động/dừng plugin; `vani-shop.exe` rỗng đăng ký được route + hook + biến thể "Web Shop"**; wizard 00:15 → 01:30: tự mở trình duyệt, tạo admin, chọn Web Shop, chọn theme | 3 tuần | Hết bước 01:30 trên **Windows** sạch (M1 chỉ cần Windows) |
+| **M0 — Khung** | Repo, giấy phép, CI build **Linux amd64** (ưu tiên deploy Linux trước), binary chạy + trang "Hello", migration, lint/vet/test, godog | 1 tuần | Tải binary Linux từ CI chạy được trên Linux sạch, deploy thử lên 1 VPS (systemd) |
+| **M1 — Cài đặt + tách plugin** | **Giao thức plugin + SDK + Module Manager khởi động/dừng plugin; `vani-shop.exe` rỗng đăng ký được route + hook + biến thể "Web Shop"**; wizard 00:15 → 01:30: tự mở trình duyệt, tạo admin, chọn Web Shop, chọn theme | 3 tuần | Hết bước 01:30 trên **Linux** sạch (M1 chỉ cần Linux) |
 | **M2 — Plugin shop: sản phẩm** | Plugin `shop` (process riêng) mặc định bật; danh mục, sản phẩm + biến thể, upload + nén ảnh (media ở core) | 2,5 tuần | Bước 02:00 → 03:00 đạt thời gian |
 | **M3 — Bán hàng** | Giỏ, đặt hàng, COD/chuyển khoản/nhắn tin (mặc định theo quốc gia), quản lý đơn, thông báo | 2 tuần | Đặt được đơn và thấy trong admin |
 | **M4 — Theme** | 3 theme, tuỳ biến màu/logo, mobile, SEO | 2 tuần | Điểm Lighthouse mobile ≥ 90 |
-| **M5 — Hoàn thiện** | **Build + kiểm thử macOS/Linux (amd64, arm64)**, sao lưu/khôi phục, i18n vi/en, bảo mật (mục 7), tài liệu, kiểm thử tự động 11 bước | 1,5 tuần | Toàn bộ checklist mục 10 đạt |
+| **M5 — Hoàn thiện** | **Build + kiểm thử Windows (amd64), macOS (amd64, arm64)**, sao lưu/khôi phục, i18n vi/en, bảo mật (mục 7), tài liệu, kiểm thử tự động 11 bước | 1,5 tuần | Toàn bộ checklist mục 10 đạt |
 | **M6 — Phát hành v1.0** | Thử với 5 người dùng thật, sửa lỗi, trang giới thiệu, release, backlog kiểm thử và quét (docs/plan-deep-test.md) | 1 tuần | 4/5 người đạt ≤ 4:20 |
 
 Tổng ước lượng: **~13,5 tuần** (thêm biến thể, quốc tế hoá, plugin process riêng) cho 1 người làm toàn thời gian.
