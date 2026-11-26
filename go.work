@@ -2,6 +2,8 @@ go 1.25.7
 
 use (
 	./core
+	./plugins/payments
+	./plugins/support
 	./plugins/shop
 	./sdk
 )

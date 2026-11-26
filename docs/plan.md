@@ -39,7 +39,7 @@ Một CMS mã nguồn mở **đi theo triết lý của WordPress** nhưng viế
 | 00:25 | Open browser | Trình duyệt tự mở `http://localhost:8080/setup` | Tự mở trình duyệt (tắt được bằng cờ `--no-browser`), in link ra terminal | Trang setup hiện **< 1 giây** |
 | 00:40 | Create admin | Nhập tên, email, mật khẩu | Form 3 ô, kiểm tra mật khẩu mạnh, băm pbkdf2 | Xong trong **1 màn hình** |
 | 01:00 | Choose Web Shop | Chọn loại site: **Web Shop** (v1 chỉ có loại này, các loại khác hiện "sắp có") | Bộ khởi tạo (starter): tạo danh mục mẫu, trang Giới thiệu/Liên hệ, menu | 1 cú nhấp |
-| 01:30 | Choose theme | Chọn 1 trong 3 theme có ảnh xem trước | 3 theme dựng sẵn, xem trước bằng ảnh chụp | Đổi theme không mất dữ liệu |
+| 01:30 | Choose theme | Chọn 1 trong 5 theme có ảnh xem trước | 5 theme dựng sẵn (Aurora, Market, Minimal, Industrial, Flower & fruit), xem trước bằng ảnh chụp | Đổi theme không mất dữ liệu |
 | 02:00 | Add product | Nhập tên, giá, mô tả ngắn | Form sản phẩm tối giản, tiền tệ theo cấu hình | **≤ 4 ô bắt buộc** |
 | 03:00 | Upload image | Kéo-thả ảnh | Upload, **tự xoay theo EXIF, nén JPEG/WebP**, tạo thumbnail | Ảnh 8MB → < 900KB, xử lý **< 3 giây** |
 | 03:30 | Configure store | Tên shop, quốc gia, tiền tệ, cách nhận đơn (COD / chuyển khoản / nhắn tin) | Màn hình cấu hình 1 trang; mặc định theo quốc gia (VN: VND + VietQR + Zalo; nơi khác: tiền tệ địa phương + IBAN/thông tin ngân hàng + WhatsApp/Messenger) | Có mặc định cho mọi ô |
@@ -57,16 +57,16 @@ Có thêm một **bài kiểm tra tự động** (headless browser) chạy đủ
 - Cài đặt và wizard 11 bước như trên.
 - **Cửa hàng:** danh mục, sản phẩm (tên, giá, giá khuyến mãi, tồn kho, nhiều ảnh, mô tả), **biến thể (size/màu/tuỳ chọn) — bắt buộc v1.0**: mỗi tổ hợp có giá, tồn kho, SKU, ảnh riêng.
 - **Giỏ hàng + đặt hàng không cần tài khoản khách** (họ tên, SĐT, địa chỉ).
-- **Nhận đơn:** COD, chuyển khoản (VietQR cho VN, thông tin IBAN/SWIFT cho quốc tế), gửi đơn qua tin nhắn (Zalo/WhatsApp/Messenger/Telegram, link + nội dung soạn sẵn).
+- **Nhận đơn:** COD, chuyển khoản (VietQR cho VN, thông tin IBAN/SWIFT cho quốc tế), gửi đơn qua tin nhắn (Zalo/WhatsApp/Messenger/Telegram, link + nội dung soạn sẵn), thẻ Visa/Mastercard qua Stripe Checkout, PayPal qua PayPal Orders (mục 14).
 - **Quản trị:** đơn hàng (mới → xác nhận → đang giao → hoàn tất / huỷ), sản phẩm, danh mục, trang tĩnh, cấu hình, người dùng (admin/biên tập).
-- **Theme:** 3 theme dựng sẵn, mobile-first, tuỳ chỉnh màu/logo/font trong admin.
+- **Theme:** 5 theme dựng sẵn (Aurora, Market, Minimal; thêm Industrial và Flower & fruit cho xưởng linh kiện và shop hoa quả), mobile-first, tuỳ chỉnh màu/logo/font trong admin.
 - **Hook/plugin nội bộ:** API hook để các tính năng lõi tự đăng ký; plugin chạy process riêng qua giao thức plugin (mục 6c).
 - **SEO cơ bản:** URL đẹp, thẻ meta, sitemap.xml, Open Graph, schema.org Product.
 - **Sao lưu/khôi phục:** 1 nút xuất file `.zip` (DB + uploads), 1 nút khôi phục.
 - **Quốc tế hoá:** chuỗi giao diện qua file dịch (gettext-style JSON), kèm en + vi; cộng đồng thêm ngôn ngữ không cần sửa code; hỗ trợ RTL ở CSS (logical properties); tiền tệ ISO 4217, số/ngày theo locale; múi giờ cấu hình được.
 
 ### Chưa làm (để v2+)
-Thanh toán online (VNPay/MoMo/Stripe), nhiều người bán (marketplace), blog đầy đủ, chợ plugin/theme online, đa site, tài khoản khách hàng, mã giảm giá, vận chuyển tính phí tự động.
+Thanh toán online nội địa (VNPay/MoMo; thẻ và PayPal đã có từ mục 14), nhiều người bán (marketplace), blog đầy đủ, chợ plugin/theme online, đa site, tài khoản khách hàng, mã giảm giá, vận chuyển tính phí tự động.
 
 ---
 
@@ -77,7 +77,7 @@ Thanh toán online (VNPay/MoMo/Stripe), nhiều người bán (marketplace), blo
 ├── net/http (ServeMux 1.22+)         ← không framework web
 ├── html/template                     ← render theme phía server
 ├── SQLite (modernc.org/sqlite v1.50) ← không CGO, 1 file data/site.db
-├── embed                             ← nhúng admin UI + 3 theme mặc định + migration SQL
+├── embed                             ← nhúng admin UI + 5 theme mặc định + migration SQL
 └── data/
     ├── site.db                       ← toàn bộ nội dung
     ├── uploads/YYYY/MM/              ← ảnh đã nén
@@ -262,6 +262,7 @@ tools/vani-img/  (mục 8)
 ```
 - Trình duyệt chỉ áp dụng file đúng màn hình (file kia tải với độ ưu tiên thấp, không chặn hiển thị).
 - Mobile: thanh điều hướng dưới đáy, vùng chạm ≥ 44px, danh sách 1 cột, form full màn hình, bottom sheet thay popup.
+- Ngoại lệ đã chốt (2026-11-02): admin Shop trên PC dùng dock nổi ở đáy thay sidebar, theo yêu cầu của chủ shop; dock không che nội dung (chừa khoảng trống cuối trang, đã kiểm trong test trình duyệt).
 - Laptop: sidebar trái, bảng dữ liệu, kéo-thả nhiều cột, phím tắt.
 - Sửa giao diện điện thoại không ảnh hưởng laptop và ngược lại. Theme cũng theo quy ước 3 file này.
 
@@ -321,7 +322,7 @@ Chuẩn rút ra từ dự án FPT Market:
 | **M1 — Cài đặt + tách plugin** | **Giao thức plugin + SDK + Module Manager khởi động/dừng plugin; `vani-shop.exe` rỗng đăng ký được route + hook + biến thể "Web Shop"**; wizard 00:15 → 01:30: tự mở trình duyệt, tạo admin, chọn Web Shop, chọn theme | 3 tuần | Hết bước 01:30 trên **Linux** sạch (M1 chỉ cần Linux) |
 | **M2 — Plugin shop: sản phẩm** | Plugin `shop` (process riêng) mặc định bật; danh mục, sản phẩm + biến thể, upload + nén ảnh (media ở core) | 2,5 tuần | Bước 02:00 → 03:00 đạt thời gian |
 | **M3 — Bán hàng** | Giỏ, đặt hàng, COD/chuyển khoản/nhắn tin (mặc định theo quốc gia), quản lý đơn, thông báo | 2 tuần | Đặt được đơn và thấy trong admin |
-| **M4 — Theme** | 3 theme, tuỳ biến màu/logo, mobile, SEO | 2 tuần | Điểm Lighthouse mobile ≥ 90 |
+| **M4 — Theme** | 5 theme, tuỳ biến màu/logo, mobile, SEO | 2 tuần | Điểm Lighthouse mobile ≥ 90 |
 | **M5 — Hoàn thiện** | **Build + kiểm thử Windows (amd64), macOS (amd64, arm64)**, sao lưu/khôi phục, i18n vi/en, bảo mật (mục 7), tài liệu, kiểm thử tự động 11 bước | 1,5 tuần | Toàn bộ checklist mục 10 đạt |
 | **M6 — Phát hành v1.0** | Thử với 5 người dùng thật, sửa lỗi, trang giới thiệu, release, backlog kiểm thử và quét (docs/plan-deep-test.md) | 1 tuần | 4/5 người đạt ≤ 4:20 |
 
@@ -404,7 +405,7 @@ Feature: Webshop in 4 minutes 20 seconds
 | M1 Cài đặt + tách plugin | Xong | wizard, plugin process, handshake, tự khởi động lại |
 | M2 Sản phẩm + media | Xong | biến thể, ảnh dán/kéo thả, nén dưới 900 KB |
 | M3 Bán hàng | Xong | giỏ, thanh toán không tài khoản, COD / VietQR / tin nhắn, đơn hàng |
-| M4 Theme + SEO | Xong | 3 theme, SEO, llms.txt, .md, feed |
+| M4 Theme + SEO | Xong | 5 theme, SEO, llms.txt, .md, feed |
 | M5 Hoàn thiện | Xong (trừ trình duyệt 4:20 và Lighthouse) | bảo mật, sao lưu/khôi phục, xuất bản, hành trình 11 bước (HTTP), i18n vi/en, build 5 nền tảng, CI, tài liệu |
 | Core: người dùng và phân quyền | Xong | vai trò quản trị viên và biên tập viên, khoá tài khoản, kiểm tra quyền ở mọi trang quản trị (3316631) |
 | Core: trang và khối nội dung | Xong | bảng `content` (trang là type `page`), 6 loại khối, ảnh từ thư viện ở 800 px, Markdown `.md`, sitemap; gói `core/features/pages` và `core/features/blocks`; 15 kịch bản godog trong `pages.feature` |
@@ -432,6 +433,9 @@ Chưa làm và ghi nhận: bản Playwright của hành trình 4:20; autocert (d
 **Đã quyết định:**
 - Lỗi giá và tồn kho: **đã sửa** (`feea7eb`). Cách tính được giải thích ngay trong form sản phẩm, nút **[?]**.
 - **SMTP có ô cấu hình tuỳ ý** trong quản trị: máy chủ, cổng, kiểu bảo mật (không mã hoá / STARTTLS / TLS), tài khoản, mật khẩu (mã hoá khi lưu), tên và địa chỉ người gửi, nút **gửi thử**. Không cố định nhà cung cấp. Dùng cho: quên mật khẩu, thông báo đơn hàng cho chủ shop, mời người dùng mới.
+- **Thanh toán thẻ và PayPal (2026-11-02):** làm sẵn, thay cho mục "chưa làm" về Stripe. Thẻ Visa/Mastercard đi qua Stripe Checkout, PayPal qua PayPal Orders v2; khách trả tiền trên trang của nhà cung cấp, shop không nhận số thẻ. Đơn chỉ thành "đã thanh toán" khi nhà cung cấp xác nhận: Stripe qua webhook có chữ ký (`/pay/stripe/webhook`, sự kiện `checkout.session.completed`) hoặc khi khách quay về và API xác nhận; PayPal khi capture thành công. Khoá nhà cung cấp và chế độ sandbox/live nằm ở module Thanh toán (Quản trị → Thanh toán); shop chỉ chọn bật thẻ/PayPal. Phần này đã tách sang module riêng, xem mục tiếp theo. Còn lại: khoá bí mật lưu thô trong bảng settings (chưa mã hoá như SMTP), chưa có webhook PayPal, chưa thử với tài khoản thật; danh sách tiền tệ PayPal trong `payments.go` cần đối chiếu với PayPal trước khi bật live (`plugins/payments/pay/pay_test.go`, `core/tests/features/shop_payments.feature`).
+- **Module Thanh toán tách riêng (2026-11-02):** `plugins/payments` là plugin độc lập, giữ khoá Stripe và PayPal, luồng thanh toán và webhook. Shop gửi sự kiện `payment.requested` (mã đơn, số tiền, token, đường dẫn quay về) và nhận `payment.paid` để đánh dấu đơn đã trả. Module khác làm theo cùng cách: đăng ký hook `payment.paid`, gửi `payment.requested`. Phương thức sẵn sàng được ghi ở bảng settings (owner `payments`, khoá `methods`) để module khác đọc. Hạ tầng thêm vào core: `sdk.Plugin.Webhook` (route không cần token form, plugin tự kiểm chữ ký) và sự kiện của plugin được chuyển thành hook cho plugin đã đăng ký tên đó. Còn lại: chưa có webhook PayPal; staticcheck chưa chạy được vì Go runtime crash trên máy phát triển.
+- **Chăm sóc khách hàng (2026-11-02):** `plugins/support` là module độc lập: form liên hệ `/ho-tro/lien-he` (ô bẫy spam; cần email hoặc điện thoại), chat web `/ho-tro/chat` (khách nhận diện bằng cookie bí mật; trang chat hỏi tin mới mỗi 3 giây), trang chính sách sửa được trong admin `/ho-tro/chinh-sach/{slug}` (returns, shipping, privacy, terms), hộp thư và trả lời chat ở `/admin/support`. Đường dẫn có tiền tố `/ho-tro/` để không che trang người dùng tạo cùng slug. Widget chat nổi góc phải dưới trên mọi trang công khai: plugin khai báo script bằng `sdk.Plugin.Script`, core chèn vào `site.html`; widget dùng shadow DOM. Còn lại: chưa có email báo tin mới; chưa xem trên trình duyệt thật.
 - **Chữ ký số Windows:** chưa có chứng chỉ. Khi phát hành, file `.exe` chưa ký sẽ bị SmartScreen cảnh báo. Đưa vào kế hoạch phát hành: mua chứng chỉ ký mã hoặc chấp nhận cảnh báo và ghi rõ trong hướng dẫn.
 - **GitHub:** chưa tạo repo. CI sẽ chạy khi repo được đẩy lên.
 - **Tài liệu tiếng Việt:** chưa cần.

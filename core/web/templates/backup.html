@@ -1,6 +1,5 @@
-{{define "backup.html"}}{{template "head" .}}
+{{define "backup.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  {{if .Admin}}<p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>{{end}}
   <h1>{{t .L .Title}}</h1>
   {{if .Message}}<p class="{{if .Error}}error{{else}}ok{{end}}" role="status">{{t .L .Message}}</p>{{end}}
   {{if .Staged}}<p class="hint">{{t .L "backup.waiting"}}</p>{{end}}
@@ -17,8 +16,8 @@
     <form method="post" action="{{if .Admin}}/admin/backup/restore{{else}}/setup/restore{{end}}" enctype="multipart/form-data">
       <label>{{t .L "backup.file"}} <input type="file" name="file" accept=".zip,application/zip" required></label>
       <label class="radio"><input type="checkbox" name="confirm" value="1" required> {{t .L "backup.confirm"}}</label>
-      <button>{{t .L "backup.restore.button"}}</button>
+      <button class="danger">{{t .L "backup.restore.button"}}</button>
     </form>
   </section>
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

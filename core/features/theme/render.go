@@ -58,6 +58,10 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 		image = base + image
 	}
 	logo := get("logo")
+	var plugScripts []string
+	if e.Scripts != nil {
+		plugScripts = e.Scripts()
+	}
 
 	ld := []any{
 		map[string]any{"@context": "https://schema.org", "@type": "WebSite", "name": site, "url": base + "/"},
@@ -93,7 +97,7 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 		"L": lang, "Title": title, "FullTitle": full, "Description": p.Description, "NoIndex": p.NoIndex,
 		"Canonical": base + r.URL.Path, "OGType": ogType, "SiteName": site, "Image": image, "Theme": id,
 		"Accent": template.CSS(accent), "Font": template.CSS(font), "JSONLD": scripts, "Logo": logo,
-		"Nav": nav, "Header": header, "Footer": footer, "Path": web.PagePath(r), "Breadcrumbs": p.Breadcrumbs, "Body": template.HTML(p.Body), "Year": time.Now().Year(),
+		"Nav": nav, "Header": header, "Footer": footer, "Path": web.PagePath(r), "Breadcrumbs": p.Breadcrumbs, "Section": p.Section, "Body": template.HTML(p.Body), "Scripts": plugScripts, "Year": time.Now().Year(),
 	})
 	if err != nil {
 		return http.StatusInternalServerError, "text/plain; charset=utf-8", []byte("template error\n")

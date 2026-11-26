@@ -28,6 +28,7 @@ import (
 	"github.com/vanicms/vanicms/core/shared/hooks"
 	"github.com/vanicms/vanicms/core/shared/sqlitex"
 	"github.com/vanicms/vanicms/core/web"
+	"github.com/vanicms/vanicms/sdk"
 )
 
 // App is one site.
@@ -40,6 +41,30 @@ type App struct {
 	stopJanitor context.CancelFunc // ends the trash cleanup started by New
 	Restart     chan struct{}      // receives a value when the Module Manager asks for a restart
 	closeOnce   sync.Once
+}
+
+// adminNav builds the admin frame's data for a request: the signed-in user's name, the sections the user's role may
+// open, and the plugin links the role may open.
+func adminNav(db *sql.DB, pm *plugins.Manager) func(*http.Request) web.AdminNav {
+	return func(r *http.Request) web.AdminNav {
+		id := auth.UserID(r, db)
+		if id == 0 {
+			return web.AdminNav{}
+		}
+		role := auth.Role(r, db, id)
+		nav := web.AdminNav{Signed: true,
+			CanContent: sdk.RoleCan(role, sdk.CapEditContent), CanMedia: sdk.RoleCan(role, sdk.CapUploadMedia),
+			CanPlugins: sdk.RoleCan(role, sdk.CapManagePlugins), CanSettings: sdk.RoleCan(role, sdk.CapManageSettings),
+			CanUsers: sdk.RoleCan(role, sdk.CapManageUsers), CanBackup: sdk.RoleCan(role, sdk.CapManageBackup)}
+		_ = db.QueryRowContext(r.Context(), `SELECT name FROM users WHERE id = ?`, id).Scan(&nav.Name)
+		nav.Initials = web.Initials(nav.Name)
+		for _, l := range pm.AdminLinks() {
+			if l.Cap == "" || sdk.RoleCan(role, l.Cap) {
+				nav.Links = append(nav.Links, l)
+			}
+		}
+		return nav
+	}
 }
 
 // New prepares dataDir, migrates, starts plugins from pluginsDir and builds the router.
@@ -81,7 +106,8 @@ func New(dataDir, pluginsDir, version string) (*App, error) {
 	web.Locale = func(r *http.Request) string {
 		return i18n.FromRequest(r, settings.Get(r.Context(), db, "core", "locale", i18n.Default))
 	}
-	eng := &theme.Engine{DB: db, DataDir: dataDir, Nav: pm.Nav,
+	web.Admin = adminNav(db, pm)
+	eng := &theme.Engine{DB: db, DataDir: dataDir, Nav: pm.Nav, Scripts: pm.Scripts,
 		Menu: func(ctx context.Context, position string) []theme.MenuNode { return menu.Tree(ctx, db, position) }}
 	pm.Render = eng.Render
 	if err := pm.StartAll(); err != nil {

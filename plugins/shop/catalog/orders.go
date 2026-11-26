@@ -22,8 +22,9 @@ import (
 type Order struct {
 	ID                                               int64
 	Code, Token, Name, Phone, Address, Note, Payment string
-	Status, Currency, Created                        string
-	Total                                            int64
+	Status, Currency, Created, Coupon, Staff         string
+	PaidAt, PayRef                                   string // card or PayPal: when the provider confirmed it, and its reference
+	Total, Discount, Shipping                        int64
 	Lines                                            []Line
 }
 
@@ -60,8 +61,18 @@ func (s *Shop) checkoutRender(w http.ResponseWriter, r *http.Request, status int
 	if form == nil {
 		form = url.Values{}
 	}
-	page(w, r, status, "checkout", map[string]any{"Lines": lines, "Total": total(lines),
-		"Cur": s.CurrencyFor(r), "S": st, "F": form, "Errors": errs}, sdk.Page{Title: "shop.checkout.title", NoIndex: true})
+	pr, _ := priceOrder(total(lines), nil, st, today())
+	if code := form.Get("coupon"); code != "" { // the totals show the coupon as the shopper types it
+		c, err := findCoupon(ctx, s.DB, code)
+		if err == nil {
+			pr, err = priceOrder(total(lines), c, st, today())
+		}
+		if key := couponError(err); key != "" {
+			errs = append(errs, key)
+		}
+	}
+	page(w, r, status, "checkout", map[string]any{"Lines": lines, "Total": pr.Total, "Pricing": pr,
+		"Cur": s.CurrencyFor(r), "S": st, "F": form, "Errors": errs}, sdk.Page{Title: "shop.checkout.title", NoIndex: true, Section: s.shopSection(r.Context())})
 }
 
 func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
@@ -89,7 +100,7 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 	if f("address") == "" || len(f("address")) > 400 {
 		errs = append(errs, "shop.err.address")
 	}
-	if !(pay == "cod" && st.COD || pay == "bank" && st.Bank || pay == "message" && st.Message) {
+	if !(pay == "cod" && st.COD || pay == "bank" && st.Bank || pay == "message" && st.Message || st.payReady(pay, st.Currency)) {
 		errs = append(errs, "shop.err.payment")
 	}
 	if len(errs) > 0 {
@@ -97,14 +108,20 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cart := cartID(w, r, false)
-	o, err := s.placeOrder(ctx, cart, Order{Name: f("name"), Phone: f("phone"), Address: f("address"), Note: f("note"), Payment: pay, Currency: st.Currency})
+	o, err := s.placeOrder(ctx, cart, Order{Name: f("name"), Phone: f("phone"), Address: f("address"), Note: f("note"), Payment: pay, Currency: st.Currency, Coupon: f("coupon")})
 	switch {
 	case errors.Is(err, errStock):
 		s.checkoutRender(w, r, http.StatusConflict, r.PostForm, []string{"shop.err.stock"})
 		return
+	case couponError(err) != "":
+		s.checkoutRender(w, r, http.StatusUnprocessableEntity, r.PostForm, []string{couponError(err)})
+		return
 	case err != nil:
 		http.Error(w, "Could not place the order", http.StatusInternalServerError)
 		return
+	}
+	if o.Payment == "card" || o.Payment == "paypal" {
+		s.requestPayment(o)
 	}
 	http.Redirect(w, r, "/shop/order/"+o.Code+"?t="+o.Token, http.StatusSeeOther)
 }
@@ -112,7 +129,8 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 // placeOrder turns the cart into an order in one transaction: checks and decrements stock, copies prices, empties the cart.
 func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, error) {
 	// The level is read before the transaction opens: a read on the pool while it is open can wait for it forever.
-	level := int64(s.StoreSettings(ctx).LowStock)
+	st := s.StoreSettings(ctx)
+	level := int64(st.LowStock)
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return o, err
@@ -140,9 +158,28 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 	}
 	tok := make([]byte, 16)
 	_, _ = rand.Read(tok)
-	o.Code, o.Token, o.Total = randomCode(8), hex.EncodeToString(tok), total(lines)
-	res, err := tx.ExecContext(ctx, `INSERT INTO shop_orders (code, view_token, customer_name, phone, address, note, payment, currency, total)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, o.Code, o.Token, o.Name, o.Phone, o.Address, o.Note, o.Payment, o.Currency, o.Total)
+	coupon, err := findCoupon(ctx, tx, o.Coupon)
+	if err != nil {
+		return o, err
+	}
+	pr, err := priceOrder(total(lines), coupon, st, today())
+	if err != nil {
+		return o, err
+	}
+	if coupon != nil {
+		// The count is checked and taken in one statement, so two orders cannot both take the last use.
+		res, err := tx.ExecContext(ctx, `UPDATE shop_coupons SET uses = uses + 1 WHERE id = ? AND (max_uses = 0 OR uses < max_uses)`, coupon.ID)
+		if err != nil {
+			return o, err
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return o, ErrCouponUsedUp
+		}
+	}
+	o.Code, o.Token, o.Total = randomCode(8), hex.EncodeToString(tok), pr.Total
+	o.Discount, o.Shipping, o.Coupon = pr.Discount, pr.Shipping, pr.Coupon
+	res, err := tx.ExecContext(ctx, `INSERT INTO shop_orders (code, view_token, customer_name, phone, address, note, payment, currency, total, discount, shipping, coupon)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, o.Code, o.Token, o.Name, o.Phone, o.Address, o.Note, o.Payment, o.Currency, o.Total, o.Discount, o.Shipping, o.Coupon)
 	if err != nil {
 		return o, err
 	}
@@ -170,8 +207,8 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 
 func (s *Shop) loadOrder(ctx context.Context, where string, arg any) (Order, error) {
 	var o Order
-	err := s.DB.QueryRowContext(ctx, `SELECT id, code, view_token, customer_name, phone, address, note, payment, status, currency, total, created_at
-		FROM shop_orders WHERE `+where, arg).Scan(&o.ID, &o.Code, &o.Token, &o.Name, &o.Phone, &o.Address, &o.Note, &o.Payment, &o.Status, &o.Currency, &o.Total, &o.Created)
+	err := s.DB.QueryRowContext(ctx, `SELECT id, code, view_token, customer_name, phone, address, note, payment, status, currency, total, discount, shipping, coupon, created_at, staff_note, paid_at, pay_ref
+		FROM shop_orders WHERE `+where, arg).Scan(&o.ID, &o.Code, &o.Token, &o.Name, &o.Phone, &o.Address, &o.Note, &o.Payment, &o.Status, &o.Currency, &o.Total, &o.Discount, &o.Shipping, &o.Coupon, &o.Created, &o.Staff, &o.PaidAt, &o.PayRef)
 	if err != nil {
 		return o, err
 	}
@@ -208,7 +245,8 @@ func (s *Shop) orderPage(w http.ResponseWriter, r *http.Request) {
 	st := s.StoreSettings(r.Context())
 	cur := CurrencyOf(o.Currency).In(sdk.FormatOf(r))
 	page(w, r, http.StatusOK, "order", map[string]any{"O": o, "Cur": cur, "S": st,
-		"BankName": bankName(st.BankBIN), "MsgLink": messageLink(st, o, cur)}, sdk.Page{Title: "Order " + o.Code, NoIndex: true})
+		"BankName": bankName(st.BankBIN), "MsgLink": messageLink(st, o, cur),
+		"PayReady": st.payReady(o.Payment, o.Currency), "PayFailed": r.URL.Query().Get("pay") == "failed"}, sdk.Page{Title: "Order " + o.Code, NoIndex: true, Section: s.shopSection(r.Context())})
 }
 
 func (s *Shop) orderQR(w http.ResponseWriter, r *http.Request) {

@@ -1,9 +1,8 @@
-{{define "plugins_restarting.html"}}{{template "head" .}}
+{{define "plugins_restarting.html"}}{{template "admin_head" .}}
 <main class="home wide" data-restart data-target="/admin/plugins">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p id="restart-wait">{{t .L "plugins.restart.wait"}}</p>
   <p id="restart-timeout" class="error" hidden>{{t .L "plugins.restart.timeout"}}</p>
 </main>
 <script src="/assets/restart.js?v={{v}}" defer></script>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

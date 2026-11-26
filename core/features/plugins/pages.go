@@ -105,3 +105,15 @@ func (m *Manager) Index(ctx context.Context) []sdk.Entry {
 	}
 	return out
 }
+
+// Scripts lists the scripts of the running plugins that every public page loads (see sdk.Plugin.Script).
+func (m *Manager) Scripts() []string {
+	live := m.live()
+	var out []string
+	for _, p := range m.list {
+		if live[p.manifest().ID] {
+			out = append(out, p.Manifest.Scripts...)
+		}
+	}
+	return out
+}

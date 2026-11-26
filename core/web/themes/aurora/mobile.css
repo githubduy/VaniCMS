@@ -1,1 +1,12 @@
 .grid { grid-template-columns: 1fr 1fr; gap: .75rem; }
+
+/* Phones: the public header wraps and every link is a 44px tap target. */
+
+.site-header .inner { flex-wrap: wrap; row-gap: .25rem; }
+.brand-name, .site-nav a, .langs a, .site-footer-nav a {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+.site-nav ul { flex-wrap: wrap; gap: 0 1rem; }
+.langs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .25rem; margin-inline-start: auto; }
+.langs a { padding-inline: .5rem; }
+.site-footer-nav ul { gap: 0 1.25rem; }

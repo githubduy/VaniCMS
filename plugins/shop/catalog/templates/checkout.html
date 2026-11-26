@@ -1,3 +1,10 @@
+{{define "pricing"}}<dl class="pricing">
+  <div><dt>{{t .L "shop.subtotal"}}</dt><dd>{{money .Cur .Pricing.Subtotal}}</dd></div>
+  {{if .Pricing.Discount}}<div><dt>{{t .L "shop.coupon.discount"}} {{.Pricing.Coupon}}</dt><dd>−{{money .Cur .Pricing.Discount}}</dd></div>{{end}}
+  <div><dt>{{t .L "shop.shipping"}}</dt><dd>{{if .Pricing.Shipping}}{{money .Cur .Pricing.Shipping}}{{else}}{{t .L "shop.shipping.free"}}{{end}}</dd></div>
+</dl>
+<p class="price">{{t .L "shop.total"}} {{money .Cur .Pricing.Total}}</p>{{end}}
+
 {{define "cart"}}
 <div class="page">
   <p><a href="/shop">{{t .L "shop.cart.continue"}}</a></p>
@@ -9,7 +16,7 @@
       <td><input name="qty_{{.VariantID}}" type="number" min="0" max="99" value="{{.Qty}}" aria-label="{{t $.L "shop.cart.quantityof"}} {{.Name}}" style="width:5em"></td>
       <td>{{money $.Cur .Sub}}</td></tr>{{end}}
     </tbody></table>
-    <p class="price">{{t .L "shop.total"}} {{money .Cur .Total}}</p>
+    {{template "pricing" .}}
     <div class="actions"><button class="secondary">{{t .L "shop.cart.update"}}</button><a class="button" href="/shop/checkout">{{t .L "shop.cart.checkout"}}</a></div>
   </form>
   {{end}}
@@ -26,14 +33,17 @@
     <label>{{t .L "shop.checkout.phone"}} <input name="phone" required type="tel" autocomplete="tel" value="{{.F.Get "phone"}}"></label>
     <label>{{t .L "shop.checkout.address"}} <textarea name="address" required rows="2" autocomplete="street-address">{{.F.Get "address"}}</textarea></label>
     <label>{{t .L "shop.checkout.note"}} <input name="note" value="{{.F.Get "note"}}"></label>
+    <label>{{t .L "shop.coupon.label"}} <input name="coupon" value="{{.F.Get "coupon"}}" autocomplete="off" style="text-transform:uppercase"></label>
     <label class="hp" aria-hidden="true">{{t .L "shop.checkout.website"}} <input name="website" tabindex="-1" autocomplete="off"></label>
     <fieldset><legend>{{t .L "shop.checkout.payment"}}</legend>
       {{if .S.COD}}<label class="radio"><input type="radio" name="payment" value="cod" required {{if eq (.F.Get "payment") "cod"}}checked{{end}}> {{t .L "shop.pay.cod"}}</label>{{end}}
       {{if .S.Bank}}<label class="radio"><input type="radio" name="payment" value="bank" required {{if eq (.F.Get "payment") "bank"}}checked{{end}}> {{t .L "shop.pay.bank"}}</label>{{end}}
       {{if .S.Message}}<label class="radio"><input type="radio" name="payment" value="message" required {{if eq (.F.Get "payment") "message"}}checked{{end}}> {{t .L "shop.pay.message"}} ({{.S.MsgApp}})</label>{{end}}
+      {{if .S.CardReady}}<label class="radio"><input type="radio" name="payment" value="card" required {{if eq (.F.Get "payment") "card"}}checked{{end}}> {{t .L "shop.pay.card"}}</label>{{end}}
+      {{if .S.PayPalReady}}<label class="radio"><input type="radio" name="payment" value="paypal" required {{if eq (.F.Get "payment") "paypal"}}checked{{end}}> {{t .L "shop.pay.paypal"}}</label>{{end}}
     </fieldset>
     <ul class="rows">{{range .Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
-    <p class="price">{{t .L "shop.total"}} {{money .Cur .Total}}</p>
+    {{template "pricing" .}}
     <button>{{t .L "shop.checkout.place"}}</button>
   </form>
 </div>
@@ -44,6 +54,11 @@
   <h1>{{t .L "shop.order.thanks"}} {{.O.Name}}</h1>
   <p>{{.O.Code}} · {{t .L "shop.order.status"}} {{t .L (printf "shop.status.%s" .O.Status)}} · {{t .L "shop.order.keep"}}</p>
   <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
+  <dl class="pricing">
+    <div><dt>{{t .L "shop.subtotal"}}</dt><dd>{{money .Cur (subtotal .O.Total .O.Shipping .O.Discount)}}</dd></div>
+    {{if .O.Discount}}<div><dt>{{t .L "shop.coupon.discount"}} {{.O.Coupon}}</dt><dd>−{{money .Cur .O.Discount}}</dd></div>{{end}}
+    <div><dt>{{t .L "shop.shipping"}}</dt><dd>{{if .O.Shipping}}{{money .Cur .O.Shipping}}{{else}}{{t .L "shop.shipping.free"}}{{end}}</dd></div>
+  </dl>
   <p class="price">{{t .L "shop.total"}} {{money .Cur .O.Total}}</p>
   {{if eq .O.Payment "cod"}}<p>{{t .L "shop.order.payment"}} <strong>{{t .L "shop.pay.cod"}}</strong>. {{t .L "shop.order.prepare"}} {{money .Cur .O.Total}}.</p>{{end}}
   {{if eq .O.Payment "bank"}}
@@ -54,6 +69,14 @@
       <p>{{t .L "shop.bank.bank"}} <strong>{{.BankName}}</strong><br>{{t .L "shop.bank.account"}} <strong>{{.S.BankAccount}}</strong><br>{{t .L "shop.checkout.name"}}: <strong>{{.S.BankHolder}}</strong><br>
       {{t .L "shop.bank.amount"}} <strong>{{money .Cur .O.Total}}</strong><br>{{t .L "shop.bank.message"}} <strong>{{.O.Code}}</strong></p>
     {{else}}<p style="white-space:pre-line">{{.S.BankDetails}}</p><p>{{t .L "shop.bank.message"}} <strong>{{.O.Code}}</strong></p>{{end}}
+  {{end}}
+  {{if or (eq .O.Payment "card") (eq .O.Payment "paypal")}}
+    {{if .O.PaidAt}}<p class="ok" role="status">{{t .L "shop.order.paidok"}}</p>
+    {{else}}
+      {{if .PayFailed}}<p class="error" role="alert">{{t .L "shop.pay.failed"}}</p>{{end}}
+      {{if .PayReady}}<form method="post" action="/pay/shop/{{.O.Code}}/start?t={{.O.Token}}"><button>{{t .L "shop.order.paynow"}} {{money .Cur .O.Total}}</button></form>
+      {{else}}<p>{{t .L "shop.order.paylater"}}</p>{{end}}
+    {{end}}
   {{end}}
   {{if and (eq .O.Payment "message") .MsgLink}}<p><a class="button" href="{{.MsgLink}}" rel="noopener" target="_blank">{{t .L "shop.order.msgsend"}} {{.S.MsgApp}}</a></p>{{end}}
   <p><a href="/shop">{{t .L "shop.order.backshop"}}</a></p>

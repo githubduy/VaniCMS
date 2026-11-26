@@ -68,7 +68,19 @@ func (s *Shop) Lines(ctx context.Context, q interface {
 		}
 		out = append(out, l)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	ids := make([]int64, 0, len(out))
+	for _, l := range out {
+		ids = append(ids, l.ProductID)
+	}
+	tiers, err := loadTiers(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
+	applyTiers(out, tiers)
+	return out, nil
 }
 
 func total(lines []Line) int64 {
@@ -136,6 +148,7 @@ func (s *Shop) cartPage(w http.ResponseWriter, r *http.Request) {
 		lines, _ = s.Lines(ctx, s.DB, cart)
 	}
 	st := s.StoreSettings(ctx)
-	page(w, r, http.StatusOK, "cart", map[string]any{"Lines": lines, "Total": total(lines), "Cur": s.CurrencyFor(r), "S": st},
-		sdk.Page{Title: "shop.cart.title", NoIndex: true})
+	pr, _ := priceOrder(total(lines), nil, st, today()) // shipping is an estimate here; the coupon is applied at checkout
+	page(w, r, http.StatusOK, "cart", map[string]any{"Lines": lines, "Total": pr.Total, "Pricing": pr, "Cur": s.CurrencyFor(r), "S": st},
+		sdk.Page{Title: "shop.cart.title", NoIndex: true, Section: s.shopSection(r.Context())})
 }

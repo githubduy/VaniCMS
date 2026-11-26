@@ -1,0 +1,19 @@
+{
+  "payments.admin.title": "Payments",
+  "payments.admin.back": "← Back to the dashboard",
+  "payments.admin.intro": "Card (Visa, Mastercard through Stripe) and PayPal. Every module that sells something uses these keys. A saved secret is never shown again.",
+  "payments.admin.saved": "Saved.",
+  "payments.admin.save": "Save",
+  "payments.admin.card": "Cards (Visa, Mastercard)",
+  "payments.admin.stripekey": "Stripe secret key",
+  "payments.admin.stripehook": "Stripe webhook secret",
+  "payments.admin.stripe.hint": "In Stripe, add this webhook URL for the checkout.session.completed event:",
+  "payments.admin.paypal": "PayPal",
+  "payments.admin.paypalid": "PayPal client ID",
+  "payments.admin.paypalsecret": "PayPal secret",
+  "payments.admin.paypalmode": "Mode",
+  "payments.admin.paypal.sandbox": "Sandbox (test)",
+  "payments.admin.paypal.live": "Live (real money)",
+  "payments.err.stripekey": "The Stripe secret key starts with sk_ or rk_. A publishable key (pk_) is not enough.",
+  "payments.err.paypal": "PayPal needs both the client ID and the secret."
+}

@@ -5,7 +5,59 @@
 <link rel="stylesheet" href="/assets/base.css?v={{v}}">
 <link rel="stylesheet" href="/assets/mobile.css?v={{v}}" media="(max-width: 767px)">
 <link rel="stylesheet" href="/assets/desktop.css?v={{v}}" media="(min-width: 768px)">
+<link rel="stylesheet" href="/assets/admin/base.css?v={{v}}">
+<link rel="stylesheet" href="/assets/admin/mobile.css?v={{v}}" media="(max-width: 767px)">
+<link rel="stylesheet" href="/assets/admin/desktop.css?v={{v}}" media="(min-width: 768px)">
 </head><body>
 <nav class="langs" aria-label="{{t .L "site.language"}}">{{range langs}}<a href="/language?to={{.}}&amp;back={{$.Path}}"{{if eq . $.L}} aria-current="true"{{end}}>{{t . (printf "lang.%s" .)}}</a> {{end}}</nav>
 {{end}}
 {{define "foot"}}</body></html>{{end}}
+
+{{/* The admin frame: a sidebar menu grouped by area, a top bar with the breadcrumb, the language switch and the
+     account menu, and a footer. Without a signed-in user (a restore in progress) the page is drawn without it. */}}
+{{define "admin_head"}}{{template "head" .}}{{if .Nav.Signed}}
+<div class="admin-shell">
+<aside class="admin-side">
+  <a class="admin-brand" href="/admin"><img class="admin-logo" src="/assets/logo.svg?v={{v}}" alt="" width="32" height="32">VaniCMS</a>
+  <nav class="admin-nav" aria-label="{{t .L "admin.menu"}}">
+    <a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>{{icon "dashboard"}}<span>{{t .L "admin.dashboard"}}</span></a>
+    {{if .Nav.Links}}<p class="admin-group">{{t .L "admin.group.store"}}</p>
+    {{range .Nav.Links}}<a href="{{.URL}}"{{if under $.Path .URL}} aria-current="page"{{end}}>{{icon (linkIcon .URL)}}<span>{{t $.L .Name}}</span></a>
+    {{end}}{{end}}
+    {{if or .Nav.CanContent .Nav.CanMedia}}<p class="admin-group">{{t .L "admin.group.content"}}</p>{{end}}
+    {{if .Nav.CanContent}}<a href="/admin/pages"{{if under .Path "/admin/pages"}} aria-current="page"{{end}}>{{icon "pages"}}<span>{{t .L "pages.title"}}</span></a>
+    <a href="/admin/menus"{{if under .Path "/admin/menus"}} aria-current="page"{{end}}>{{icon "menus"}}<span>{{t .L "admin.nav.menus"}}</span></a>{{end}}
+    {{if .Nav.CanMedia}}<a href="/admin/media"{{if under .Path "/admin/media"}} aria-current="page"{{end}}>{{icon "photos"}}<span>{{t .L "media.title"}}</span></a>{{end}}
+    {{if or .Nav.CanSettings .Nav.CanPlugins}}<p class="admin-group">{{t .L "admin.group.website"}}</p>{{end}}
+    {{if .Nav.CanSettings}}<a href="/admin/appearance"{{if under .Path "/admin/appearance"}} aria-current="page"{{end}}>{{icon "appearance"}}<span>{{t .L "admin.appearance"}}</span></a>{{end}}
+    {{if .Nav.CanPlugins}}<a href="/admin/plugins"{{if under .Path "/admin/plugins"}} aria-current="page"{{end}}>{{icon "plugins"}}<span>{{t .L "plugins.title"}}</span></a>{{end}}
+    {{if or .Nav.CanSettings .Nav.CanUsers .Nav.CanBackup}}<p class="admin-group">{{t .L "admin.group.system"}}</p>{{end}}
+    {{if .Nav.CanSettings}}<a href="/admin/settings"{{if under .Path "/admin/settings"}} aria-current="page"{{end}}>{{icon "settings"}}<span>{{t .L "admin.nav.settings"}}</span></a>
+    <a href="/admin/mail"{{if under .Path "/admin/mail"}} aria-current="page"{{end}}>{{icon "email"}}<span>{{t .L "mail.title"}}</span></a>{{end}}
+    {{if .Nav.CanUsers}}<a href="/admin/users"{{if under .Path "/admin/users"}} aria-current="page"{{end}}>{{icon "users"}}<span>{{t .L "users.title"}}</span></a>{{end}}
+    {{if .Nav.CanBackup}}<a href="/admin/backup"{{if under .Path "/admin/backup"}} aria-current="page"{{end}}>{{icon "backup"}}<span>{{t .L "admin.nav.backup"}}</span></a>{{end}}
+  </nav>
+  <div class="admin-side-foot">
+    <a href="/">{{icon "external"}}<span>{{t .L "admin.viewsite"}}</span></a>
+    <span>VaniCMS {{v}}</span>
+  </div>
+</aside>
+<div class="admin-main">
+<header class="admin-top">
+  <nav class="admin-crumbs" aria-label="{{t .L "site.breadcrumb"}}"><a href="/admin">{{t .L "admin.crumb"}}</a><span aria-hidden="true">›</span><span>{{t .L .Title}}</span></nav>
+  <div class="admin-tools">
+    <nav class="admin-langs" aria-label="{{t .L "site.language"}}">{{range langs}}<a href="/language?to={{.}}&amp;back={{$.Path}}" lang="{{.}}" title="{{t . (printf "lang.%s" .)}}"{{if eq . $.L}} aria-current="true"{{end}}>{{upper .}}</a>{{end}}</nav>
+    <details class="admin-account">
+      <summary aria-label="{{t .L "admin.account"}}"><span class="admin-avatar" aria-hidden="true">{{.Nav.Initials}}</span><span class="admin-name">{{.Nav.Name}}</span>{{icon "chevron"}}</summary>
+      <div class="admin-account-menu">
+        <a href="/">{{icon "external"}}<span>{{t .L "admin.viewsite"}}</span></a>
+        <form method="post" action="/logout"><button>{{icon "logout"}}<span>{{t .L "admin.logout"}}</span></button></form>
+      </div>
+    </details>
+  </div>
+</header>
+{{end}}{{end}}
+{{define "admin_foot"}}{{if .Nav.Signed}}<footer class="admin-foot"><span>VaniCMS {{v}}</span><a href="/">{{t .L "admin.viewsite"}}</a></footer>
+</div>
+</div>
+{{end}}{{template "foot"}}{{end}}

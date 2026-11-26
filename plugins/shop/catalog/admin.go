@@ -18,17 +18,30 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Translations(Strings)
 	p.Nav("shop.nav", "/shop")
 	p.Nav("shop.cart", "/shop/cart")
-	p.Home("/shop")
+	p.Home("/shop/_front") // the site home shows the shop front page without the shop navigation
 	p.Index(s.Index)
 	p.Checks(s.Checks)
 	p.OnHook("setup.variant", s.starterCategories)
+	p.OnHook("payment.paid", s.paymentPaid)
 	p.Handle("GET /products.json", s.productsJSON)
 	p.AdminLinkFor(sdk.CapManageOrders, "shop.admin.orders", "/admin/shop/orders")
 	p.AdminLinkFor(sdk.CapManageShop, "shop.admin.products", "/admin/shop/products")
 	p.AdminLinkFor(sdk.CapManageSettings, "shop.admin.store", "/admin/shop/settings")
 	p.Handle("GET /shop", s.publicList)
+	p.Handle("GET /shop/_front", s.publicList)
 	p.Handle("GET /shop/category/{slug}", s.publicCategory)
 	p.Handle("GET /shop/search", s.publicSearch)
+	p.Handle("GET /admin/shop/assets/{name}", s.assets)
+	p.Handle("GET /admin/shop/quote", s.admin(sdk.CapManageShop, s.quoteGet))
+	p.Handle("POST /admin/shop/quote", s.admin(sdk.CapManageShop, s.quotePost))
+	p.AdminLinkFor(sdk.CapManageShop, "shop.quote.title", "/admin/shop/quote")
+	p.Handle("GET /admin/shop/sample/{file}", s.admin(sdk.CapManageShop, s.samplePhoto))
+	p.Handle("POST /admin/shop/products/{id}/duplicate", s.admin(sdk.CapManageShop, s.adminDuplicate))
+	p.Handle("POST /admin/shop/orders/{id}/note", s.admin(sdk.CapManageOrders, s.adminOrderNote))
+	p.Handle("GET /admin/shop/coupons", s.admin(sdk.CapManageShop, s.adminCoupons))
+	p.Handle("POST /admin/shop/coupons", s.admin(sdk.CapManageShop, s.adminCouponSave))
+	p.Handle("POST /admin/shop/coupons/{id}/active", s.admin(sdk.CapManageShop, s.adminCouponToggle))
+	p.Handle("POST /admin/shop/coupons/{id}/delete", s.admin(sdk.CapManageShop, s.adminCouponDelete))
 	p.Handle("GET /admin/shop/products.csv", s.admin(sdk.CapManageShop, s.exportProducts))
 	p.Handle("GET /admin/shop/orders.csv", s.admin(sdk.CapManageOrders, s.exportOrders))
 	p.Handle("GET /shop/{slug}", s.publicProduct)
@@ -45,6 +58,7 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Handle("GET /admin/shop/settings", s.admin(sdk.CapManageSettings, s.adminStore))
 	p.Handle("POST /admin/shop/settings", s.admin(sdk.CapManageSettings, s.adminStore))
 	p.Handle("GET /admin/shop/products", s.admin(sdk.CapManageShop, s.adminList))
+	p.Handle("POST /admin/shop/products/sample", s.admin(sdk.CapManageShop, s.adminSample))
 	p.Handle("GET /admin/shop/products/new", s.admin(sdk.CapManageShop, s.adminForm))
 	p.Handle("POST /admin/shop/products/new", s.admin(sdk.CapManageShop, s.adminSave))
 	p.Handle("GET /admin/shop/products/{id}", s.admin(sdk.CapManageShop, s.adminForm))
@@ -86,7 +100,55 @@ func (s *Shop) adminList(w http.ResponseWriter, r *http.Request) {
 		list = kept
 	}
 	render(w, r, http.StatusOK, "admin_list", map[string]any{"Title": "shop.admin.products", "Products": list, "Cur": s.CurrencyFor(r),
-		"LowCount": len(low), "LowLevel": level, "OnlyLow": onlyLow})
+		"LowCount": len(low), "LowLevel": level, "OnlyLow": onlyLow, "Sample": sampleNotice(r.URL.Query().Get("sample")),
+		"SamplePhotos": SamplePhotoList("industrial")})
+}
+
+// samplePhoto serves one bundled sample photo, so the admin page can upload it to the media library.
+func (s *Shop) samplePhoto(w http.ResponseWriter, r *http.Request) {
+	body, err := SamplePhotoBytes(r.PathValue("file"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "private, max-age=3600")
+	_, _ = w.Write(body)
+}
+
+// samplePhotoIDs reads the "SKU:media id" pairs the admin page sends with a pack. A pair that does not read is skipped.
+func samplePhotoIDs(pairs []string) map[string]int64 {
+	out := map[string]int64{}
+	for _, p := range pairs {
+		sku, id, ok := strings.Cut(p, ":")
+		n, err := strconv.ParseInt(id, 10, 64)
+		if ok && err == nil && n > 0 {
+			out[sku] = n
+		}
+	}
+	return out
+}
+
+// adminSample loads a sample pack into the empty product list and returns to the list with a notice.
+func (s *Shop) adminSample(w http.ResponseWriter, r *http.Request) {
+	_, err := s.LoadSample(r.Context(), r.FormValue("pack"), samplePhotoIDs(r.Form["photo"]))
+	switch {
+	case errors.Is(err, ErrSampleUnknown):
+		http.Error(w, "Unknown sample pack", http.StatusBadRequest)
+		return
+	case errors.Is(err, ErrSampleNotEmpty):
+		http.Redirect(w, r, "/admin/shop/products?sample=notempty", http.StatusSeeOther)
+		return
+	case err != nil:
+		http.Redirect(w, r, "/admin/shop/products?sample=failed", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/admin/shop/products?sample=ok", http.StatusSeeOther)
+}
+
+// sampleNotice turns the result a sample load left in the query into the translation key of its notice.
+func sampleNotice(result string) string {
+	return map[string]string{"ok": "shop.sample.ok", "notempty": "shop.sample.notempty", "failed": "shop.sample.failed"}[result]
 }
 
 func (s *Shop) adminForm(w http.ResponseWriter, r *http.Request) {
@@ -129,7 +191,8 @@ func (s *Shop) adminSave(w http.ResponseWriter, r *http.Request) {
 		errs = append(errs, "shop.admin.err.skutaken")
 	}
 	if len(errs) > 0 {
-		p := Product{ID: id, Name: in.Name, Description: in.Description, Category: in.Category, Status: in.Status, Price: in.Price, Options: in.Options}
+		p := Product{ID: id, Name: in.Name, Description: in.Description, Category: in.Category, Status: in.Status, Price: in.Price, Options: in.Options, Featured: in.Featured,
+			SKU: in.SKU, Unit: in.Unit, Specs: r.FormValue("specs"), Tiers: in.Tiers}
 		render(w, r, http.StatusUnprocessableEntity, "admin_form", map[string]any{"Title": "shop.admin.fix", "P": p, "Cur": cur, "Errors": errs})
 		return
 	}
@@ -154,9 +217,27 @@ func readForm(r *http.Request, cur Currency) (Input, []string) {
 	if r.FormValue("action") == "draft" {
 		in.Status = "draft"
 	}
+	in.Featured = r.FormValue("featured") == "1"
 	if in.Name == "" || len([]rune(in.Name)) > 200 {
 		errs = append(errs, "shop.admin.err.name")
 	}
+	in.SKU = strings.TrimSpace(r.FormValue("sku"))
+	if len([]rune(in.SKU)) > 64 {
+		errs = append(errs, "shop.admin.err.productsku")
+	}
+	in.Unit = strings.TrimSpace(r.FormValue("unit"))
+	if len([]rune(in.Unit)) > 20 {
+		errs = append(errs, "shop.admin.err.unit")
+	}
+	if len(r.FormValue("specs")) > 4000 {
+		errs = append(errs, "shop.admin.err.specs")
+	}
+	in.Specs = cleanSpecs(r.FormValue("specs"))
+	tiers, tiersOK := parseTiers(r.FormValue("tiers"), cur)
+	if !tiersOK {
+		errs = append(errs, "shop.admin.err.tiers")
+	}
+	in.Tiers = tiers
 	price, ok := cur.ParseAmount(r.FormValue("price"))
 	if !ok {
 		errs = append(errs, "shop.admin.err.price")

@@ -1,0 +1,85 @@
+/* The setup wizard in the modern look of the site-type design: soft cards, pill steps, a pill language switch and
+   smooth hover. Loaded only by setup.html, after base.css, so the admin and the storefront keep their look. */
+
+body:has(main.setup) {
+  --accent: #3b5bdb; --accent-fg: #fff; --chip: #ecebe6;
+}
+@media (prefers-color-scheme: dark) {
+  body:has(main.setup) {
+    --accent: #7c97ff; --accent-fg: #0f1220; --chip: #2a2d33;
+  }
+}
+
+/* Language switch: a row of pills at the top right of the wizard, aligned with its column. */
+body:has(main.setup) .langs {
+  display: flex; justify-content: flex-end; gap: 6px; width: min(760px, calc(100% - 48px));
+  margin: 24px auto 0; padding: 0;
+}
+body:has(main.setup) .langs a {
+  padding: 7px 14px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: .9rem; font-weight: 500;
+  text-decoration: none; transition: background .3s, color .3s;
+}
+body:has(main.setup) .langs a[aria-current] {
+  background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08);
+}
+
+.setup .brand {
+  display: flex; align-items: center; gap: .6rem; margin-bottom: 2rem; font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em;
+}
+
+.setup .steps {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 2.5rem; padding: 0;
+  font-size: .9rem; font-weight: 500; color: var(--muted); list-style: none;
+}
+.setup .steps li { display: inline-flex; align-items: center; padding: .35rem .9rem; border-radius: 999px; }
+.setup .steps li + li::before { content: ""; width: 28px; height: 1px; background: var(--line); margin-inline-end: .6rem; }
+.setup .steps li:has(~ li[aria-current]) { color: var(--accent); }
+.setup .steps li[aria-current] { background: var(--fg); color: var(--bg); font-weight: 600; }
+
+.setup h1 {
+  margin: .5rem 0 0; font-size: clamp(32px, 5vw, 46px); line-height: 1.1; font-weight: 700; letter-spacing: -.025em;
+}
+.setup .hint { margin-top: .9rem; font-size: 1.05rem; line-height: 1.6; }
+
+/* Site type and theme choices: cards that lift on hover. */
+.setup .choice {
+  position: relative; min-height: 180px; padding: 24px; gap: 1.1rem; align-content: space-between;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--fg); text-align: start;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 12px 32px -20px rgb(0 0 0 / .25);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s, border-color .35s;
+  animation: rise .7s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+.setup .choice:nth-child(2) { animation-delay: .08s; }
+.setup .choice:nth-child(3) { animation-delay: .16s; }
+.setup .choice strong { font-size: 1.25rem; font-weight: 650; letter-spacing: -.01em; }
+.setup .choice span { font-size: .95rem; line-height: 1.5; color: var(--muted); }
+.setup .choice:hover:not(:disabled) {
+  transform: translateY(-4px); border-color: var(--accent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 22px 44px -22px rgb(0 0 0 / .32);
+}
+.setup .choice:disabled { background: var(--bg); box-shadow: none; opacity: .7; }
+.setup .choice.theme .swatch { height: 96px; border-radius: 14px; }
+
+/* Forms: a soft card with rounded fields. */
+.setup .card {
+  padding: 28px; border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: 0 12px 32px -20px rgb(0 0 0 / .25);
+}
+.setup input {
+  padding: .85rem 1rem; border-radius: 12px; background: var(--bg);
+  transition: border-color .25s, box-shadow .25s;
+}
+.setup input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.setup button { border-radius: 999px; padding: .9rem 1.4rem; transition: transform .2s, filter .25s; }
+.setup button:hover:not(:disabled) { filter: brightness(1.06); }
+.setup button:active:not(:disabled) { transform: scale(.98); }
+.setup .secondary { background: transparent; border-color: var(--line); }
+.setup .restore summary { color: var(--muted); cursor: pointer; margin-top: 1.5rem; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup *, body:has(main.setup) .langs a { animation: none !important; transition: none !important; }
+}

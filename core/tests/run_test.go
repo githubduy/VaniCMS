@@ -22,6 +22,7 @@ import (
 	"github.com/cucumber/godog"
 
 	"github.com/vanicms/vanicms/core/app"
+	"github.com/vanicms/vanicms/core/features/plugins"
 )
 
 var pluginsDir string
@@ -41,6 +42,8 @@ func TestMain(m *testing.M) {
 	if err := cmd.Run(); err != nil {
 		panic("build vani-shop: " + err.Error())
 	}
+	buildPlugin(filepath.Join(dir, "payments", "vani-payments"), "github.com/vanicms/vanicms/plugins/payments/cmd/vani-payments")
+	buildPlugin(filepath.Join(dir, "support", "vani-support"), "github.com/vanicms/vanicms/plugins/support/cmd/vani-support")
 	buildFixtures(dir)
 	pluginsDir = dir
 	code := m.Run()
@@ -168,7 +171,7 @@ func (w *world) post(c *http.Client, path string, form url.Values) error {
 }
 
 func (w *world) createAdmin(name, email, pw string) error {
-	return w.post(w.client, "/setup/admin", url.Values{"name": {name}, "email": {email}, "password": {pw}})
+	return w.post(w.client, "/setup/admin", url.Values{"account": {"admin"}, "name": {name}, "email": {email}, "password": {pw}})
 }
 func (w *world) chooseVariant(v string) error {
 	return w.post(w.client, "/setup/variant", url.Values{"variant": {v}})
@@ -233,10 +236,30 @@ func (w *world) eventually(secs int, p string, code int, want string) error {
 	}
 }
 
-func (w *world) killShop() error { return w.app.Plugins.Plugins()[0].KillForTest() }
+// shopPlugin returns the running shop plugin. Plugins are listed in folder order, so the shop is not always first.
+func (w *world) shopPlugin() (*plugins.Plugin, error) {
+	for _, p := range w.app.Plugins.Plugins() {
+		if p.Manifest.ID == "shop" {
+			return p, nil
+		}
+	}
+	return nil, fmt.Errorf("the shop plugin is not running")
+}
+
+func (w *world) killShop() error {
+	p, err := w.shopPlugin()
+	if err != nil {
+		return err
+	}
+	return p.KillForTest()
+}
 
 func (w *world) shopRejectsWithoutToken() error {
-	code, err := w.app.Plugins.Plugins()[0].ProbeWithoutToken()
+	p, err := w.shopPlugin()
+	if err != nil {
+		return err
+	}
+	code, err := p.ProbeWithoutToken()
 	if err != nil {
 		return err
 	}
@@ -305,6 +328,10 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerManager(sc, w)
 	registerMediaTools(sc, w)
 	registerFavicon(sc, w)
+	registerCoupons(sc, w)
+	registerStorefront(sc, w)
+	registerPayments(sc, w)
+	registerSupport(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

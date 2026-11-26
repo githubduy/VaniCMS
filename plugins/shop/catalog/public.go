@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"embed"
 	"errors"
@@ -21,6 +22,9 @@ var tplFS embed.FS
 var tpl = template.Must(template.New("").Funcs(template.FuncMap{
 	"money":  func(c Currency, v int64) string { return c.Format(v) },
 	"amount": func(c Currency, v int64) string { return c.Plain(v) },
+	// subtotal gives the products' amount of an order from what it was charged.
+	"currencyOf": CurrencyOf,
+	"subtotal":   func(total, shipping, discount int64) int64 { return total - shipping + discount },
 	"join": func(vs []string) string {
 		out := ""
 		for i, v := range vs {
@@ -32,6 +36,8 @@ var tpl = template.Must(template.New("").Funcs(template.FuncMap{
 		return out
 	},
 	"t": T,
+	// under reports whether path is section or a page inside it, for the dock's current item.
+	"under": func(path, section string) bool { return path == section || strings.HasPrefix(path, section+"/") },
 	"opt": func(opts []Option, i int) Option {
 		if i < len(opts) {
 			return opts[i]
@@ -40,10 +46,11 @@ var tpl = template.Must(template.New("").Funcs(template.FuncMap{
 	},
 }).ParseFS(tplFS, "templates/*.html"))
 
-// render writes a full admin page (admin pages are not themed).
+// render writes a full admin page (admin pages are not themed). Path marks the current item of the dock.
 func render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	data["L"] = sdk.Locale(r)
 	data["Fmt"] = sdk.FormatOf(r)
+	data["Path"] = r.URL.Path
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = tpl.ExecuteTemplate(w, name, data)
@@ -145,9 +152,29 @@ func (s *Shop) showList(w http.ResponseWriter, r *http.Request, list []Product, 
 	for _, p := range list {
 		fmt.Fprintf(&md, "- [%s](/shop/%s.md) — %s\n", p.Name, p.Slug, cur.Format(p.From))
 	}
+	// The front page opens with a hero banner and the featured products, when the shopper has not searched, filtered or sorted.
+	front := !searching && category == "" && r.URL.Query().Get("q") == "" && how == "" && (r.URL.Path == "/shop" || r.URL.Path == "/shop/_front")
+	var featured []Product
+	for _, p := range list {
+		if p.Featured && len(featured) < 4 {
+			featured = append(featured, p)
+		}
+	}
+	// The site home ("/", served from /shop/_front) keeps the site menu; the other shop pages show the shop's own navigation.
+	var section []sdk.Link
+	if r.URL.Path != "/shop/_front" {
+		section = s.shopSection(r.Context())
+	}
+	view := r.URL.Query().Get("view")
+	if view != "list" && view != "tree" {
+		view = "card"
+	}
+	views := viewLinks(r, view)
+	groups := groupByCategory(list, cats)
 	page(w, r, http.StatusOK, "shop_list", map[string]any{"Products": list, "Cur": cur, "Heading": heading,
+		"View": view, "Views": views, "Groups": groups,
 		"Cats": cats, "Category": category, "Q": r.URL.Query().Get("q"), "Sort": how, "Sorts": sortOptions,
-		"Searching": searching}, sdk.Page{Title: heading, Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String()})
+		"Searching": searching, "Hero": front, "Featured": featured, "StoreName": s.StoreSettings(r.Context()).Name}, sdk.Page{Title: heading, Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String(), Section: section})
 }
 
 func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
@@ -202,10 +229,72 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 	for _, u := range images {
 		fmt.Fprintf(&md, "\n![%s](%s)\n", p.Name, u)
 	}
-	pg := sdk.Page{Title: p.Name, Description: desc, Type: "product", Markdown: md.String(), JSONLD: []any{ld},
+	pg := sdk.Page{Title: p.Name, Description: desc, Type: "product", Markdown: md.String(), JSONLD: []any{ld}, Section: s.shopSection(r.Context()),
 		Breadcrumbs: []sdk.Link{crumbShop, {Name: p.Name, URL: "/shop/" + p.Slug}}}
 	if len(images) > 0 {
 		pg.Image = images[0]
 	}
 	page(w, r, http.StatusOK, "shop_product", map[string]any{"P": p, "Cur": cur}, pg)
+}
+
+// shopSection is the navigation of the shop pages: a Home button and the product categories. It replaces the site
+// menu on those pages, so the shop keeps to its own products.
+func (s *Shop) shopSection(ctx context.Context) []sdk.Link {
+	out := []sdk.Link{{Name: "site.home", URL: "/"}, {Name: "shop.categories.all", URL: "/shop"}}
+	cats, _ := s.Categories(ctx)
+	for _, c := range cats {
+		out = append(out, sdk.Link{Name: fmt.Sprintf("%s (%d)", c.Name, c.Count), URL: "/shop/category/" + c.Slug})
+	}
+	return out
+}
+
+// viewLinks are the three product layouts as links that keep the sort order, the search and the category.
+func viewLinks(r *http.Request, current string) []viewLink {
+	var out []viewLink
+	for _, v := range []string{"card", "list", "tree"} {
+		q := r.URL.Query()
+		q.Set("view", v)
+		out = append(out, viewLink{Key: v, URL: r.URL.Path + "?" + q.Encode(), Current: v == current})
+	}
+	return out
+}
+
+type viewLink struct {
+	Key, URL string
+	Current  bool
+}
+
+// productGroup is one category section of the tree view.
+type productGroup struct {
+	Slug, Name string
+	Products   []Product
+}
+
+// groupByCategory files the products under their categories, in the order the categories are listed; products
+// without a category go last under "other".
+func groupByCategory(list []Product, cats []Category) []productGroup {
+	var out []productGroup
+	index := map[string]int{}
+	for _, c := range cats {
+		index[c.Name] = len(out)
+		out = append(out, productGroup{Slug: c.Slug, Name: c.Name})
+	}
+	var other []Product
+	for _, p := range list {
+		if i, ok := index[p.Category]; ok {
+			out[i].Products = append(out[i].Products, p)
+		} else {
+			other = append(other, p)
+		}
+	}
+	var kept []productGroup
+	for _, g := range out {
+		if len(g.Products) > 0 {
+			kept = append(kept, g)
+		}
+	}
+	if len(other) > 0 {
+		kept = append(kept, productGroup{Name: "", Products: other})
+	}
+	return kept
 }

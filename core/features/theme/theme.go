@@ -55,6 +55,7 @@ type Engine struct {
 	DataDir string
 	Nav     func() []sdk.Link                                     // public navigation from plugins
 	Menu    func(ctx context.Context, position string) []MenuNode // the header and footer menus
+	Scripts func() []string                                       // scripts plugins add to every public page
 }
 
 // open reads a theme file, preferring data/themes/<id>/ over the built-in copy.

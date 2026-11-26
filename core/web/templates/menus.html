@@ -1,6 +1,5 @@
-{{define "menus.html"}}{{template "head" .}}
+{{define "menus.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p class="hint">{{t .L "menu.hint"}}</p>
   {{if .Saved}}<p class="ok" role="status">{{t .L "menu.saved"}}</p>{{end}}
@@ -38,7 +37,7 @@
 </main>
 <script src="/assets/vendor/sortable-1.15.6.min.js?v={{v}}"></script>
 <script src="/assets/menu.js?v={{v}}"></script>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}
 
 {{define "menuAdmin"}}<ul class="menu-list" data-position="{{.Position}}" data-parent="{{.Parent}}">
   {{range .Items}}<li data-id="{{.ID}}">

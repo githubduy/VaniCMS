@@ -15,14 +15,17 @@
 <link rel="stylesheet" href="/theme/{{.Theme}}/theme.css?v={{v}}">
 <link rel="stylesheet" href="/theme/{{.Theme}}/mobile.css?v={{v}}" media="(max-width: 767px)">
 <link rel="stylesheet" href="/theme/{{.Theme}}/desktop.css?v={{v}}" media="(min-width: 768px)">
+
 <style>:root { --accent: {{.Accent}}; --font: {{.Font}}; }</style>
 {{range .JSONLD}}<script type="application/ld+json">{{.}}</script>
 {{end}}</head>
 <body>
 <a class="skip" href="#main">{{t .L "site.skip"}}</a>
-<header class="site-header"><div class="inner">
+<header class="site-header{{if .Section}} site-header-section{{end}}"><div class="inner">
   <a class="brand-name" href="/">{{if .Logo}}<img src="{{.Logo}}" alt="" width="36" height="36">{{end}}{{.SiteName}}</a>
-  <nav class="site-nav" aria-label="{{t .L "site.nav"}}">{{if .Header}}{{template "menuList" .Header}}{{else}}<ul>
+  <nav class="site-nav{{if .Section}} site-nav-section{{end}}" aria-label="{{t .L "site.nav"}}">{{if .Section}}<ul>
+    {{range .Section}}<li><a href="{{.URL}}" {{if eq .URL $.Path}}aria-current="page"{{end}}>{{t $.L .Name}}</a></li>{{end}}
+  </ul>{{else if .Header}}{{template "menuList" .Header}}{{else}}<ul>
     {{range .Nav}}<li><a href="{{.URL}}" {{if eq .URL $.Path}}aria-current="page"{{end}}>{{t $.L .Name}}</a></li>{{end}}
   </ul>{{end}}</nav>
   <nav class="langs" aria-label="{{t .L "site.language"}}">{{range langs}}<a href="/language?to={{.}}&amp;back={{$.Path}}"{{if eq . $.L}} aria-current="true"{{end}}>{{t . (printf "lang.%s" .)}}</a>{{end}}</nav>
@@ -32,5 +35,6 @@
   {{.Body}}
 </main>
 <footer class="site-footer"><div class="inner">{{if .Footer}}<nav class="site-footer-nav" aria-label="{{t .L "site.footer"}}">{{template "menuList" .Footer}}</nav>{{end}}© {{.Year}} {{.SiteName}} · {{t .L "site.powered"}}</div></footer>
-</body></html>{{end}}
+{{range .Scripts}}<script src="{{.}}" defer></script>
+{{end}}</body></html>{{end}}
 {{define "menuList"}}<ul>{{range .}}<li><a href="{{.URL}}">{{.Label}}</a>{{if .Children}}{{template "menuList" .Children}}{{end}}</li>{{end}}</ul>{{end}}

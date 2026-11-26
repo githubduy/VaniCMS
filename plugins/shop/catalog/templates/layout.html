@@ -1,8 +1,29 @@
+{{/* The shop's admin pages: the "store counter" look (warm paper ground, teal accent, ticket-like rows) and a floating
+     dock at the bottom with the shop's sections. The body keeps room under the content for the dock, so the dock never
+     covers the last row, a button or a focused field. */}}
 {{define "head"}}<!doctype html>
-<html lang="{{.L}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{{.L}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{{t .L .Title}}</title>
 <link rel="stylesheet" href="/assets/base.css">
 <link rel="stylesheet" href="/assets/mobile.css" media="(max-width: 767px)">
 <link rel="stylesheet" href="/assets/desktop.css" media="(min-width: 768px)">
-</head><body>{{end}}
-{{define "foot"}}</body></html>{{end}}
+{{template "counter_style"}}
+</head><body class="counter">
+<header class="counter-top">
+  <span class="counter-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v1.5a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 10.5V9z"/><path d="M5 13v7h14v-7"/></svg></span>
+  <span>{{t .L "shop.counter"}}</span>
+</header>
+{{end}}
+
+{{define "foot"}}<nav class="dock" aria-label="{{t .L "shop.dock.label"}}">
+  <a href="/admin"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>{{t .L "shop.dock.dashboard"}}</span></a>
+  <a href="/admin/shop/orders"{{if under .Path "/admin/shop/orders"}} aria-current="page"{{end}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg><span>{{t .L "shop.admin.orders"}}</span></a>
+  <a class="dock-add" href="/admin/shop/products/new"{{if eq .Path "/admin/shop/products/new"}} aria-current="page"{{end}}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{{t .L "shop.admin.addproduct"}}</span></a>
+  <a href="/admin/shop/products"{{if and (under .Path "/admin/shop/products") (ne .Path "/admin/shop/products/new")}} aria-current="page"{{end}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>{{t .L "shop.admin.products"}}</span></a>
+  <a href="/admin/shop/settings"{{if under .Path "/admin/shop/settings"}} aria-current="page"{{end}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>{{t .L "shop.admin.store"}}</span></a>
+  <a href="/shop"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>{{t .L "shop.dock.viewstore"}}</span></a>
+</nav>
+</body></html>{{end}}
+
+{{define "counter_style"}}<link rel="stylesheet" href="/admin/shop/assets/counter-base.css">
+<link rel="stylesheet" href="/admin/shop/assets/counter-mobile.css" media="(max-width: 767px)">{{end}}

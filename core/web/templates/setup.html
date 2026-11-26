@@ -1,6 +1,7 @@
 {{define "setup.html"}}{{template "head" .}}
+<link rel="stylesheet" href="/assets/setup/base.css?v={{v}}">
 <main class="setup">
-  <p class="brand">VaniCMS</p>
+  <p class="brand"><img class="brand-logo" src="/assets/logo.svg?v={{v}}" alt="" width="32" height="32">VaniCMS</p>
   <ol class="steps" aria-label="{{t .L "setup.progress"}}">
     <li {{if eq .Step "admin"}}aria-current="step"{{end}}>{{t .L "setup.step.admin"}}</li>
     <li {{if eq .Step "variant"}}aria-current="step"{{end}}>{{t .L "setup.step.variant"}}</li>
@@ -11,9 +12,12 @@
   {{if eq .Step "admin"}}
   <h1>{{t .L "setup.admin.title"}}</h1>
   <form method="post" action="/setup/admin" class="card">
-    <label>{{t .L "setup.admin.name"}} <input name="name" required autocomplete="name" value="{{.Name}}" autofocus></label>
-    <label>{{t .L "setup.admin.email"}} <input name="email" type="email" required autocomplete="email" value="{{.Email}}"></label>
-    <label>{{t .L "setup.admin.password"}} <input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+    <label>{{t .L "setup.admin.account"}} <input name="account" required pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" value="{{.Account}}" autofocus></label>
+    <label>{{t .L "setup.admin.password"}} <input name="password" type="password" required minlength="10" autocomplete="new-password" placeholder="{{t .L "setup.admin.password.ph"}}"></label>
+    <details class="optional"><summary>{{t .L "setup.admin.optional"}}</summary>
+      <label>{{t .L "setup.admin.name"}} <input name="name" autocomplete="name" value="{{.Name}}" placeholder="{{t .L "setup.admin.name.ph"}}"></label>
+      <label>{{t .L "setup.admin.email"}} <input name="email" type="email" autocomplete="email" value="{{.Email}}" placeholder="{{t .L "setup.admin.email.ph"}}"></label>
+    </details>
     <button>{{t .L "setup.continue"}}</button>
   </form>
   <details class="restore"><summary>{{t .L "setup.restore.summary"}}</summary>

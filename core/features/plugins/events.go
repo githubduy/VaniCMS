@@ -50,6 +50,8 @@ func (m *Manager) events(p *Plugin) http.Handler {
 		}
 		if m.Bus != nil && (ev.ID == "" || m.firstTime(p.manifest().ID+":"+ev.ID)) {
 			m.Bus.Fire(context.Background(), ev.Name, ev.Data)
+			// Plugins that listed the event name as a hook get it too, so one plugin can react to another's event.
+			m.Act(ev.Name, ev.Data)
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})

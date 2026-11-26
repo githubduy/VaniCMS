@@ -1,11 +1,11 @@
 {{define "login.html"}}{{template "head" .}}
 <main class="setup">
-  <p class="brand">VaniCMS</p>
+  <p class="brand"><img class="brand-logo" src="/assets/logo.svg?v={{v}}" alt="" width="32" height="32">VaniCMS</p>
   <h1>{{t .L .Title}}</h1>
   {{if .Notice}}<p class="ok" role="status">{{t .L .Notice}}</p>{{end}}
   {{if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
   <form method="post" action="/login" class="card">
-    <label>{{t .L "login.email"}} <input name="email" type="email" required autocomplete="username" value="{{.Email}}" autofocus></label>
+    <label>{{t .L "login.account"}} <input name="login" required autocomplete="username" value="{{.Email}}" autofocus></label>
     <label>{{t .L "login.password"}} <input name="password" type="password" required autocomplete="current-password"></label>
     <button>{{t .L "login.submit"}}</button>
   </form>

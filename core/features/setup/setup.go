@@ -23,11 +23,13 @@ type Variant struct {
 // Theme is a built-in theme offered in step 3.
 type Theme struct{ ID, Name, Desc, A, B string }
 
-// Themes are the three built-in themes (real templates arrive in M4).
+// Themes are the built-in themes: each has its own folder under web/themes.
 var Themes = []Theme{
 	{"aurora", "Aurora", "theme.aurora.desc", "#7c4dff", "#ffd6e7"},
 	{"market", "Market", "theme.market.desc", "#0f7b4b", "#f4f1e8"},
 	{"minimal", "Minimal", "theme.minimal.desc", "#111111", "#ffffff"},
+	{"industrial", "Industrial", "theme.industrial.desc", "#2e3a46", "#e9ecef"},
+	{"flower", "Flower & fruit", "theme.flower.desc", "#b5486e", "#fdf0f3"},
 }
 
 // Wizard serves /setup. VariantsFrom returns variants provided by running plugins (id → name).
@@ -85,12 +87,12 @@ func (s *Wizard) page(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	s.render(w, r, http.StatusOK, s.step(r), "", "", "")
+	s.render(w, r, http.StatusOK, s.step(r), "", "admin", "", "admin@local.com")
 }
 
-func (s *Wizard) render(w http.ResponseWriter, r *http.Request, status int, step, errMsg, name, email string) {
+func (s *Wizard) render(w http.ResponseWriter, r *http.Request, status int, step, errMsg, account, name, email string) {
 	web.Render(w, r, status, "setup.html", map[string]any{
-		"Title": "setup.title", "Step": step, "Error": errMsg, "Name": name, "Email": email,
+		"Title": "setup.title", "Step": step, "Error": errMsg, "Account": account, "Name": name, "Email": email,
 		"Variants": s.variants(), "Themes": Themes,
 	})
 }
@@ -114,17 +116,29 @@ func (s *Wizard) allowed(w http.ResponseWriter, r *http.Request, step string) bo
 	return true
 }
 
+// admin creates the first account. Only the account name and the password are needed; the display name defaults to the
+// account name, and the email is optional.
 func (s *Wizard) admin(w http.ResponseWriter, r *http.Request) {
 	if !s.allowed(w, r, "admin") {
 		return
 	}
-	name, email, pw := strings.TrimSpace(r.FormValue("name")), strings.TrimSpace(r.FormValue("email")), r.FormValue("password")
-	if _, err := mail.ParseAddress(email); err != nil || name == "" {
-		s.render(w, r, http.StatusUnprocessableEntity, "admin", "setup.error.name", name, email)
+	account, name, email := strings.TrimSpace(r.FormValue("account")), strings.TrimSpace(r.FormValue("name")), strings.TrimSpace(r.FormValue("email"))
+	pw := r.FormValue("password")
+	if !auth.ValidUsername(account) {
+		s.render(w, r, http.StatusUnprocessableEntity, "admin", "setup.error.account", account, name, email)
 		return
 	}
+	if email != "" {
+		if _, err := mail.ParseAddress(email); err != nil {
+			s.render(w, r, http.StatusUnprocessableEntity, "admin", "setup.error.email", account, name, email)
+			return
+		}
+	}
+	if name == "" {
+		name = account
+	}
 	if msg := auth.WeakPassword(pw); msg != "" {
-		s.render(w, r, http.StatusUnprocessableEntity, "admin", msg, name, email)
+		s.render(w, r, http.StatusUnprocessableEntity, "admin", msg, account, name, email)
 		return
 	}
 	hash, err := auth.HashPassword(pw)
@@ -132,7 +146,7 @@ func (s *Wizard) admin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
-	res, err := s.DB.ExecContext(r.Context(), `INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, 'admin')`, email, name, hash)
+	res, err := s.DB.ExecContext(r.Context(), `INSERT INTO users (email, username, name, password_hash, role) VALUES (?, ?, ?, ?, 'admin')`, email, account, name, hash)
 	if err != nil {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
@@ -151,7 +165,7 @@ func (s *Wizard) variant(w http.ResponseWriter, r *http.Request) {
 	}
 	v := r.FormValue("variant")
 	if s.VariantsFrom()[v] == "" {
-		s.render(w, r, http.StatusUnprocessableEntity, "variant", "setup.error.variant", "", "")
+		s.render(w, r, http.StatusUnprocessableEntity, "variant", "setup.error.variant", "", "", "")
 		return
 	}
 	_ = settings.Set(r.Context(), s.DB, "core", "site_variant", v)
@@ -177,7 +191,7 @@ func (s *Wizard) theme(w http.ResponseWriter, r *http.Request) {
 		ok = ok || th.ID == t
 	}
 	if !ok {
-		s.render(w, r, http.StatusUnprocessableEntity, "theme", "setup.error.theme", "", "")
+		s.render(w, r, http.StatusUnprocessableEntity, "theme", "setup.error.theme", "", "", "")
 		return
 	}
 	_ = settings.Set(r.Context(), s.DB, "core", "theme", t)

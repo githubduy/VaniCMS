@@ -1,0 +1,81 @@
+{{define "contact"}}<section class="support-contact">
+  <p class="hint">{{t .L "support.contact.lead"}}</p>
+  {{if .Sent}}<p class="ok" role="status">{{t .L "support.contact.sent"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" action="/ho-tro/lien-he" class="support-form">
+    <label>{{t .L "support.form.name"}} <input name="name" value="{{.F.Name}}" required maxlength="120" autocomplete="name"></label>
+    <label>{{t .L "support.form.email"}} <input name="email" type="email" value="{{.F.Email}}" maxlength="200" autocomplete="email"></label>
+    <label>{{t .L "support.form.phone"}} <input name="phone" type="tel" value="{{.F.Phone}}" maxlength="20" autocomplete="tel"></label>
+    <p class="hint">{{t .L "support.form.reach"}}</p>
+    <label>{{t .L "support.form.subject"}} <input name="subject" value="{{.F.Subject}}" maxlength="200"></label>
+    <label>{{t .L "support.form.body"}} <textarea name="body" rows="6" required maxlength="2000">{{.F.Body}}</textarea></label>
+    <p class="support-trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></p>
+    <button>{{t .L "support.form.send"}}</button>
+  </form>
+  <p>{{t .L "support.contact.chatlink"}} <a href="/ho-tro/chat">{{t .L "support.chat.open"}}</a></p>
+  <p>
+    <a href="/ho-tro/chinh-sach/returns">{{t .L "support.policy.returns"}}</a> ·
+    <a href="/ho-tro/chinh-sach/shipping">{{t .L "support.policy.shipping"}}</a> ·
+    <a href="/ho-tro/chinh-sach/privacy">{{t .L "support.policy.privacy"}}</a> ·
+    <a href="/ho-tro/chinh-sach/terms">{{t .L "support.policy.terms"}}</a>
+  </p>
+</section>
+<style>.support-trap{position:absolute;left:-9999px}.support-form{display:grid;gap:.6rem;max-width:36rem}.support-form input,.support-form textarea{width:100%}</style>
+{{end}}
+
+{{define "chat"}}<section class="support-chat">
+  <p class="hint">{{t .L "support.chat.lead"}}</p>
+  <div id="chat-log" class="support-log" aria-live="polite"></div>
+  <form id="chat-form" class="support-chat-form">
+    <label class="support-sr">{{t .L "support.chat.placeholder"}}
+      <textarea id="chat-text" rows="2" maxlength="1000" required placeholder="{{t .L "support.chat.placeholder"}}"></textarea></label>
+    <button>{{t .L "support.chat.send"}}</button>
+  </form>
+</section>
+<style>
+.support-log{display:flex;flex-direction:column;gap:.4rem;min-height:12rem;max-height:60vh;overflow-y:auto;padding:.6rem;border:1px solid #8884;border-radius:.5rem}
+.support-log p{margin:0;max-width:80%;padding:.4rem .6rem;border-radius:.6rem;white-space:pre-wrap;word-break:break-word}
+.support-log .chat-me{align-self:flex-end;background:#8882}
+.support-log .chat-staff{align-self:flex-start;background:#4a84d433}
+.support-chat-form{display:flex;gap:.5rem;margin-top:.6rem}
+.support-chat-form textarea{flex:1;resize:vertical}
+.support-sr{position:absolute;left:-9999px}
+</style>
+<script>
+(function () {
+  var log = document.getElementById('chat-log'), form = document.getElementById('chat-form'), box = document.getElementById('chat-text');
+  var meta = document.querySelector('meta[name="csrf-token"]'), csrf = meta ? meta.content : '', last = 0;
+  function add(line) {
+    var p = document.createElement('p');
+    p.className = line.staff ? 'chat-staff' : 'chat-me';
+    p.textContent = line.body;
+    log.appendChild(p);
+    last = Math.max(last, line.id);
+    log.scrollTop = log.scrollHeight;
+  }
+  function poll() {
+    fetch('/ho-tro/chat/messages?after=' + last, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (list) { list.forEach(add); })
+      .catch(function () {});
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = box.value.trim();
+    if (!text) return;
+    var body = new URLSearchParams();
+    body.set('message', text);
+    fetch('/ho-tro/chat/send', { method: 'POST', credentials: 'same-origin', body: body,
+      headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/x-www-form-urlencoded' } })
+      .then(function (r) { if (r.ok) { box.value = ''; poll(); } });
+  });
+  poll();
+  setInterval(poll, 3000);
+})();
+</script>
+{{end}}
+
+{{define "policy"}}<article class="support-policy">
+  {{range paragraphs .P.Body}}<p>{{.}}</p>{{else}}<p class="hint">{{t $.L "support.policy.empty"}}</p>{{end}}
+</article>
+{{end}}

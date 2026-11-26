@@ -1,6 +1,5 @@
-{{define "plugins_restart.html"}}{{template "head" .}}
+{{define "plugins_restart.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p>{{t .L "plugins.restart.ask"}}</p>
   <form method="post" action="/admin/plugins/restart" class="card">
@@ -8,4 +7,4 @@
     <button class="danger">{{t .L "plugins.restart.confirm"}}</button></p>
   </form>
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

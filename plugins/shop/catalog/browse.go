@@ -98,6 +98,9 @@ func (s *Shop) skuMatches(ctx context.Context, needle string) (map[int64]bool, e
 
 // sortProducts puts a product list in the order the shopper chose. An unknown order keeps the newest first.
 func sortProducts(list []Product, how string) {
+	if how == "" || how == "new" { // featured products lead the newest-first order
+		sort.SliceStable(list, func(i, j int) bool { return list[i].Featured && !list[j].Featured })
+	}
 	switch how {
 	case "price-asc":
 		sort.SliceStable(list, func(i, j int) bool { return list[i].From < list[j].From })

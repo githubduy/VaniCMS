@@ -1,0 +1,28 @@
+{{define "settings"}}<!doctype html>
+<html lang="{{.L}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{t .L "payments.admin.title"}}</title>
+<link rel="stylesheet" href="/assets/base.css">
+</head><body>
+<main class="home wide">
+  <p><a href="/admin">{{t .L "payments.admin.back"}}</a></p>
+  <h1>{{t .L "payments.admin.title"}}</h1>
+  <p class="hint">{{t .L "payments.admin.intro"}}</p>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "payments.admin.saved"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" class="card form-wide">
+    <fieldset><legend>{{t .L "payments.admin.card"}}</legend>
+      <label>{{t .L "payments.admin.stripekey"}} <input name="stripe_key" type="password" autocomplete="off" placeholder="{{if .Cfg.StripeKey}}••••••{{else}}sk_live_… / sk_test_…{{end}}"></label>
+      <label>{{t .L "payments.admin.stripehook"}} <input name="stripe_webhook" type="password" autocomplete="off" placeholder="{{if .Cfg.StripeHook}}••••••{{else}}whsec_…{{end}}"></label>
+      <p class="hint">{{t .L "payments.admin.stripe.hint"}} <code>{{.Webhook}}</code></p>
+    </fieldset>
+    <fieldset><legend>{{t .L "payments.admin.paypal"}}</legend>
+      <label>{{t .L "payments.admin.paypalid"}} <input name="paypal_id" autocomplete="off" value="{{.Cfg.PayPalID}}"></label>
+      <label>{{t .L "payments.admin.paypalsecret"}} <input name="paypal_secret" type="password" autocomplete="off" placeholder="{{if .Cfg.PayPalSecret}}••••••{{end}}"></label>
+      <label>{{t .L "payments.admin.paypalmode"}} <select name="paypal_mode">
+        <option value="sandbox" {{if ne .Cfg.PayPalMode "live"}}selected{{end}}>{{t .L "payments.admin.paypal.sandbox"}}</option>
+        <option value="live" {{if eq .Cfg.PayPalMode "live"}}selected{{end}}>{{t .L "payments.admin.paypal.live"}}</option></select></label>
+    </fieldset>
+    <button>{{t .L "payments.admin.save"}}</button>
+  </form>
+</main>
+</body></html>{{end}}

@@ -11,9 +11,11 @@ require (
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/cucumber/gherkin/go/v26 v26.2.0 // indirect
 	github.com/cucumber/messages/go/v21 v21.0.1 // indirect
+	github.com/deckarep/golang-set/v2 v2.7.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/ebitengine/purego v0.10.1 // indirect
-	github.com/gen2brain/webp v0.6.4 // indirect
+	github.com/go-jose/go-jose/v3 v3.0.4 // indirect
+	github.com/go-stack/stack v1.8.1 // indirect
 	github.com/gofrs/uuid v4.3.1+incompatible // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/css v1.0.1 // indirect
@@ -32,7 +34,9 @@ require (
 )
 
 require (
+	github.com/gen2brain/webp v0.6.4
 	github.com/microcosm-cc/bluemonday v1.0.27
+	github.com/playwright-community/playwright-go v0.5200.1
 	github.com/vanicms/vanicms/sdk v0.0.0
 	golang.org/x/image v0.40.0
 )

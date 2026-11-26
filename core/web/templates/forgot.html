@@ -1,6 +1,6 @@
 {{define "forgot.html"}}{{template "head" .}}
 <main class="setup">
-  <p class="brand">VaniCMS</p>
+  <p class="brand"><img class="brand-logo" src="/assets/logo.svg?v={{v}}" alt="" width="32" height="32">VaniCMS</p>
   <h1>{{t .L .Title}}</h1>
   {{if .Sent}}
   <p class="ok" role="status">{{t .L "password.forgot.sent"}}</p>

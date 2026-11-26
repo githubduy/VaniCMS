@@ -1,6 +1,5 @@
-{{define "settings.html"}}{{template "head" .}}
+{{define "settings.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   {{if .Saved}}<p class="ok" role="status">{{t .L "settings.saved"}}</p>{{end}}
   {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
@@ -17,4 +16,4 @@
     <button>{{t .L "settings.save"}}</button>
   </form>
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

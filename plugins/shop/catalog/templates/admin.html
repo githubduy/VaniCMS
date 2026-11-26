@@ -1,20 +1,28 @@
 {{define "admin_list"}}{{template "head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "shop.admin.brand"}}</a></p>
   <div class="bar"><h1>{{t .L "shop.admin.products"}}</h1><a class="button" href="/admin/shop/products/new">{{t .L "shop.admin.addproduct"}}</a></div>
   <p><a href="/admin/shop/products.csv">{{t .L "shop.export.products"}}</a></p>
   {{if .LowCount}}<p class="hint"><a href="/admin/shop/products?low=1">{{t .L "shop.low.count"}} {{.LowCount}} ({{t .L "shop.low.level"}} {{.LowLevel}})</a>{{if .OnlyLow}} · <a href="/admin/shop/products">{{t .L "shop.low.all"}}</a>{{end}}</p>{{end}}
-  {{if not .Products}}<p class="hint">{{t .L "shop.admin.noproducts"}}</p>{{end}}
+  {{if .Sample}}<p class="hint" role="status">{{t .L .Sample}}</p>{{end}}
+  {{if not .Products}}<p class="hint">{{t .L "shop.admin.noproducts"}}</p>
+  <form method="post" action="/admin/shop/products/sample" class="card" data-sample data-sample-url="/admin/shop/sample/" data-upload-url="/admin/api/media" data-uploading="{{t .L "shop.sample.uploading"}}">
+    <p>{{t .L "shop.sample.title"}}</p>
+    <ul hidden data-photos>{{range .SamplePhotos}}<li data-sku="{{.SKU}}" data-file="{{.File}}"></li>{{end}}</ul>
+    <button name="pack" value="industrial" class="secondary">{{t .L "shop.sample.industrial"}}</button>
+    <button name="pack" value="flower" class="secondary">{{t .L "shop.sample.flower"}}</button>
+    <p class="hint" data-status hidden></p>
+  </form>
+  <script src="/admin/shop/assets/sample.js" defer></script>{{end}}
   <ul class="rows">
   {{range .Products}}
     <li><a href="/admin/shop/products/{{.ID}}">
       {{if .Images}}<img src="{{(index .Images 0).Thumb}}" alt="" width="56" height="56">{{else}}<span class="noimg"></span>{{end}}
-      <span><strong>{{.Name}}</strong><small>{{money $.Cur .Price}}{{if eq .Status "draft"}} · {{t $.L "shop.admin.draft"}}{{end}}</small></span>
+      <span><strong>{{.Name}}</strong><small>{{money $.Cur .Price}}{{if eq .Status "draft"}} · {{t $.L "shop.admin.draft"}}{{end}}{{if .Featured}} · {{t $.L "shop.admin.featured"}}{{end}}</small></span>
     </a></li>
   {{end}}
   </ul>
 </main>
-{{template "foot"}}{{end}}
+{{template "foot" .}}{{end}}
 
 {{define "admin_form"}}{{template "head" .}}
 <main class="home wide">
@@ -36,6 +44,10 @@
       <label>{{t .L "shop.admin.price"}} ({{.Cur.Code}}) <input name="price" required inputmode="decimal" value="{{if .P.Price}}{{amount .Cur .P.Price}}{{end}}"></label>
       <label>{{t .L "shop.admin.category"}} <input name="category" value="{{.P.Category}}" placeholder="{{t .L "shop.admin.category.ph"}}"></label>
     </div>
+    <div class="row2">
+      <label>{{t .L "shop.admin.productsku"}} <input name="sku" maxlength="64" value="{{.P.SKU}}" placeholder="M8-A2-70"></label>
+      <label>{{t .L "shop.admin.unit"}} <input name="unit" maxlength="20" value="{{.P.Unit}}" placeholder="{{t .L "shop.admin.unit.ph"}}"></label>
+    </div>
 
     <fieldset class="media" data-media>
       <legend>{{t .L "shop.admin.photos"}}</legend>
@@ -47,6 +59,12 @@
     </fieldset>
 
     <label>{{t .L "shop.admin.description"}} <textarea name="description" rows="3">{{.P.Description}}</textarea></label>
+    <label>{{t .L "shop.admin.specs"}} <textarea name="specs" rows="4" placeholder="{{t .L "shop.admin.specs.ph"}}">{{.P.Specs}}</textarea>
+      <span class="hint">{{t .L "shop.admin.specs.help"}}</span></label>
+    <label>{{t .L "shop.admin.tiers"}} <textarea name="tiers" rows="3" placeholder="10: 3.20">{{range .P.Tiers}}{{.MinQty}}: {{amount $.Cur .Price}}
+{{end}}</textarea>
+      <span class="hint">{{t .L "shop.admin.tiers.help"}}</span></label>
+    <label class="radio"><input type="checkbox" name="featured" value="1" {{if .P.Featured}}checked{{end}}> {{t .L "shop.admin.featured"}}</label>
 
     <details {{if .P.Options}}open{{end}}>
       <summary>{{t .L "shop.admin.options"}}</summary>
@@ -75,6 +93,39 @@
       <button name="action" value="draft" class="secondary">{{t .L "shop.admin.savedraft"}}</button>
     </div>
   </form>
+  {{if .P.ID}}<form method="post" action="/admin/shop/products/{{.P.ID}}/duplicate" class="card form-wide">
+    <p class="hint">{{t .L "shop.admin.duplicate.hint"}}</p>
+    <button class="secondary">{{t .L "shop.admin.duplicate"}}</button>
+  </form>{{end}}
 </main>
 <script src="/assets/media.js" defer></script>
-{{template "foot"}}{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "admin_quote"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin/shop/products">{{t .L "shop.admin.back.products"}}</a></p>
+  <h1>{{t .L "shop.quote.title"}}</h1>
+  <p class="hint">{{t .L "shop.quote.lead"}}</p>
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" action="/admin/shop/quote" class="card form-wide">
+    <div class="row2">
+      <label>{{t .L "shop.quote.customer"}} <input name="customer" required maxlength="120" value="{{.F.Get "customer"}}" autofocus></label>
+      <label>{{t .L "shop.quote.vat"}} <input name="vat" inputmode="decimal" value="{{if .F.Get "vat"}}{{.F.Get "vat"}}{{else}}8{{end}}"></label>
+    </div>
+    <label>{{t .L "shop.quote.address"}} <input name="address" maxlength="200" value="{{.F.Get "address"}}"></label>
+    <table class="variants">
+      <thead><tr><th>{{t .L "shop.quote.line"}}</th><th>{{t .L "shop.quote.unit"}}</th><th>{{t .L "shop.quote.qty"}}</th><th>{{t .L "shop.quote.price"}}</th></tr></thead>
+      <tbody>
+      {{range $i := .Rows}}<tr>
+        <td><input name="name_{{$i}}" maxlength="200" value="{{$.F.Get (printf "name_%d" $i)}}" aria-label="{{t $.L "shop.quote.line"}} {{$i}}"></td>
+        <td><input name="unit_{{$i}}" maxlength="20" value="{{$.F.Get (printf "unit_%d" $i)}}" aria-label="{{t $.L "shop.quote.unit"}} {{$i}}"></td>
+        <td><input name="qty_{{$i}}" inputmode="decimal" value="{{$.F.Get (printf "qty_%d" $i)}}" aria-label="{{t $.L "shop.quote.qty"}} {{$i}}"></td>
+        <td><input name="price_{{$i}}" inputmode="decimal" value="{{$.F.Get (printf "price_%d" $i)}}" aria-label="{{t $.L "shop.quote.price"}} {{$i}}"></td>
+      </tr>{{end}}
+      </tbody>
+    </table>
+    <label>{{t .L "shop.quote.note"}} <textarea name="note" rows="3" maxlength="1000">{{.F.Get "note"}}</textarea></label>
+    <div class="actions"><button>{{t .L "shop.quote.export"}}</button></div>
+  </form>
+</main>
+{{template "foot" .}}{{end}}

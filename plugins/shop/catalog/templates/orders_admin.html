@@ -1,6 +1,5 @@
 {{define "admin_orders"}}{{template "head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "shop.admin.brand"}}</a></p>
   <h1>{{t .L "shop.admin.orders"}} {{if .New}}<span class="badge">{{.New}} {{t .L "shop.admin.newlabel"}}</span>{{end}}</h1>
   <p class="filters"><a href="/admin/shop/orders" {{if not .Status}}aria-current="page"{{end}}>{{t .L "shop.admin.all"}}</a>
     {{range .Statuses}} · <a href="?status={{.}}" {{if eq $.Status .}}aria-current="page"{{end}}>{{t $.L (printf "shop.status.%s" .)}}</a>{{end}}</p>
@@ -11,27 +10,31 @@
       <small>{{$.Fmt.Stored .Created}} ·{{t $.L (printf "shop.pay.%s" .Payment)}} · <span class="status s-{{.Status}}">{{t $.L (printf "shop.status.%s" .Status)}}</span> · {{money $.Cur .Total}}</small></span></a></li>
   {{end}}</ul>
 </main>
-{{template "foot"}}{{end}}
+{{template "foot" .}}{{end}}
 
 {{define "admin_order"}}{{template "head" .}}
 <main class="home wide">
   <p class="brand"><a href="/admin/shop/orders">{{t .L "shop.admin.back.orders"}}</a></p>
   <h1>{{t .L "shop.admin.order"}} {{.O.Code}} <span class="status s-{{.O.Status}}">{{t .L (printf "shop.status.%s" .O.Status)}}</span></h1>
   <p>{{.O.Name}} · <a href="tel:{{.O.Phone}}">{{.O.Phone}}</a><br>{{.O.Address}}{{if .O.Note}}<br>{{t .L "shop.admin.note"}} {{.O.Note}}{{end}}</p>
-  <p>{{t .L "shop.order.payment"}} {{t .L (printf "shop.pay.%s" .O.Payment)}} · {{t .L "shop.admin.placed"}} {{$.Fmt.Stored .O.Created}}</p>
+  <p>{{t .L "shop.order.payment"}} {{t .L (printf "shop.pay.%s" .O.Payment)}} · {{if .O.PaidAt}}{{t .L "shop.order.paidok"}}{{else}}{{t .L "shop.order.unpaid"}}{{end}} · {{t .L "shop.admin.placed"}} {{$.Fmt.Stored .O.Created}}</p>
   <ul class="rows">{{range .O.Lines}}<li><span>{{.Qty}} × {{.Name}} — {{money $.Cur .Sub}}</span></li>{{end}}</ul>
   <p class="price">{{t .L "shop.total"}} {{money .Cur .O.Total}}</p>
   {{if and (ne .O.Status "cancelled") (ne .O.Status "done")}}
   <form method="post" action="/admin/shop/orders/{{.O.ID}}/status" class="actions">
-    {{range .Statuses}}{{if ne . $.O.Status}}<button name="status" value="{{.}}" {{if eq . "cancelled"}}class="secondary"{{end}}>{{t $.L "shop.admin.mark"}} {{t $.L (printf "shop.status.%s" .)}}</button>{{end}}{{end}}
+    {{range .Statuses}}{{if ne . $.O.Status}}<button name="status" value="{{.}}" {{if eq . "cancelled"}}class="danger"{{end}}>{{t $.L "shop.admin.mark"}} {{t $.L (printf "shop.status.%s" .)}}</button>{{end}}{{end}}
   </form>
   {{end}}
 </main>
-{{template "foot"}}{{end}}
+  <form method="post" action="/admin/shop/orders/{{.O.ID}}/note" class="card form-wide">
+    <label>{{t .L "shop.admin.staffnote"}} <textarea name="note" rows="3" maxlength="1000">{{.O.Staff}}</textarea></label>
+    <p class="hint">{{t .L "shop.admin.staffnote.hint"}}</p>
+    <button class="secondary">{{t .L "shop.admin.staffnote.save"}}</button>
+  </form>
+{{template "foot" .}}{{end}}
 
 {{define "admin_store"}}{{template "head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "shop.admin.brand"}}</a></p>
   <h1>{{t .L "shop.admin.store"}}</h1>
   {{if .Saved}}<p class="ok" role="status">{{t .L "shop.admin.saved"}}</p>{{end}}
   {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
@@ -44,6 +47,9 @@
     <fieldset><legend>{{t .L "shop.admin.howpay"}}</legend>
       <label class="radio"><input type="checkbox" name="cod" value="1" {{if .S.COD}}checked{{end}}> {{t .L "shop.pay.cod"}}</label>
       <label class="radio"><input type="checkbox" name="bank" value="1" {{if .S.Bank}}checked{{end}}> {{t .L "shop.pay.bank"}}</label>
+      <label class="radio"><input type="checkbox" name="card" value="1" {{if .S.Card}}checked{{end}}> {{t .L "shop.pay.card"}}</label>
+      <label class="radio"><input type="checkbox" name="paypal" value="1" {{if .S.PayPal}}checked{{end}}> {{t .L "shop.pay.paypal"}}</label>
+      <p class="hint">{{t .L "shop.admin.payments.hint"}} <a href="/admin/payments/settings">{{t .L "shop.admin.payments.link"}}</a></p>
       <div class="row2">
         <label>{{t .L "shop.admin.bank"}} <select name="bank_bin"><option value="">—</option>{{range .Banks}}<option value="{{index . 0}}" {{if eq (index . 0) $.S.BankBIN}}selected{{end}}>{{index . 1}}</option>{{end}}</select></label>
         <label>{{t .L "shop.admin.account"}} <input name="bank_account" value="{{.S.BankAccount}}" inputmode="numeric"></label>
@@ -61,7 +67,12 @@
       </div>
     </fieldset>
     <label>{{t .L "shop.admin.lowstock"}} <input name="low_stock" type="number" min="0" max="10000" value="{{.S.LowStock}}" inputmode="numeric"></label>
+    <div class="row2">
+      <label>{{t .L "shop.admin.shippingfee"}} ({{.S.Currency}}) <input name="shipping_fee" inputmode="decimal" value="{{if .S.ShippingFee}}{{amount (currencyOf .S.Currency) .S.ShippingFee}}{{end}}" placeholder="0"></label>
+      <label>{{t .L "shop.admin.freeshipfrom"}} ({{.S.Currency}}) <input name="free_ship_from" inputmode="decimal" value="{{if .S.FreeShipFrom}}{{amount (currencyOf .S.Currency) .S.FreeShipFrom}}{{end}}" placeholder="0"></label>
+    </div>
+    <p class="hint"><a href="/admin/shop/coupons">{{t .L "shop.coupons.title"}}</a></p>
     <button>{{t .L "shop.admin.save"}}</button>
   </form>
 </main>
-{{template "foot"}}{{end}}
+{{template "foot" .}}{{end}}

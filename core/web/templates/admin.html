@@ -1,6 +1,5 @@
-{{define "admin.html"}}{{template "head" .}}
+{{define "admin.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand">{{t .L "admin.brand"}}</p>
   <h1>{{t .L .Title}}</h1>
   {{if .JustPublished}}<p class="ok" role="status">{{t .L "admin.live"}}</p>{{end}}
   {{range .Problems}}<p class="error" role="alert">{{t $.L "admin.notready"}} {{t $.L .}}</p>{{end}}
@@ -13,7 +12,7 @@
       <form method="post" action="/admin/unpublish" class="actions"><button class="secondary">{{t .L "admin.offline"}}</button></form>
     {{else}}
       <h2>{{t .L "admin.publish.heading"}}</h2>
-      <p class="hint">{{t .L "admin.publish.hint"}}</p>
+      <p class="tip">{{t .L "admin.publish.hint"}}</p>
       <ul class="checks">
         {{range .Checks}}<li class="{{if .OK}}ok{{else}}todo{{end}}"><span aria-hidden="true">{{if .OK}}✓{{else}}○{{end}}</span>
           {{if and (not .OK) .URL}}<a href="{{.URL}}">{{t $.L .Label}}</a>{{else}}{{t $.L .Label}}{{end}}{{if .Detail}} <small>({{.Detail}})</small>{{end}}</li>{{end}}
@@ -26,15 +25,14 @@
   <section class="card form-wide">
     <h2>{{t .L "admin.manage"}}</h2>
     <ul class="links">
-      {{range .Links}}<li><a href="{{.URL}}">{{t $.L .Name}}</a></li>{{end}}
-      {{if .CanContent}}<li><a href="/admin/pages">{{t .L "pages.title"}}</a></li><li><a href="/admin/menus">{{t .L "menu.title"}}</a></li><li><a href="/admin/media">{{t .L "media.title"}}</a></li>{{end}}
-      {{if .CanPlugins}}<li><a href="/admin/plugins">{{t .L "plugins.title"}}</a></li>{{end}}
-      {{if .CanSettings}}<li><a href="/admin/appearance">{{t .L "admin.appearance"}}</a></li><li><a href="/admin/settings">{{t .L "admin.settings"}}</a></li>{{end}}
-      {{if .CanSettings}}<li><a href="/admin/mail">{{t .L "mail.title"}}</a></li>{{end}}
-      {{if .CanUsers}}<li><a href="/admin/users">{{t .L "users.title"}}</a></li>{{end}}
-      {{if .CanBackup}}<li><a href="/admin/backup">{{t .L "admin.backup"}}</a></li>{{end}}
+      {{range .Links}}<li><a href="{{.URL}}">{{icon (linkIcon .URL)}}{{t $.L .Name}}</a></li>{{end}}
+      {{if .CanContent}}<li><a href="/admin/pages">{{icon "pages"}}{{t .L "pages.title"}}</a></li><li><a href="/admin/menus">{{icon "menus"}}{{t .L "menu.title"}}</a></li><li><a href="/admin/media">{{icon "photos"}}{{t .L "media.title"}}</a></li>{{end}}
+      {{if .CanPlugins}}<li><a href="/admin/plugins">{{icon "plugins"}}{{t .L "plugins.title"}}</a></li>{{end}}
+      {{if .CanSettings}}<li><a href="/admin/appearance">{{icon "appearance"}}{{t .L "admin.appearance"}}</a></li><li><a href="/admin/settings">{{icon "settings"}}{{t .L "admin.settings"}}</a></li>{{end}}
+      {{if .CanSettings}}<li><a href="/admin/mail">{{icon "email"}}{{t .L "mail.title"}}</a></li>{{end}}
+      {{if .CanUsers}}<li><a href="/admin/users">{{icon "users"}}{{t .L "users.title"}}</a></li>{{end}}
+      {{if .CanBackup}}<li><a href="/admin/backup">{{icon "backup"}}{{t .L "admin.backup"}}</a></li>{{end}}
     </ul>
   </section>
-  <form method="post" action="/logout"><button class="secondary">{{t .L "admin.logout"}}</button></form>
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

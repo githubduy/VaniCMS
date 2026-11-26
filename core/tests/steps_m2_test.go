@@ -220,7 +220,7 @@ func (w *world) variantCount(slug string, n int) error {
 }
 
 func (w *world) login(c *http.Client, email, pw string) error {
-	return w.do(c, "POST", "/login", url.Values{"email": {email}, "password": {pw}})
+	return w.do(c, "POST", "/login", url.Values{"login": {email}, "password": {pw}})
 }
 
 func registerM2(sc *godog.ScenarioContext, w *world) {

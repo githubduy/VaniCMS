@@ -1,6 +1,5 @@
-{{define "users.html"}}{{template "head" .}}
+{{define "users.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p class="hint">{{t .L "users.hint"}}</p>
   {{if .Saved}}<p class="ok" role="status">{{t .L "users.saved"}}</p>{{end}}
@@ -35,6 +34,7 @@
     <form method="post" action="/admin/users" class="card">
       <label>{{t .L "users.name"}} <input name="name" required maxlength="120"></label>
       <label>{{t .L "users.email"}} <input name="email" type="email" required autocomplete="off"></label>
+      <label>{{t .L "users.username"}} <input name="username" maxlength="32" autocomplete="off" placeholder="{{t .L "users.username.ph"}}"></label>
       <label>{{t .L "users.role"}}
         <select name="role">
           <option value="editor">{{t .L "users.role.editor"}}</option>
@@ -46,4 +46,4 @@
     </form>
   </section>
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

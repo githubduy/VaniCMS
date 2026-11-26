@@ -1,0 +1,19 @@
+{
+  "payments.admin.title": "Thanh toán",
+  "payments.admin.back": "← Về trang quản trị",
+  "payments.admin.intro": "Thẻ (Visa, Mastercard qua Stripe) và PayPal. Mọi module có bán hàng đều dùng các khoá này. Khoá bí mật đã lưu sẽ không hiện lại.",
+  "payments.admin.saved": "Đã lưu.",
+  "payments.admin.save": "Lưu",
+  "payments.admin.card": "Thẻ (Visa, Mastercard)",
+  "payments.admin.stripekey": "Khoá bí mật Stripe",
+  "payments.admin.stripehook": "Khoá webhook Stripe",
+  "payments.admin.stripe.hint": "Trên Stripe, thêm địa chỉ webhook này cho sự kiện checkout.session.completed:",
+  "payments.admin.paypal": "PayPal",
+  "payments.admin.paypalid": "Client ID PayPal",
+  "payments.admin.paypalsecret": "Secret PayPal",
+  "payments.admin.paypalmode": "Chế độ",
+  "payments.admin.paypal.sandbox": "Sandbox (thử nghiệm)",
+  "payments.admin.paypal.live": "Live (tiền thật)",
+  "payments.err.stripekey": "Khoá bí mật Stripe phải bắt đầu bằng sk_ hoặc rk_. Khoá công khai (pk_) không đủ.",
+  "payments.err.paypal": "PayPal cần cả client ID và secret."
+}

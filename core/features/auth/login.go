@@ -33,18 +33,26 @@ func (p *Pages) form(w http.ResponseWriter, r *http.Request, status int, email, 
 }
 
 func (p *Pages) login(w http.ResponseWriter, r *http.Request) {
-	email := strings.TrimSpace(r.FormValue("email"))
+	// The field takes an account name or an email. "email" is still read, for forms that predate the account name.
+	login := strings.TrimSpace(r.FormValue("login"))
+	if login == "" {
+		login = strings.TrimSpace(r.FormValue("email"))
+	}
+	if login == "" {
+		p.form(w, r, http.StatusUnauthorized, "", "login.error.wrong")
+		return
+	}
 	var id int64
 	var hash string
 	var fails int
 	var locked sql.NullString
 	var disabled int
-	err := p.DB.QueryRowContext(r.Context(), `SELECT id, password_hash, failed_logins, locked_until, disabled FROM users WHERE email = ?`, email).
+	err := p.DB.QueryRowContext(r.Context(), `SELECT id, password_hash, failed_logins, locked_until, disabled FROM users WHERE email = ? OR username = ? COLLATE NOCASE`, login, login).
 		Scan(&id, &hash, &fails, &locked, &disabled)
 	now := time.Now().UTC()
 	if err == nil && locked.Valid {
 		if until, perr := time.Parse(time.RFC3339, locked.String); perr == nil && now.Before(until) {
-			p.form(w, r, http.StatusTooManyRequests, email, "login.error.locked")
+			p.form(w, r, http.StatusTooManyRequests, login, "login.error.locked")
 			return
 		}
 	}
@@ -57,7 +65,7 @@ func (p *Pages) login(w http.ResponseWriter, r *http.Request) {
 			}
 			_, _ = p.DB.ExecContext(r.Context(), `UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?`, fails, lock, id)
 		}
-		p.form(w, r, http.StatusUnauthorized, email, "login.error.wrong")
+		p.form(w, r, http.StatusUnauthorized, login, "login.error.wrong")
 		return
 	}
 	_, _ = p.DB.ExecContext(r.Context(), `UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?`, id)

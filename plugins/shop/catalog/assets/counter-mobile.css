@@ -1,0 +1,9 @@
+@media (max-width: 767px) {
+  :root { --dock-h: 64px; --dock-gap: 8px; }
+  .dock { left: 8px; right: 8px; transform: none; justify-content: space-between; gap: 0; padding: 0 4px; border-radius: 18px; }
+  .dock a { flex: 1; min-width: 0; height: 52px; padding: 0 2px; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+  .dock a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .dock .dock-add { flex: 1.2; }
+  .counter .home { padding-top: 8px; }
+}
+.counter main a, .counter main button { display: inline-flex; align-items: center; min-height: 44px; }

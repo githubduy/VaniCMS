@@ -92,4 +92,101 @@ UPDATE shop_products SET price = (SELECT v.price FROM shop_variants v WHERE v.pr
 UPDATE shop_products SET stock = (SELECT v.stock FROM shop_variants v WHERE v.product_id = shop_products.id AND v.options = '{}')
 	WHERE EXISTS (SELECT 1 FROM shop_variants v WHERE v.product_id = shop_products.id AND v.options = '{}');
 `,
+	"004_coupons_shipping.sql": `
+-- Coupons: a percentage (1–100) or a fixed amount in minor units, optionally with a minimum, an expiry day and a limit.
+CREATE TABLE IF NOT EXISTS shop_coupons (
+	id INTEGER PRIMARY KEY,
+	code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+	percent INTEGER NOT NULL DEFAULT 0,
+	amount INTEGER NOT NULL CHECK (amount > 0),
+	min_subtotal INTEGER NOT NULL DEFAULT 0,
+	expires_at TEXT NOT NULL DEFAULT '',   -- YYYY-MM-DD, the last day it works; '' = never
+	max_uses INTEGER NOT NULL DEFAULT 0,   -- 0 = no limit
+	uses INTEGER NOT NULL DEFAULT 0,
+	active INTEGER NOT NULL DEFAULT 1,
+	created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Each order keeps what it was charged: the discount, the shipping fee and the coupon code it used.
+ALTER TABLE shop_orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE shop_orders ADD COLUMN shipping INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE shop_orders ADD COLUMN coupon TEXT NOT NULL DEFAULT '';
+`,
+	"005_staff_notes_featured.sql": `
+-- A private note the staff write on an order; the customer never sees it.
+ALTER TABLE shop_orders ADD COLUMN staff_note TEXT NOT NULL DEFAULT '';
+-- A featured product is listed first in the shop.
+ALTER TABLE shop_products ADD COLUMN featured INTEGER NOT NULL DEFAULT 0;
+`,
+	// Card and PayPal need new payment values, and SQLite cannot change a CHECK in place. The table is rebuilt
+	// with its items moved aside first, so dropping the parent cannot cascade into them.
+	"006_card_paypal.sql": `
+CREATE TABLE shop_orders_new (
+	id INTEGER PRIMARY KEY,
+	code TEXT NOT NULL UNIQUE,
+	view_token TEXT NOT NULL,
+	customer_name TEXT NOT NULL,
+	phone TEXT NOT NULL,
+	address TEXT NOT NULL,
+	note TEXT NOT NULL DEFAULT '',
+	payment TEXT NOT NULL CHECK (payment IN ('cod','bank','message','card','paypal')),
+	status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','confirmed','shipping','done','cancelled')),
+	currency TEXT NOT NULL,
+	total INTEGER NOT NULL,
+	created_at TEXT NOT NULL DEFAULT (datetime('now')),
+	updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+	discount INTEGER NOT NULL DEFAULT 0,
+	shipping INTEGER NOT NULL DEFAULT 0,
+	coupon TEXT NOT NULL DEFAULT '',
+	staff_note TEXT NOT NULL DEFAULT '',
+	paid_at TEXT NOT NULL DEFAULT '',      -- set once the provider confirms the payment
+	pay_ref TEXT NOT NULL DEFAULT ''       -- Stripe checkout session id or PayPal order id
+);
+INSERT INTO shop_orders_new (id, code, view_token, customer_name, phone, address, note, payment, status, currency, total,
+	created_at, updated_at, discount, shipping, coupon, staff_note)
+	SELECT id, code, view_token, customer_name, phone, address, note, payment, status, currency, total,
+	created_at, updated_at, discount, shipping, coupon, staff_note FROM shop_orders;
+CREATE TABLE shop_order_items_keep AS SELECT * FROM shop_order_items;
+DROP TABLE shop_order_items;
+DROP TABLE shop_orders;
+ALTER TABLE shop_orders_new RENAME TO shop_orders;
+CREATE INDEX shop_orders_status ON shop_orders(status, id);
+CREATE TABLE shop_order_items (
+	order_id INTEGER NOT NULL REFERENCES shop_orders(id) ON DELETE CASCADE,
+	product_id INTEGER,
+	variant_id INTEGER,
+	name TEXT NOT NULL,
+	price INTEGER NOT NULL,
+	qty INTEGER NOT NULL
+);
+INSERT INTO shop_order_items (order_id, product_id, variant_id, name, price, qty)
+	SELECT order_id, product_id, variant_id, name, price, qty FROM shop_order_items_keep;
+DROP TABLE shop_order_items_keep;
+`,
+	// The provider keys moved to the Payments module, which keeps them in its own settings. The copy keeps a key the
+	// owner already saved; the shop's copy is removed so the secrets are kept in one place.
+	"007_gateways_to_payments.sql": `
+INSERT OR IGNORE INTO settings (owner, key, value)
+	SELECT 'payments', key, value FROM settings
+	WHERE owner = 'shop' AND key IN ('stripe_key', 'stripe_webhook', 'paypal_id', 'paypal_secret', 'paypal_mode');
+DELETE FROM settings WHERE owner = 'shop' AND key IN ('stripe_key', 'stripe_webhook', 'paypal_id', 'paypal_secret', 'paypal_mode');
+`,
+	// Parts need a product code, a unit of sale and a spec sheet. The specs are kept as "Name: value" lines.
+	"008_product_specs.sql": `
+ALTER TABLE shop_products ADD COLUMN sku TEXT NOT NULL DEFAULT '';
+ALTER TABLE shop_products ADD COLUMN unit TEXT NOT NULL DEFAULT '';
+ALTER TABLE shop_products ADD COLUMN specs TEXT NOT NULL DEFAULT '';
+`,
+	// A sample photo keeps its credit, because the licences of the bundled photos ask for it on the page.
+	"009_photo_credits.sql": `
+ALTER TABLE shop_product_images ADD COLUMN credit TEXT NOT NULL DEFAULT '';
+`,
+	// Bulk prices: from min_qty pieces on, each piece costs price (minor units of the store currency).
+	"010_price_tiers.sql": `
+CREATE TABLE IF NOT EXISTS shop_price_tiers (
+	product_id INTEGER NOT NULL REFERENCES shop_products(id) ON DELETE CASCADE,
+	min_qty INTEGER NOT NULL CHECK (min_qty >= 2),
+	price INTEGER NOT NULL CHECK (price >= 0),
+	PRIMARY KEY (product_id, min_qty)
+);
+`,
 }

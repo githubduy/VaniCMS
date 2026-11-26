@@ -1,29 +1,77 @@
 {{define "shop_list"}}
-<div class="page">
-  <h1>{{.Heading}}</h1>
+<div class="page shop-layout">
+  {{if .Cats}}<aside class="shop-rail" aria-label="{{t .L "shop.categories"}}">
+    <p>{{t .L "shop.categories"}}</p>
+    <ul>
+      <li><a href="/shop"{{if not .Category}} aria-current="page"{{end}}>{{t .L "shop.categories.all"}}</a></li>
+      {{range .Cats}}<li><a href="/shop/category/{{.Slug}}"{{if eq .Slug $.Category}} aria-current="page"{{end}}>{{.Name}} <small>{{.Count}}</small></a></li>{{end}}
+    </ul>
+  </aside>{{end}}
+  <div class="shop-main">
+  {{if .Cats}}<nav class="cat-chips" aria-label="{{t .L "shop.categories"}}">
+    <a href="/shop"{{if not .Category}} aria-current="page"{{end}}>{{t .L "shop.categories.all"}}</a>
+    {{range .Cats}}<a href="/shop/category/{{.Slug}}"{{if eq .Slug $.Category}} aria-current="page"{{end}}>{{.Name}} <small>{{.Count}}</small></a>{{end}}
+  </nav>{{end}}
+  {{if .Hero}}<section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      {{if .StoreName}}<p class="hero-kicker">{{.StoreName}}</p>{{end}}
+      <h1 id="hero-title">{{t .L "shop.hero.title"}}</h1>
+      <p>{{t .L "shop.hero.tagline"}}</p>
+      <a class="button" href="#products">{{t .L "shop.hero.cta"}}</a>
+    </div>
+    {{if .Featured}}<div class="hero-featured">
+      <h2>{{t .L "shop.featured.title"}}</h2>
+      <ul>{{range .Featured}}<li><a href="/shop/{{.Slug}}"><strong>{{.Name}}</strong><span>{{money $.Cur .From}}</span></a></li>{{end}}</ul>
+    </div>{{end}}
+  </section>
+  {{else}}<h1>{{.Heading}}</h1>{{end}}
   <form method="get" action="/shop/search" class="inline">
     <label>{{t .L "shop.search.label"}} <input type="search" name="q" value="{{.Q}}" maxlength="100"></label>
     <button>{{t .L "shop.search.button"}}</button>
   </form>
-  {{if .Cats}}<nav class="filters" aria-label="{{t .L "shop.categories"}}">
-    <a href="/shop"{{if not .Category}} aria-current="page"{{end}}>{{t .L "shop.categories.all"}}</a>
-    {{range .Cats}}<a href="/shop/category/{{.Slug}}"{{if eq .Slug $.Category}} aria-current="page"{{end}}>{{.Name}} ({{.Count}})</a>{{end}}
-  </nav>{{end}}
   <form method="get" class="inline">
     <label>{{t .L "shop.sort.label"}} <select name="sort">{{range .Sorts}}<option value="{{.}}"{{if eq (or $.Sort "new") .}} selected{{end}}>{{t $.L (printf "shop.sort.%s" .)}}</option>{{end}}</select></label>
     {{if .Q}}<input type="hidden" name="q" value="{{.Q}}">{{end}}
     <button>{{t .L "shop.sort.apply"}}</button>
   </form>
   {{if not .Products}}<p class="hint">{{if .Searching}}{{t .L "shop.search.none"}}{{else}}{{t .L "shop.none"}}{{end}}</p>{{end}}
-  <ul class="grid">
+  {{if .Products}}
+  <nav class="view-switch" aria-label="{{t .L "shop.view.label"}}">
+    {{range .Views}}<a href="{{.URL}}" class="view-{{.Key}}"{{if .Current}} aria-current="true"{{end}} title="{{t $.L (printf "shop.view.%s" .Key)}}"><span>{{t $.L (printf "shop.view.%s" .Key)}}</span></a>{{end}}
+  </nav>
+  {{end}}
+  {{if eq .View "tree"}}
+  <div class="tree" id="products">
+    {{range .Groups}}<section class="tree-group">
+      <h2>{{if .Name}}{{.Name}}{{else}}{{t $.L "shop.tree.other"}}{{end}} <small>{{len .Products}}</small></h2>
+      <ul class="grid">{{range .Products}}<li><a href="/shop/{{.Slug}}">
+        {{if .Images}}{{with index .Images 0}}<img src="{{.Thumb}}" alt="" loading="lazy" width="400" height="300">{{end}}{{else}}<span class="noimg" aria-hidden="true">{{if .SKU}}{{.SKU}}{{else}}{{.Category}}{{end}}</span>{{end}}
+        <strong>{{.Name}}</strong><span>{{money $.Cur .From}}</span></a></li>{{end}}</ul>
+    </section>{{end}}
+  </div>
+  {{else if eq .View "list"}}
+  <ul class="plist" id="products">
   {{range .Products}}
     <li><a href="/shop/{{.Slug}}">
-      {{if .Images}}{{with index .Images 0}}<img src="{{.Thumb}}" srcset="{{.Thumb}} 400w, {{.Mid}} 800w" sizes="(min-width: 768px) 25vw, 50vw" alt="{{$.Name}}" loading="lazy" width="400" height="300">{{end}}{{else}}<span class="noimg"></span>{{end}}
+      {{if .Images}}{{with index .Images 0}}<img src="{{.Thumb}}" alt="" loading="lazy" width="96" height="96">{{end}}{{else}}<span class="noimg" aria-hidden="true">{{if .SKU}}{{.SKU}}{{else}}{{.Category}}{{end}}</span>{{end}}
+      <span class="plist-main"><strong>{{.Name}}</strong><small>{{.Category}}</small></span>
+      <span class="plist-price">{{if and .SalePrice.Valid (lt .From .Price)}}<s>{{money $.Cur .Price}}</s> {{end}}{{money $.Cur .From}}</span>
+      <span class="plist-go" aria-hidden="true">›</span>
+    </a></li>
+  {{end}}
+  </ul>
+  {{else}}
+  <ul class="grid" id="products">
+  {{range .Products}}
+    <li><a href="/shop/{{.Slug}}">
+      {{if .Images}}{{with index .Images 0}}<img src="{{.Thumb}}" srcset="{{.Thumb}} 400w, {{.Mid}} 800w" sizes="(min-width: 768px) 25vw, 50vw" alt="" loading="lazy" width="400" height="300">{{end}}{{else}}<span class="noimg" aria-hidden="true">{{if .SKU}}{{.SKU}}{{else}}{{.Category}}{{end}}</span>{{end}}
       <strong>{{.Name}}</strong>
       <span>{{if and .SalePrice.Valid (lt .From .Price)}}<s>{{money $.Cur .Price}}</s> {{end}}{{money $.Cur .From}}</span>
     </a></li>
   {{end}}
   </ul>
+  {{end}}
+</div>
 </div>
 {{end}}
 
@@ -31,11 +79,16 @@
 <div class="product">
   <div class="product-grid">
     <div class="gallery">
-      {{range $i, $im := .P.Images}}<img src="{{$im.Mid}}" srcset="{{$im.Thumb}} 400w, {{$im.Mid}} 800w, {{$im.URL}} 1600w" sizes="(min-width: 768px) 60vw, 100vw" alt="{{$.P.Name}}" width="{{$im.Width}}" height="{{$im.Height}}" {{if $i}}loading="lazy"{{else}}fetchpriority="high"{{end}}>{{else}}<span class="noimg"></span>{{end}}
+      {{range $i, $im := .P.Images}}<img src="{{$im.Mid}}" srcset="{{$im.Thumb}} 400w, {{$im.Mid}} 800w, {{$im.URL}} 1600w" sizes="(min-width: 768px) 60vw, 100vw" alt="{{$.P.Name}}" width="{{$im.Width}}" height="{{$im.Height}}" {{if $i}}loading="lazy"{{else}}fetchpriority="high"{{end}}>{{else}}<span class="noimg" aria-hidden="true">{{if .P.SKU}}{{.P.SKU}}{{else}}{{.P.Category}}{{end}}</span>{{end}}
+      {{range .P.Images}}{{if .Credit}}<p class="credit">{{.Credit}}</p>{{end}}{{end}}
     </div>
     <div>
       <h1>{{.P.Name}}</h1>
-      <p class="price">{{if and .P.SalePrice.Valid (lt .P.From .P.Price)}}<s>{{money .Cur .P.Price}}</s> {{end}}{{money .Cur .P.From}}</p>
+      <p class="price">{{if and .P.SalePrice.Valid (lt .P.From .P.Price)}}<s>{{money .Cur .P.Price}}</s> {{end}}{{money .Cur .P.From}}{{if .P.Unit}} <span class="unit">/ {{.P.Unit}}</span>{{end}}</p>
+      {{if .P.SKU}}<p class="sku">{{t .L "shop.product.sku"}} <span>{{.P.SKU}}</span></p>{{end}}
+      {{if .P.Tiers}}<section class="tiers"><h2>{{t .L "shop.tiers.title"}}</h2>
+        <ul>{{range .P.Tiers}}<li><strong>{{.MinQty}}+</strong> {{money $.Cur .Price}}</li>{{end}}</ul>
+      </section>{{end}}
       <form method="post" action="/shop/cart/add" class="buy">
       {{if gt (len .P.Variants) 1}}
       <fieldset class="variant-choice"><legend>{{t .L "shop.choose"}}</legend>
@@ -45,7 +98,12 @@
       <label>{{t .L "shop.quantity"}} <input name="qty" type="number" min="1" max="99" value="1" style="width:6em"></label>
       <button>{{t .L "shop.add"}}</button>
       </form>
-      {{if .P.Description}}<p>{{.P.Description}}</p>{{end}}
+      <p><a class="button secondary" href="/ho-tro/lien-he?product={{urlquery .P.Name}}">{{t .L "shop.quote"}}</a></p>
+      {{if .P.Description}}<p class="desc">{{.P.Description}}</p>{{end}}
+      {{if .P.SpecRows}}<section class="specs" aria-labelledby="specs-title">
+        <h2 id="specs-title">{{t .L "shop.product.specs"}}</h2>
+        <dl>{{range .P.SpecRows}}<div><dt>{{.Name}}</dt><dd>{{.Value}}</dd></div>{{end}}</dl>
+      </section>{{end}}
     </div>
   </div>
 </div>

@@ -1,6 +1,5 @@
-{{define "plugins.html"}}{{template "head" .}}
+{{define "plugins.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p class="hint">{{t .L "plugins.hint"}}</p>
   {{if .Saved}}<p class="ok" role="status">{{t .L "plugins.saved"}}</p>{{end}}
@@ -39,4 +38,4 @@
   </section>
   {{if .CanRestart}}<p class="inline"><a href="/admin/plugins/restart">{{t .L "plugins.restart.button"}}</a></p>{{end}}
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

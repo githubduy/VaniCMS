@@ -1,6 +1,5 @@
-{{define "media.html"}}{{template "head" .}}
+{{define "media.html"}}{{template "admin_head" .}}
 <main class="home wide media-library">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   {{if .Saved}}<p class="ok" role="status">{{t .L "media.saved"}}</p>{{end}}
   {{if .Deleted}}<p class="ok" role="status">{{t .L "media.deleted"}}</p>{{end}}
@@ -12,8 +11,8 @@
 
   <section class="card" data-library>
     <div class="actions">
-      <label class="drop">{{t .L "media.choose"}} <input type="file" accept="image/*" multiple hidden></label>
-      <label class="drop">{{t .L "media.camera"}} <input type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="drop">{{icon "upload"}}{{t .L "media.choose"}} <input type="file" accept="image/*" multiple hidden></label>
+      <label class="drop">{{icon "camera"}}{{t .L "media.camera"}} <input type="file" accept="image/*" capture="environment" hidden></label>
     </div>
     <p class="hint">{{t .L "media.drop"}}</p>
     <ul class="media-queue" data-queue data-waiting="{{t .L "media.waiting"}}" data-uploading="{{t .L "media.uploading"}}"
@@ -36,7 +35,7 @@
 
   <form id="bulk" method="post" action="/admin/media/bulk" class="media-tools">
     <input type="hidden" name="back" value="{{.Here}}">
-    <button name="action" value="delete">{{t .L "media.bulk.delete"}}</button>
+    <button name="action" value="delete" class="danger">{{t .L "media.bulk.delete"}}</button>
     <button name="action" value="restore" class="secondary">{{t .L "media.bulk.restore"}}</button>
     <button name="action" value="download" class="secondary">{{t .L "media.bulk.download"}}</button>
   </form>
@@ -47,13 +46,13 @@
   </ul>
   <div data-more-end></div>
   {{if .NextURL}}<p class="more"><a href="{{.NextURL}}" data-more-link>{{t .L "media.more"}}</a></p>{{end}}
-  {{else}}<p class="hint">{{t .L "media.empty"}}</p>{{end}}
+  {{else}}<p class="empty">{{t .L "media.empty"}}</p>{{end}}
   {{if eq .View "trash"}}<p class="hint">{{t .L "media.trash.hint"}}</p>{{end}}
 </main>
 <script src="/assets/media.js?v={{v}}" defer></script>
 <script src="/assets/media-library.js?v={{v}}" defer></script>
 <script src="/assets/media-more.js?v={{v}}" defer></script>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}
 
 {{define "media_grid"}}{{range .Items}}
     <li class="media-card" id="m-{{.ID}}">

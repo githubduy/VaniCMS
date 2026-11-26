@@ -68,6 +68,10 @@ func (u *Users) create(w http.ResponseWriter, r *http.Request) {
 	if _, err := mail.ParseAddress(email); err != nil {
 		errs = append(errs, "users.error.email")
 	}
+	username := strings.TrimSpace(r.FormValue("username"))
+	if username != "" && !ValidUsername(username) {
+		errs = append(errs, "users.error.username")
+	}
 	if role != sdk.RoleAdmin && role != sdk.RoleEditor {
 		errs = append(errs, "users.error.role")
 	}
@@ -80,6 +84,12 @@ func (u *Users) create(w http.ResponseWriter, r *http.Request) {
 		if n > 0 {
 			errs = append(errs, "users.error.taken")
 		}
+		if username != "" {
+			_ = u.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE username = ? COLLATE NOCASE`, username).Scan(&n)
+			if n > 0 {
+				errs = append(errs, "users.error.taken")
+			}
+		}
 	}
 	if len(errs) > 0 {
 		u.render(w, r, http.StatusUnprocessableEntity, errs, false)
@@ -90,7 +100,7 @@ func (u *Users) create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
-	res, err := u.DB.ExecContext(r.Context(), `INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)`, email, name, hash, role)
+	res, err := u.DB.ExecContext(r.Context(), `INSERT INTO users (email, username, name, password_hash, role) VALUES (?, ?, ?, ?, ?)`, email, username, name, hash, role)
 	if err != nil {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return

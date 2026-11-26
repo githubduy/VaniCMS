@@ -1,6 +1,5 @@
-{{define "mail.html"}}{{template "head" .}}
+{{define "mail.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p class="hint">{{t .L "mail.hint"}}</p>
   {{if .Saved}}<p class="ok" role="status">{{t .L "mail.saved"}}</p>{{end}}
@@ -27,6 +26,6 @@
   {{if .Outbox}}<ul class="rows">
     {{range .Outbox}}<li><span><strong>{{.Subject}}</strong>
       <small>{{.To}} · {{t $.L (printf "mail.status.%s" .Status)}}{{if .LastError}} · {{.LastError}}{{end}} · {{$.Fmt.Stored .Created}}</small></span></li>{{end}}
-  </ul>{{else}}<p class="hint">{{t .L "mail.empty"}}</p>{{end}}
+  </ul>{{else}}<p class="empty">{{t .L "mail.empty"}}</p>{{end}}
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

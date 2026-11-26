@@ -1,0 +1,34 @@
+{{define "admin_coupons"}}{{template "head" .}}
+<main class="home wide">
+  <p class="brand"><a href="/admin/shop/settings">{{t .L "shop.admin.store"}}</a></p>
+  <h1>{{t .L "shop.coupons.title"}}</h1>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "shop.coupons.saved"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" action="/admin/shop/coupons" class="card form-wide">
+    <div class="row2">
+      <label>{{t .L "shop.coupons.code"}} <input name="code" required maxlength="40" autocomplete="off" style="text-transform:uppercase"></label>
+      <label>{{t .L "shop.coupons.kind"}} <select name="kind"><option value="percent">{{t .L "shop.coupons.kind.percent"}}</option><option value="fixed">{{t .L "shop.coupons.kind.fixed"}}</option></select></label>
+    </div>
+    <div class="row2">
+      <label>{{t .L "shop.coupons.amount"}} <input name="amount" required inputmode="decimal"></label>
+      <label>{{t .L "shop.coupons.min"}} <input name="min_subtotal" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <div class="row2">
+      <label>{{t .L "shop.coupons.expires"}} <input name="expires_at" type="date"></label>
+      <label>{{t .L "shop.coupons.maxuses"}} <input name="max_uses" type="number" min="0" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <label class="radio"><input type="checkbox" name="active" value="1" checked> {{t .L "shop.coupons.active"}}</label>
+    <button>{{t .L "shop.coupons.create"}}</button>
+  </form>
+  {{if not .List}}<p class="hint">{{t .L "shop.coupons.none"}}</p>{{end}}
+  <ul class="rows">
+  {{range .List}}
+    <li><span><strong>{{.Code}}</strong><small>{{if .Percent}}{{.Amount}}%{{else}}{{money $.Cur .Amount}}{{end}}{{if .MinSubtotal}} · {{t $.L "shop.coupons.min"}} {{money $.Cur .MinSubtotal}}{{end}}{{if .ExpiresAt}} · {{t $.L "shop.coupons.expires"}} {{.ExpiresAt}}{{end}}{{if .MaxUses}} · {{.Uses}}/{{.MaxUses}}{{else}} · {{.Uses}}{{end}}</small></span>
+      <span class="actions">
+        <form method="post" action="/admin/shop/coupons/{{.ID}}/active"><button class="secondary">{{if .Active}}{{t $.L "shop.coupons.pause"}}{{else}}{{t $.L "shop.coupons.resume"}}{{end}}</button></form>
+        <form method="post" action="/admin/shop/coupons/{{.ID}}/delete"><button class="secondary">{{t $.L "shop.coupons.delete"}}</button></form>
+      </span></li>
+  {{end}}
+  </ul>
+</main>
+{{template "foot" .}}{{end}}

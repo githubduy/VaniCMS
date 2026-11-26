@@ -1,0 +1,8 @@
+/* Industrial: steel greys, square corners, plain labels for parts and tools. */
+:root { --bg: #e9ecef; --surface: #ffffff; --fg: #1d2630; --muted: #56606b; --line: #c9d0d7; --radius: 4px; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161b20; --surface: #20262d; --fg: #e6eaee; --muted: #9aa5b0; --line: #2f3740; } }
+.site-header { background: var(--accent); }
+.site-header a, .site-header .brand-name { color: #fff; }
+.grid a { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: .5rem .6rem; font-size: .95rem; }
+.price { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--fg); }
+button, .button { border-radius: var(--radius); }

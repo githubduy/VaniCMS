@@ -1,0 +1,64 @@
+{{define "admin_head"}}<!doctype html>
+<html lang="{{.L}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="/assets/base.css">
+</head><body>
+<main class="home wide">
+  <p><a href="/admin">{{t .L "support.admin.back"}}</a> · <a href="/admin/support">{{t .L "support.admin.inbox"}}</a> · <a href="/admin/support/policies">{{t .L "support.admin.policies"}}</a></p>
+  <h1>{{.Title}}</h1>
+{{end}}
+
+{{define "admin_foot"}}</main>
+</body></html>{{end}}
+
+{{define "inbox"}}{{template "admin_head" .}}
+  <h2>{{t .L "support.admin.messages"}}</h2>
+  {{range .Messages}}
+  <article class="card">
+    <p><strong>{{.Name}}</strong> · {{.At}}{{if .Email}} · {{.Email}}{{end}}{{if .Phone}} · {{.Phone}}{{end}}</p>
+    {{if .Subject}}<p><strong>{{.Subject}}</strong></p>{{end}}
+    <p style="white-space:pre-wrap">{{.Body}}</p>
+    <form method="post" action="/admin/support/messages/{{.ID}}/close"><button>{{t $.L "support.admin.done"}}</button></form>
+  </article>
+  {{else}}<p class="hint">{{t .L "support.admin.nomessages"}}</p>{{end}}
+
+  <h2>{{t .L "support.admin.chats"}}</h2>
+  {{range .Chats}}
+  <p><a href="/admin/support/chats/{{.ID}}">{{t $.L "support.admin.chat"}} #{{.ID}}</a> · {{.LastAt}}</p>
+  {{else}}<p class="hint">{{t .L "support.admin.nochats"}}</p>{{end}}
+{{template "admin_foot" .}}{{end}}
+
+{{define "chat_thread"}}{{template "admin_head" .}}
+  <p class="hint">{{t .L "support.admin.chatstatus"}}: {{.Status}}</p>
+  <section class="card">
+    {{range .Lines}}
+    <p><strong>{{if .FromStaff}}{{t $.L "support.admin.you"}}{{else}}{{t $.L "support.admin.visitor"}}{{end}}</strong> · {{.At}}<br><span style="white-space:pre-wrap">{{.Body}}</span></p>
+    {{else}}<p class="hint">{{t .L "support.admin.nolines"}}</p>{{end}}
+  </section>
+  {{if eq .Status "open"}}
+  <form method="post" action="/admin/support/chats/{{.ID}}/reply" class="card form-wide">
+    <label>{{t .L "support.admin.reply"}} <textarea name="body" rows="3" required maxlength="1000"></textarea></label>
+    <button>{{t .L "support.admin.send"}}</button>
+  </form>
+  <form method="post" action="/admin/support/chats/{{.ID}}/close"><button>{{t .L "support.admin.closechat"}}</button></form>
+  {{end}}
+{{template "admin_foot" .}}{{end}}
+
+{{define "policies"}}{{template "admin_head" .}}
+  <ul>
+  {{range .List}}
+    <li><a href="/admin/support/policies/{{.Slug}}">{{if .Title}}{{.Title}}{{else}}{{t $.L (printf "support.policy.%s" .Slug)}}{{end}}</a></li>
+  {{end}}
+  </ul>
+{{template "admin_foot" .}}{{end}}
+
+{{define "policy_edit"}}{{template "admin_head" .}}
+  {{if .Saved}}<p class="ok" role="status">{{t .L "support.admin.saved"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+  <form method="post" class="card form-wide">
+    <label>{{t .L "support.admin.policytitle"}} <input name="title" value="{{.P.Title}}" maxlength="200" placeholder="{{t .L (printf "support.policy.%s" .P.Slug)}}"></label>
+    <label>{{t .L "support.admin.policybody"}} <textarea name="body" rows="14" maxlength="20000">{{.P.Body}}</textarea></label>
+    <p class="hint">{{t .L "support.admin.policyhint"}}</p>
+    <button>{{t .L "support.admin.save"}}</button>
+  </form>
+{{template "admin_foot" .}}{{end}}

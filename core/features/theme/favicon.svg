@@ -1,1 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0f7b4b"/><path d="M8 9h4l4 11 4-11h4l-6 14h-4z" fill="#ffffff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>VaniCMS</title>
+  <!-- Vani: a chubby baby girl. Brand green tile, a big round face, a fringe of brown hair with a V-shaped tuft,
+       a pink bow, rosy cheeks, happy closed eyes with lashes and a small smile. -->
+  <rect width="64" height="64" rx="14" fill="#0f7b4b"/>
+  <!-- ears -->
+  <circle cx="9.5" cy="39" r="5" fill="#f6c9a2"/>
+  <circle cx="54.5" cy="39" r="5" fill="#f6c9a2"/>
+  <!-- chubby face, wider than tall -->
+  <ellipse cx="32" cy="39" rx="23.5" ry="21" fill="#ffdcbc"/>
+  <!-- fringe of hair, parted in the middle -->
+  <path d="M9.5 35 C9.5 23 19 17.5 32 17.5 C45 17.5 54.5 23 54.5 35 C51 28.5 45 25.5 38.5 26.5 C36 23.5 28 23.5 25.5 26.5 C19 25.5 13 28.5 9.5 35 Z" fill="#6b4426"/>
+  <!-- V-shaped tuft of hair -->
+  <path d="M26.5 9.5 L32 19 L37.5 9.5" fill="none" stroke="#6b4426" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- pink bow -->
+  <ellipse cx="43" cy="18" rx="4.6" ry="3.4" transform="rotate(-20 43 18)" fill="#ff5c8a"/>
+  <ellipse cx="51" cy="18" rx="4.6" ry="3.4" transform="rotate(20 51 18)" fill="#ff5c8a"/>
+  <circle cx="47" cy="18.5" r="2.3" fill="#e23d6d"/>
+  <!-- rosy cheeks -->
+  <circle cx="18" cy="45" r="5.6" fill="#ff8fa3" opacity=".75"/>
+  <circle cx="46" cy="45" r="5.6" fill="#ff8fa3" opacity=".75"/>
+  <!-- happy closed eyes with lashes -->
+  <path d="M20.5 37.5 q3.75 -4.2 7.5 0" fill="none" stroke="#3b2618" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M35.75 37.5 q3.75 -4.2 7.5 0" fill="none" stroke="#3b2618" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M20.6 36.8 l-2.6 -1.5 M43.15 36.8 l2.6 -1.5" fill="none" stroke="#3b2618" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- small open smile -->
+  <path d="M27.5 46.5 q4.5 5.5 9 0 z" fill="#c2414f"/>
+</svg>

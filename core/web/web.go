@@ -30,9 +30,14 @@ var Format = func(*http.Request) sdk.Format { return sdk.DefaultFormat(i18n.Defa
 
 // T holds all parsed templates; execute by file name, e.g. "setup.html".
 var T = template.Must(template.New("").Funcs(template.FuncMap{
-	"v":     func() string { return AssetVersion },
-	"t":     i18n.T,
-	"langs": i18n.Supported,
+	"v":        func() string { return AssetVersion },
+	"t":        i18n.T,
+	"langs":    i18n.Supported,
+	"icon":     Icon,
+	"linkIcon": LinkIcon,
+	"upper":    strings.ToUpper,
+	// under reports whether path is section or a page inside it, for the admin menu's current item.
+	"under": func(path, section string) bool { return path == section || strings.HasPrefix(path, section+"/") },
 }).ParseFS(files, "templates/*.html"))
 
 // Assets serves /assets/* with a long cache.
@@ -63,7 +68,7 @@ func PagePath(r *http.Request) string {
 }
 
 // Render writes an admin or setup page. The template also gets L (the language), Fmt (how dates and numbers
-// are written) and Path.
+// are written), Path, and Nav (the admin frame's menu and account; empty outside /admin).
 func Render(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
@@ -71,6 +76,10 @@ func Render(w http.ResponseWriter, r *http.Request, status int, name string, dat
 	data["L"] = Locale(r)
 	data["Fmt"] = Format(r)
 	data["Path"] = PagePath(r)
+	data["Nav"] = AdminNav{}
+	if r.URL.Path == "/admin" || strings.HasPrefix(r.URL.Path, "/admin/") {
+		data["Nav"] = Admin(r)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = T.ExecuteTemplate(w, name, data)

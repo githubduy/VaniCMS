@@ -14,7 +14,7 @@ import (
 func OrderNotifier(db *sql.DB, svc *Service) hooks.Handler {
 	return func(ctx context.Context, data map[string]any) {
 		var to string
-		if err := db.QueryRowContext(ctx, `SELECT email FROM users WHERE role = 'admin' AND disabled = 0 ORDER BY id LIMIT 1`).Scan(&to); err != nil {
+		if err := db.QueryRowContext(ctx, `SELECT email FROM users WHERE role = 'admin' AND disabled = 0 AND email <> '' ORDER BY id LIMIT 1`).Scan(&to); err != nil {
 			return
 		}
 		lang := settings.Get(ctx, db, "core", "locale", i18n.Default)

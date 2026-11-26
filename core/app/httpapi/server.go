@@ -37,6 +37,7 @@ type Mounter interface {
 	Checks(context.Context) []sdk.Check
 	Filter(ctx context.Context, name, value string) string
 	Act(name string, payload map[string]any)
+	Open(r *http.Request) bool
 }
 
 // Server holds what handlers need.
@@ -80,8 +81,21 @@ func (s *Server) Handler() (http.Handler, []error) {
 		s.Modules.Register(m)
 	}
 	errs := s.Plugins.Mount(m)
-	return httpx.SecurityHeaders(csrf.Protect(markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.Guard(s.DB, m))))),
-		"/admin/backup/restore", "/setup/restore", "/admin/plugins/install")), errs
+	inner := markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.Guard(s.DB, m)))))
+	guarded := csrf.Protect(inner, "/admin/backup/restore", "/setup/restore", "/admin/plugins/install")
+	return httpx.SecurityHeaders(webhooksFirst(inner, guarded, s.Plugins.Open)), errs
+}
+
+// webhooksFirst sends the webhooks plugins declared past the form-token check: a sender that posts JSON has no
+// token, and the plugin checks the request's own signature instead.
+func webhooksFirst(open, guarded http.Handler, isWebhook func(*http.Request) bool) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isWebhook(r) {
+			open.ServeHTTP(w, r)
+			return
+		}
+		guarded.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) admin(w http.ResponseWriter, r *http.Request) {

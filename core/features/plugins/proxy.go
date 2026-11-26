@@ -29,6 +29,23 @@ func (m *Manager) Mount(mux *http.ServeMux) (errs []error) {
 	return errs
 }
 
+// Open reports whether a running plugin declared the request's method and path as a webhook (see sdk.Plugin.Webhook).
+// Those requests skip the form-token check, because the sender has no token; the plugin checks the signature.
+func (m *Manager) Open(r *http.Request) bool {
+	want := r.Method + " " + r.URL.Path
+	for _, p := range m.list {
+		if !p.Up() {
+			continue
+		}
+		for _, pattern := range p.Manifest.Webhooks {
+			if pattern == want {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Variants lists site variants offered by running plugins (id → plugin name).
 func (m *Manager) Variants() map[string]string {
 	out := map[string]string{}

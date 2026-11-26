@@ -1,6 +1,5 @@
-{{define "page_edit.html"}}{{template "head" .}}
+{{define "page_edit.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <p><a href="/admin/pages">{{t .L "pages.title"}}</a></p>
   {{if .ID}}<p class="inline"><a href="/admin/pages/{{.ID}}/preview">{{t .L "pages.preview"}}</a> · <a href="/admin/pages/{{.ID}}/delete">{{t .L "pages.delete"}}</a></p>{{end}}
   <h1>{{t .L .Title}}</h1>
@@ -52,4 +51,4 @@
 </main>
 <script src="/assets/vendor/sortable-1.15.6.min.js?v={{v}}" defer></script>
 <script src="/assets/page-editor.js?v={{v}}" defer></script>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

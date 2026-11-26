@@ -19,6 +19,8 @@ type Manifest struct {
 	SiteVariant string   `json:"site_variant,omitempty"` // e.g. "webshop"
 	Routes      []string `json:"routes,omitempty"`       // "GET /shop/{slug}"
 	Hooks       []string `json:"hooks,omitempty"`        // "order.created"
+	Webhooks    []string `json:"webhooks,omitempty"`     // "POST /pay/stripe/webhook": routes that skip the form-token check
+	Scripts     []string `json:"scripts,omitempty"`      // site-relative script URLs the core loads on every public page
 	Requires    []string `json:"requires,omitempty"`     // plugins that must run too, e.g. "shop"
 	// Migrations are applied by the core (owner = ID) before any route is mounted.
 	Migrations map[string]string `json:"migrations,omitempty"`

@@ -23,3 +23,8 @@ Feature: Site icon: a built-in icon answers at /favicon.ico, and the owner can c
     When the owner removes the site icon
     And I visit "/favicon.ico"
     Then the response has header "Content-Type" containing "image/svg+xml"
+
+  Scenario: The Vani logo is served and the admin and login pages show it
+    Then GET "/assets/logo.svg" returns 200 containing "<svg"
+    And GET "/admin" returns 200 containing "/assets/logo.svg"
+    And a visitor sees "/login" with status 200 containing "/assets/logo.svg"

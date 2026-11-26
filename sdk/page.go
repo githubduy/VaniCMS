@@ -26,6 +26,9 @@ type Page struct {
 	Markdown    string `json:"markdown,omitempty"`    // the same content for AI readers
 	JSONLD      []any  `json:"jsonld,omitempty"`      // schema.org objects
 	Breadcrumbs []Link `json:"breadcrumbs,omitempty"`
+	// Section is the navigation of the part of the site the page belongs to, such as a Home button and a shop's
+	// categories. When set, the site header shows it instead of the site menu.
+	Section []Link `json:"section,omitempty"`
 }
 
 // WritePage sends p to the core for theming.
@@ -64,3 +67,9 @@ func (p *Plugin) Nav(name, url string) {
 
 // Home makes the given plugin path the site home page when this plugin's variant is chosen.
 func (p *Plugin) Home(path string) { p.manifest.Home = path }
+
+// Script adds a script the core loads on every public page, e.g. "/ho-tro/widget.js". The path must be served by the
+// plugin itself (Handle), and it is loaded with defer.
+func (p *Plugin) Script(path string) {
+	p.manifest.Scripts = append(p.manifest.Scripts, path)
+}

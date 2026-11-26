@@ -1,6 +1,5 @@
-{{define "media_edit.html"}}{{template "head" .}}
+{{define "media_edit.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p><a href="/admin/media">{{t .L "media.edit.back"}}</a></p>
   {{if .Error}}<p class="error" role="alert">{{t .L .Error}}</p>{{end}}
@@ -35,4 +34,4 @@
     </form>
   </section>
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

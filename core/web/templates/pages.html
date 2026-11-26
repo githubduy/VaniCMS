@@ -1,6 +1,5 @@
-{{define "pages.html"}}{{template "head" .}}
+{{define "pages.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   <p class="hint">{{t .L "pages.hint"}}</p>
   {{if .Deleted}}<p class="ok" role="status">{{t .L "pages.deleted"}}</p>{{end}}
@@ -17,7 +16,7 @@
     {{end}}
   </ul>
   {{else}}
-  <p class="hint">{{t .L "pages.empty"}}</p>
+  <p class="empty">{{t .L "pages.empty"}}</p>
   {{end}}
 </main>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

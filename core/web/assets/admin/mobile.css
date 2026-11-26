@@ -1,0 +1,25 @@
+/* Narrow screens: the sidebar becomes a scrolling menu row above the page. */
+@media (max-width: 899px) {
+  .admin-shell { flex-direction: column; }
+  .admin-side {
+    position: static; flex: none; height: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 12px;
+    overflow: visible; border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .admin-brand { display: inline-flex; flex: none; min-height: 44px; padding: 0 6px 0 2px; }
+  .admin-nav { flex: 1; flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .admin-nav::-webkit-scrollbar { display: none; }
+  .admin-nav a { display: inline-flex; flex: none; min-height: 44px; white-space: nowrap; }
+  .admin-group, .admin-side-foot { display: none; }
+  .admin-top { position: static; padding: 8px 16px; }
+  .admin-name { display: none; }
+  .admin-shell .home { padding: 20px 16px 96px; }
+  .admin-foot { padding: 14px 16px; }
+}
+/* Phones: 44px targets, and a list page's add button floats at the bottom right. */
+@media (max-width: 767px) {
+  .admin-shell button, .admin-shell .button, .admin-shell label.drop { min-height: 44px; }
+  .admin-crumbs a, .admin-langs a, .admin-account-menu a, .admin-shell .admin-account-menu button, .admin-foot a {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  .admin-shell .bar > .button { position: fixed; right: 16px; bottom: 16px; z-index: 20; min-height: 56px; padding: 0 22px; border-radius: 999px; box-shadow: var(--e2); }
+}

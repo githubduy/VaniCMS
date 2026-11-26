@@ -28,10 +28,14 @@ func (s *Shop) CurrencyFor(r *http.Request) Currency {
 // Input is a validated product form. Overrides holds what the form said about each variant row it showed.
 type Input struct {
 	Name, Description, Category, Status string
+	Tiers                               []PriceTier
+	SKU, Unit, Specs                    string
+	Featured                            bool
 	Price                               int64
 	SalePrice, Stock                    *int64
 	Options                             []Option
 	MediaIDs                            []int64
+	MediaCredits                        map[int64]string // credit of a photo the sample pack brings
 	VariantSKU                          map[int64]string
 	VariantMedia                        map[int64]int64
 	Overrides                           map[int64]Override
@@ -50,6 +54,7 @@ type Image struct {
 	URL, Thumb    string // 1600 px and 400 px versions
 	Mid           string // 800 px version
 	Width, Height int
+	Credit        string // who made the photo and under which licence; "" for the owner's own photos
 }
 
 // Variant is one sellable combination. Price and Stock are what the owner edits; Final is what a customer pays.
@@ -69,12 +74,16 @@ type Product struct {
 	ID                              int64
 	Name, Slug, Description, Status string
 	Category                        string
+	SKU, Unit, Specs                string // product code, unit of sale, and the spec sheet as "Name: value" lines
+	SpecRows                        []Spec
+	Tiers                           []PriceTier // bulk prices, lowest quantity first
 	Price                           int64
 	SalePrice, Stock                sql.NullInt64
 	Options                         []Option
 	Images                          []Image
 	Variants                        []Variant
 	From                            int64 // the lowest price a customer pays, sale included
+	Featured                        bool  // listed first in the shop
 }
 
 // Pricing rules, shared by every query. A variant without its own price pays the product price;
@@ -106,8 +115,8 @@ func (s *Shop) Save(ctx context.Context, id int64, in Input) (int64, error) {
 		if err != nil {
 			return 0, err
 		}
-		res, err := tx.ExecContext(ctx, `INSERT INTO shop_products (category_id, name, slug, price, sale_price, stock, description, options, status)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, catID, in.Name, slug, in.Price, in.SalePrice, in.Stock, in.Description, string(opts), in.Status)
+		res, err := tx.ExecContext(ctx, `INSERT INTO shop_products (category_id, name, slug, price, sale_price, stock, description, options, status, featured, sku, unit, specs)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, catID, in.Name, slug, in.Price, in.SalePrice, in.Stock, in.Description, string(opts), in.Status, in.Featured, in.SKU, in.Unit, in.Specs)
 		if err != nil {
 			return 0, err
 		}
@@ -116,12 +125,15 @@ func (s *Shop) Save(ctx context.Context, id int64, in Input) (int64, error) {
 		if err := tx.QueryRowContext(ctx, `SELECT options, price, stock FROM shop_products WHERE id = ?`, id).Scan(&oldOpts, &oldPrice, &oldStock); err != nil {
 			return 0, err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE shop_products SET category_id = ?, name = ?, price = ?, sale_price = ?, stock = ?, description = ?, options = ?, status = ?,
-			updated_at = datetime('now') WHERE id = ?`, catID, in.Name, in.Price, in.SalePrice, in.Stock, in.Description, string(opts), in.Status, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE shop_products SET category_id = ?, name = ?, price = ?, sale_price = ?, stock = ?, description = ?, options = ?, status = ?, featured = ?, sku = ?, unit = ?, specs = ?,
+			updated_at = datetime('now') WHERE id = ?`, catID, in.Name, in.Price, in.SalePrice, in.Stock, in.Description, string(opts), in.Status, in.Featured, in.SKU, in.Unit, in.Specs, id); err != nil {
 			return 0, err
 		}
 	}
-	if err := saveImages(ctx, tx, id, in.MediaIDs); err != nil {
+	if err := saveImages(ctx, tx, id, in.MediaIDs, in.MediaCredits); err != nil {
+		return 0, err
+	}
+	if err := saveTiers(ctx, tx, id, in.Tiers); err != nil {
 		return 0, err
 	}
 	if err := syncVariants(ctx, tx, id, in, string(opts), oldOpts, oldPrice, oldStock); err != nil {
@@ -148,7 +160,23 @@ func categoryID(ctx context.Context, tx *sql.Tx, name string) (any, error) {
 	return c, nil
 }
 
-func saveImages(ctx context.Context, tx *sql.Tx, productID int64, mediaIDs []int64) error {
+func saveImages(ctx context.Context, tx *sql.Tx, productID int64, mediaIDs []int64, credits map[int64]string) error {
+	// A photo that stays keeps its credit, so editing the product does not drop it.
+	kept := map[int64]string{}
+	rows, err := tx.QueryContext(ctx, `SELECT media_id, credit FROM shop_product_images WHERE product_id = ?`, productID)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var mid int64
+		var credit string
+		if err := rows.Scan(&mid, &credit); err != nil {
+			rows.Close()
+			return err
+		}
+		kept[mid] = credit
+	}
+	rows.Close()
 	if _, err := tx.ExecContext(ctx, `DELETE FROM shop_product_images WHERE product_id = ?`, productID); err != nil {
 		return err
 	}
@@ -156,7 +184,11 @@ func saveImages(ctx context.Context, tx *sql.Tx, productID int64, mediaIDs []int
 		return err
 	}
 	for i, mid := range mediaIDs {
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shop_product_images (product_id, media_id, sort) VALUES (?, ?, ?)`, productID, mid, i); err != nil {
+		credit := credits[mid]
+		if credit == "" {
+			credit = kept[mid]
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO shop_product_images (product_id, media_id, sort, credit) VALUES (?, ?, ?, ?)`, productID, mid, i, credit); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_usage (media_id, owner, entity_id) VALUES (?, 'shop', ?)`, mid, productID); err != nil {
@@ -313,7 +345,7 @@ func uniqueSlug(ctx context.Context, tx *sql.Tx, base string) (string, error) {
 	}
 }
 
-const productCols = `p.id, p.name, p.slug, p.description, p.status, COALESCE(c.name, ''), p.price, p.sale_price, p.stock, p.options
+const productCols = `p.id, p.name, p.slug, p.description, p.status, COALESCE(c.name, ''), p.price, p.sale_price, p.stock, p.options, p.featured, p.sku, p.unit, p.specs
 	FROM shop_products p LEFT JOIN shop_categories c ON c.id = p.category_id`
 
 // List returns products, newest first; publishedOnly for the public shop.
@@ -415,6 +447,11 @@ func (s *Shop) Get(ctx context.Context, id int64, slug string) (Product, error) 
 	if err := s.variantExtras(ctx, &p); err != nil {
 		return p, err
 	}
+	tiers, err := loadTiers(ctx, s.DB, []int64{p.ID})
+	if err != nil {
+		return p, err
+	}
+	p.Tiers = tiers[p.ID]
 	p.From = effective(p)
 	for i, v := range p.Variants {
 		if i == 0 || v.Final < p.From {
@@ -429,13 +466,15 @@ type scanner interface{ Scan(...any) error }
 func scanProduct(r scanner) (Product, error) {
 	var p Product
 	var opts string
-	err := r.Scan(&p.ID, &p.Name, &p.Slug, &p.Description, &p.Status, &p.Category, &p.Price, &p.SalePrice, &p.Stock, &opts)
+	err := r.Scan(&p.ID, &p.Name, &p.Slug, &p.Description, &p.Status, &p.Category, &p.Price, &p.SalePrice, &p.Stock, &opts, &p.Featured,
+		&p.SKU, &p.Unit, &p.Specs)
 	_ = json.Unmarshal([]byte(opts), &p.Options)
+	p.SpecRows = ParseSpecs(p.Specs)
 	return p, err
 }
 
 func (s *Shop) images(ctx context.Context, productID int64) ([]Image, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT m.id, m.path, m.variants, m.width, m.height FROM shop_product_images i
+	rows, err := s.DB.QueryContext(ctx, `SELECT m.id, m.path, m.variants, m.width, m.height, i.credit FROM shop_product_images i
 		JOIN media m ON m.id = i.media_id WHERE i.product_id = ? AND m.deleted_at IS NULL ORDER BY i.sort`, productID)
 	if err != nil {
 		return nil, err
@@ -445,7 +484,7 @@ func (s *Shop) images(ctx context.Context, productID int64) ([]Image, error) {
 	for rows.Next() {
 		var im Image
 		var path, variants string
-		if err := rows.Scan(&im.MediaID, &path, &variants, &im.Width, &im.Height); err != nil {
+		if err := rows.Scan(&im.MediaID, &path, &variants, &im.Width, &im.Height, &im.Credit); err != nil {
 			return nil, err
 		}
 		var v map[string]string

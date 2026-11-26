@@ -54,6 +54,14 @@ func (p *Plugin) Handle(pattern string, h http.HandlerFunc) {
 	p.mux.HandleFunc(pattern, h)
 }
 
+// Webhook registers a route that another service calls with its own signature instead of the form token, such as a
+// payment provider's callback. The handler must check that signature itself. The pattern is matched exactly (method
+// and path), so it may not contain wildcards.
+func (p *Plugin) Webhook(pattern string, h http.HandlerFunc) {
+	p.manifest.Webhooks = append(p.manifest.Webhooks, pattern)
+	p.Handle(pattern, h)
+}
+
 // OnHook subscribes to a core hook.
 func (p *Plugin) OnHook(name string, fn HookFunc) {
 	p.manifest.Hooks = append(p.manifest.Hooks, name)

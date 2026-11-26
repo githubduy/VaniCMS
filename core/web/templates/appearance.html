@@ -1,6 +1,5 @@
-{{define "appearance.html"}}{{template "head" .}}
+{{define "appearance.html"}}{{template "admin_head" .}}
 <main class="home wide">
-  <p class="brand"><a href="/admin">{{t .L "admin.brand"}}</a></p>
   <h1>{{t .L .Title}}</h1>
   {{if .Saved}}<p class="ok" role="status">{{t .L "appearance.saved"}} <a href="/">{{t .L "appearance.view"}}</a></p>{{end}}
   {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
@@ -40,4 +39,4 @@
   </form>
 </main>
 <script src="/assets/media.js?v={{v}}" defer></script>
-{{template "foot"}}{{end}}
+{{template "admin_foot" .}}{{end}}

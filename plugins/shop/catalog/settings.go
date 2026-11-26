@@ -11,13 +11,18 @@ import (
 type Store struct {
 	Name, Country, Currency string
 	COD, Bank, Message      bool
-	BankBIN, BankAccount    string // VietQR (Vietnam)
-	BankHolder, BankDetails string // holder name; free text (IBAN/SWIFT) outside Vietnam
-	MsgApp, MsgID           string // zalo | whatsapp | messenger | telegram + phone/page/user
-	LowStock                int    // a variant with this many left or fewer is reported as running low
+	BankBIN, BankAccount    string      // VietQR (Vietnam)
+	BankHolder, BankDetails string      // holder name; free text (IBAN/SWIFT) outside Vietnam
+	MsgApp, MsgID           string      // zalo | whatsapp | messenger | telegram + phone/page/user
+	LowStock                int         // a variant with this many left or fewer is reported as running low
+	ShippingFee             int64       // flat shipping fee in minor units; 0 = free
+	FreeShipFrom            int64       // products from this amount ship free; 0 = never waived
+	Card, PayPal            bool        // offer cards (Visa, Mastercard) and PayPal; the Payments module must be able to take them
+	Ready                   []payMethod // what the Payments module can take now (see payments.go)
 }
 
-var storeKeys = []string{"name", "country", "currency", "cod", "bank", "message", "bank_bin", "bank_account", "bank_holder", "bank_details", "msg_app", "msg_id", "low_stock"}
+var storeKeys = []string{"name", "country", "currency", "cod", "bank", "message", "bank_bin", "bank_account", "bank_holder", "bank_details", "msg_app", "msg_id", "low_stock", "shipping_fee", "free_ship_from",
+	"card", "paypal"}
 
 // Banks offered for VietQR (BIN → name). Owners elsewhere type bank details as text.
 var Banks = [][2]string{
@@ -44,6 +49,9 @@ func (s *Shop) StoreSettings(ctx context.Context) Store {
 		COD: v["cod"] != "0", Bank: v["bank"] == "1", Message: v["message"] == "1",
 		BankBIN: v["bank_bin"], BankAccount: v["bank_account"], BankHolder: v["bank_holder"], BankDetails: v["bank_details"],
 		MsgApp: v["msg_app"], MsgID: v["msg_id"], LowStock: lowLevel(v["low_stock"]),
+		ShippingFee: amountSetting(v["shipping_fee"]), FreeShipFrom: amountSetting(v["free_ship_from"]),
+		Card: v["card"] == "1", PayPal: v["paypal"] == "1",
+		Ready: s.readyMethods(ctx),
 	}
 	if st.Name == "" {
 		_ = s.DB.QueryRowContext(ctx, `SELECT value FROM settings WHERE owner='core' AND key='site_name'`).Scan(&st.Name)
@@ -84,7 +92,9 @@ func (s *Shop) saveStore(ctx context.Context, st Store) error {
 		}
 		return "0"
 	}
-	vals := []string{st.Name, st.Country, st.Currency, b(st.COD), b(st.Bank), b(st.Message), st.BankBIN, st.BankAccount, st.BankHolder, st.BankDetails, st.MsgApp, st.MsgID, strconv.Itoa(st.LowStock)}
+	vals := []string{st.Name, st.Country, st.Currency, b(st.COD), b(st.Bank), b(st.Message), st.BankBIN, st.BankAccount, st.BankHolder, st.BankDetails, st.MsgApp, st.MsgID, strconv.Itoa(st.LowStock),
+		strconv.FormatInt(st.ShippingFee, 10), strconv.FormatInt(st.FreeShipFrom, 10),
+		b(st.Card), b(st.PayPal)}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -109,6 +119,22 @@ func (s *Shop) adminStore(w http.ResponseWriter, r *http.Request) {
 			BankBIN: f("bank_bin"), BankAccount: f("bank_account"), BankHolder: strings.ToUpper(f("bank_holder")), BankDetails: f("bank_details"),
 			MsgApp: f("msg_app"), MsgID: f("msg_id")}
 		var errs []string
+		cur := CurrencyOf(st.Currency)
+		prev := s.StoreSettings(r.Context())
+		if _, ok := r.Form["shipping_fee"]; !ok {
+			st.ShippingFee = prev.ShippingFee // a form without the field keeps the fee
+		} else if v, ok := cur.ParseAmount(f("shipping_fee")); ok || f("shipping_fee") == "" {
+			st.ShippingFee = v
+		} else {
+			errs = append(errs, "shop.admin.err.shipping")
+		}
+		if _, ok := r.Form["free_ship_from"]; !ok {
+			st.FreeShipFrom = prev.FreeShipFrom
+		} else if v, ok := cur.ParseAmount(f("free_ship_from")); ok || f("free_ship_from") == "" {
+			st.FreeShipFrom = v
+		} else {
+			errs = append(errs, "shop.admin.err.shipping")
+		}
 		if _, ok := r.Form["low_stock"]; !ok {
 			st.LowStock = s.StoreSettings(r.Context()).LowStock // a form without the field keeps the level
 		} else if n, err := strconv.Atoi(f("low_stock")); err == nil && n >= 0 && n <= 10000 {
@@ -116,7 +142,11 @@ func (s *Shop) adminStore(w http.ResponseWriter, r *http.Request) {
 		} else {
 			errs = append(errs, "shop.admin.err.lowstock")
 		}
-		if !st.COD && !st.Bank && !st.Message {
+		st.Card, st.PayPal, st.Ready = f("card") == "1", f("paypal") == "1", prev.Ready
+		if st.Card && !st.gatewayReady("card", st.Currency) || st.PayPal && !st.gatewayReady("paypal", st.Currency) {
+			errs = append(errs, "shop.admin.err.gateway")
+		}
+		if !st.COD && !st.Bank && !st.Message && !st.Card && !st.PayPal {
 			errs = append(errs, "shop.admin.err.orders")
 		}
 		if st.Bank && st.Country == "VN" && (st.BankBIN == "" || st.BankAccount == "") {
@@ -138,4 +168,13 @@ func (s *Shop) adminStore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render(w, r, http.StatusOK, "admin_store", data)
+}
+
+// amountSetting reads a stored amount in minor units; anything unreadable counts as 0.
+func amountSetting(v string) int64 {
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return n
 }
