@@ -2,10 +2,13 @@
 # Release build: lint and test first, then one folder and one zip per target in dist/.
 #   ./build.sh 1.0.0                          all targets below
 #   TARGETS="linux/amd64" ./build.sh 1.0.0    only the given targets
+#   ./build.sh                                version read from VERSION file at repo root
 # Any failing step stops the build.
 set -euo pipefail
 
-VERSION="${1:-dev}"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+VERSION="${1:-$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || true)}"
+VERSION="${VERSION:-dev}"
 TARGETS="${TARGETS:-windows/amd64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64}"
 export GOTOOLCHAIN=local CGO_ENABLED=0
 
