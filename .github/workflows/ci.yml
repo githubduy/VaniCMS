@@ -28,6 +28,22 @@ jobs:
       - name: test (unit, Gherkin features, plugin process)
         run: go test -count=1 ./core/... ./sdk/... ./plugins/shop/... ./plugins/payments/... ./plugins/support/...
 
+  security:
+    # govulncheck over every module (fails on a reachable vulnerability) and gitleaks when installed.
+    # See scripts/security-scan.sh.
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: local
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.7"
+      - name: vulnerability scan (govulncheck)
+        shell: bash
+        run: ./scripts/security-scan.sh
+
   perf:
     # Timing scenarios (@perf in core/tests/features). Kept out of the test job so a loaded runner
     # does not fail the parallel go test run. Blocks merges like the other jobs.
