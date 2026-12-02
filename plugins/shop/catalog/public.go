@@ -35,7 +35,8 @@ var tpl = template.Must(template.New("").Funcs(template.FuncMap{
 		}
 		return out
 	},
-	"t": T,
+	"t":  T,
+	"tn": TN,
 	// under reports whether path is section or a page inside it, for the dock's current item.
 	"under": func(path, section string) bool { return path == section || strings.HasPrefix(path, section+"/") },
 	"opt": func(opts []Option, i int) Option {
@@ -175,7 +176,7 @@ func (s *Shop) showList(w http.ResponseWriter, r *http.Request, list []Product, 
 		"View": view, "Views": views, "Groups": groups,
 		"Cats": cats, "Category": category, "Q": r.URL.Query().Get("q"), "Sort": how, "Sorts": sortOptions,
 		"Searching": searching, "Hero": front, "Featured": featured, "StoreName": s.StoreSettings(r.Context()).Name,
-		"SetupNotice": r.URL.Path == "/shop/_front" && sdk.CanRequest(r, sdk.CapManageShop) && s.needsSampleNotice(r.Context())}, sdk.Page{Title: heading, Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String(), Section: section})
+		"SetupNotice": r.URL.Path == "/shop/_front" && sdk.CanRequest(r, sdk.CapManageShop) && s.needsSampleNotice(r.Context())}, sdk.Page{Title: heading, Description: TN(sdk.Locale(r), "shop.count.products", len(list)), Markdown: md.String(), Section: section})
 }
 
 func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {

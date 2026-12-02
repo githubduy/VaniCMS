@@ -62,5 +62,5 @@ func (s *Shop) publicCollections(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(&md, "- [%s](/shop/category/%s) — %d\n", c.Name, c.Slug, c.Count)
 	}
 	page(w, r, http.StatusOK, "shop_collections", map[string]any{"Collections": list, "Heading": heading},
-		sdk.Page{Title: heading, Description: fmt.Sprintf("%d collections", len(list)), Markdown: md.String(), Section: s.shopSection(ctx)})
+		sdk.Page{Title: heading, Description: TN(sdk.Locale(r), "shop.count.collections", len(list)), Markdown: md.String(), Section: s.shopSection(ctx)})
 }
