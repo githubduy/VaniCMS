@@ -3,7 +3,6 @@ package catalog
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -18,7 +17,7 @@ func (s *Shop) Index(ctx context.Context) ([]sdk.Entry, error) {
 		return nil, err
 	}
 	cur := s.Currency(ctx)
-	out := []sdk.Entry{{URL: "/shop", Title: "Shop", Section: "Shop", Summary: fmt.Sprintf("All %d products", len(list))}}
+	out := []sdk.Entry{{URL: "/shop", Title: "Shop", Section: "Shop", Summary: TN(sdk.LocaleFrom(ctx), "shop.feed.all", len(list))}}
 	for _, p := range list {
 		var updated string
 		_ = s.DB.QueryRowContext(ctx, `SELECT updated_at FROM shop_products WHERE id = ?`, p.ID).Scan(&updated)

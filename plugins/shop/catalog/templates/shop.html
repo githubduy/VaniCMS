@@ -90,7 +90,7 @@
     <a href="/shop/category/{{.Slug}}">
       {{if .Thumb}}<img src="{{.Thumb}}" alt="" loading="lazy" width="400" height="300">{{else}}<span class="noimg" aria-hidden="true">{{if .Code}}{{.Code}}{{else}}{{.Name}}{{end}}</span>{{end}}
       <span class="collection-name">{{.Name}}</span>
-      <small>{{.Count}} {{t $.L "shop.collections.products"}}</small>
+      <small>{{tn $.L "shop.count.products" .Count}}</small>
     </a>
   </li>{{end}}
 </ul>

@@ -64,3 +64,35 @@ func TestCollectionsPage(t *testing.T) {
 		}
 	}
 }
+
+// TestCollectionsCount checks that the count of each card is in the language of the page, with "1 product" for one and
+// "2 products" for two.
+func TestCollectionsCount(t *testing.T) {
+	cards := []collection{{Slug: "a", Name: "A", Count: 1}, {Slug: "b", Name: "B", Count: 2}}
+	var buf strings.Builder
+	if err := tpl.ExecuteTemplate(&buf, "shop_collections", map[string]any{"Collections": cards, "Heading": "H", "L": "en"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<small>1 product</small>", "<small>2 products</small>"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("collections page lacks %q", want)
+		}
+	}
+	buf.Reset()
+	if err := tpl.ExecuteTemplate(&buf, "shop_collections", map[string]any{"Collections": cards, "Heading": "H", "L": "vi"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), "<small>1 sản phẩm</small>") || strings.Contains(buf.String(), "products") {
+		t.Errorf("Vietnamese collections page counts wrong")
+	}
+}
+
+// TestCollectionsDescription checks the description of the collections page in the request's language.
+func TestCollectionsDescription(t *testing.T) {
+	if got := TN("en", "shop.count.collections", 1); got != "1 collection" {
+		t.Errorf("one collection = %q", got)
+	}
+	if got := TN("vi", "shop.count.collections", 2); got != "2 bộ sưu tập" {
+		t.Errorf("vi collections = %q", got)
+	}
+}

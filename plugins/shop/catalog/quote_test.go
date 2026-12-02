@@ -10,6 +10,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+	_ "time/tzdata" // the site zone of the file name, even where the system has no zone database
+
+	"github.com/vanicms/vanicms/sdk"
 )
 
 // readSheet unzips a written quote and returns its sheet XML.
@@ -39,7 +42,7 @@ func readSheet(t *testing.T, body []byte) string {
 func TestWriteQuoteFile(t *testing.T) {
 	in := quoteInput{Customer: "Công ty A & B", Address: "1 Lê Lợi", VAT: 8, Note: "Bảo hành 12 tháng",
 		Lines: []quoteLine{{Name: "Bàn họp", Unit: "cái", Qty: 2, Price: 1500000}, {Name: "Tủ <T-02>", Unit: "m2", Qty: 5, Price: 250000}}}
-	body, err := writeXLSX(quoteSheet("F-House", in, "03/11/2026"))
+	body, err := writeXLSX(quoteSheet("vi", "F-House", in, "03/11/2026"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,9 +99,56 @@ func TestReadQuote(t *testing.T) {
 	}
 }
 
-// TestQuoteFileName checks the day in the file name, in Vietnam time.
+// TestQuoteFileName checks the day in the file name, in the site's time zone, and the name in each language.
 func TestQuoteFileName(t *testing.T) {
-	if got := quoteFileName(time.Date(2026, 11, 2, 18, 30, 0, 0, time.UTC)); got != "bao-gia-20261103.xlsx" {
-		t.Errorf("file name = %q, want the Vietnam day", got)
+	now := time.Date(2026, 11, 2, 18, 30, 0, 0, time.UTC) // 01:30 on 3 November in Vietnam
+	vn := sdk.Format{Zone: "Asia/Ho_Chi_Minh"}
+	if got := quoteFileName("vi", vn, now); got != "bao-gia-20261103.xlsx" {
+		t.Errorf("vi file name = %q, want the Vietnam day", got)
+	}
+	if got := quoteFileName("en", vn, now); got != "quote-20261103.xlsx" {
+		t.Errorf("en file name = %q", got)
+	}
+	if got := quoteFileName("en", sdk.Format{Zone: "UTC"}, now); got != "quote-20261102.xlsx" {
+		t.Errorf("UTC file name = %q, want the UTC day", got)
+	}
+}
+
+// TestQuoteSheetLanguage checks that the labels come in the language of the quote: QUOTE and Total in English, BÁO GIÁ
+// in Vietnamese, and that the sheet name is valid for Excel.
+func TestQuoteSheetLanguage(t *testing.T) {
+	in := quoteInput{Customer: "ACME", VAT: 10, Lines: []quoteLine{{Name: "Bolt", Unit: "pc", Qty: 3, Price: 2}}}
+	en := quoteSheet("en", "Store", in, "11/03/2026")
+	enBody, err := writeXLSX(en)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sheet := readSheet(t, enBody); !strings.Contains(sheet, "QUOTE") || !strings.Contains(sheet, "Total") || strings.Contains(sheet, "BÁO GIÁ") {
+		t.Errorf("English quote labels wrong")
+	}
+	vi := quoteSheet("vi", "Store", in, "03/11/2026")
+	viBody, err := writeXLSX(vi)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sheet := readSheet(t, viBody); !strings.Contains(sheet, "BÁO GIÁ") || !strings.Contains(sheet, "Tổng cộng") {
+		t.Errorf("Vietnamese quote labels wrong")
+	}
+	if en.Name != "Quote" || vi.Name != "Báo giá" {
+		t.Errorf("sheet names = %q, %q", en.Name, vi.Name)
+	}
+}
+
+// TestSheetName checks the Excel rules for a worksheet name: no []:*?/\ and at most 31 characters.
+func TestSheetName(t *testing.T) {
+	if got := sheetName("Bảng [1]: a/b?c*d\\e"); got != "Bảng 1 abcde" {
+		t.Errorf("sheetName = %q", got)
+	}
+	long := strings.Repeat("ế", 40)
+	if got := sheetName(long); len([]rune(got)) != 31 {
+		t.Errorf("long name has %d characters, want 31", len([]rune(got)))
+	}
+	if got := sheetName(" [] "); got != "Sheet1" {
+		t.Errorf("empty name = %q, want Sheet1", got)
 	}
 }
