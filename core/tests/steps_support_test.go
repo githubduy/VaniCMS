@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/cucumber/godog"
+	"github.com/vanicms/vanicms/core/i18n"
 )
 
 // Steps for customer care (features/support.feature): the contact form, the web chat, the policy pages and the chat
@@ -86,6 +88,38 @@ func (w *world) widgetServed() error {
 	return nil
 }
 
+// ownerGetsSupportMails counts the support emails in the outbox to the owner. The core handles the owner's notice
+// after the visitor's request has returned, so the check waits until the emails it expects are there, then a second
+// to let any extra one arrive before it counts exactly.
+func (w *world) ownerGetsSupportMails(n int, to string) error {
+	prefix := strings.SplitN(i18n.T(i18n.Default, "support.notify.subject"), "%s", 2)[0]
+	count := func() (int, error) {
+		var c int
+		err := w.app.DB.QueryRow(`SELECT COUNT(*) FROM mail_outbox WHERE to_addr = ? AND subject LIKE ? || '%'`, to, prefix).Scan(&c)
+		return c, err
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for n > 0 {
+		c, err := count()
+		if err != nil {
+			return err
+		}
+		if c >= n || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	time.Sleep(time.Second)
+	c, err := count()
+	if err != nil {
+		return err
+	}
+	if c != n {
+		return fmt.Errorf("the outbox has %d support emails to %s, want %d", c, to, n)
+	}
+	return nil
+}
+
 func registerSupport(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^a visitor sends the contact form with name "([^"]*)" email "([^"]*)" phone "([^"]*)" and the message "([^"]*)"$`, w.visitorSends)
 	sc.Step(`^a robot fills in the hidden field of the contact form$`, w.visitorSpams)
@@ -104,4 +138,5 @@ func registerSupport(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the visitor sees "([^"]*)" in the chat$`, w.visitorSeesInChat)
 	sc.Step(`^the visitor's page "([^"]*)" loads the chat widget$`, w.visitorPageLoadsWidget)
 	sc.Step(`^the chat widget script is served as JavaScript$`, w.widgetServed)
+	sc.Step(`^the owner gets (\d+) support emails? to "([^"]*)"$`, w.ownerGetsSupportMails)
 }

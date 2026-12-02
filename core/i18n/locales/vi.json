@@ -328,6 +328,8 @@
   "login.forgot_link": "Quên mật khẩu?",
   "order.notify.subject": "Đơn hàng mới %s",
   "order.notify.body": "Đơn hàng mới %s\n\nKhách: %s\nĐiện thoại: %s\nĐịa chỉ: %s\nThanh toán: %s\nTổng: %s %s\n\nMở trang đơn hàng trong quản trị để xác nhận.",
+  "support.notify.subject": "Tin nhắn hỗ trợ mới: %s",
+  "support.notify.body": "Có khách vừa gửi tin nhắn hỗ trợ.\n\nTên: %s\nEmail: %s\nĐiện thoại: %s\n\n%s\n\nMở hộp thư hỗ trợ tại /admin/support trong quản trị để trả lời.",
   "admin.settings": "Cài đặt chung",
   "settings.title": "Cài đặt chung",
   "settings.timezone": "Múi giờ",

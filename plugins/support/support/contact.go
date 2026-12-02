@@ -2,11 +2,25 @@ package support
 
 import (
 	"fmt"
+	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/vanicms/vanicms/sdk"
 )
+
+// excerptMax is how many characters of a message the owner's email quotes.
+const excerptMax = 200
+
+// announce tells the core that a visitor wrote in, so the owner can be told. The key is the message or chat id: a
+// second event with the same key within ten minutes is handled once by the core. A failed announcement is logged
+// and never reaches the shopper.
+func announce(key string, data map[string]any) {
+	if err := sdk.EmitOnce(key, "support.message", data); err != nil {
+		log.Printf("support: %s not announced: %v", key, err)
+	}
+}
 
 // contactForm is what the visitor typed on the contact page.
 type contactForm struct {
@@ -96,11 +110,14 @@ func (s *Service) contactSubmit(w http.ResponseWriter, r *http.Request) {
 		s.showContact(w, r, http.StatusUnprocessableEntity, f, errs)
 		return
 	}
-	_, err := s.DB.ExecContext(r.Context(), `INSERT INTO support_messages (name, email, phone, subject, body) VALUES (?, ?, ?, ?, ?)`,
+	res, err := s.DB.ExecContext(r.Context(), `INSERT INTO support_messages (name, email, phone, subject, body) VALUES (?, ?, ?, ?, ?)`,
 		f.Name, f.Email, f.Phone, f.Subject, f.Body)
 	if err != nil {
 		http.Error(w, "Could not send", http.StatusInternalServerError)
 		return
 	}
+	id, _ := res.LastInsertId()
+	announce("contact:"+strconv.FormatInt(id, 10), map[string]any{"kind": "contact", "name": f.Name, "email": f.Email,
+		"phone": f.Phone, "excerpt": clip(f.Body, excerptMax)})
 	http.Redirect(w, r, "/ho-tro/lien-he?sent=1", http.StatusSeeOther)
 }

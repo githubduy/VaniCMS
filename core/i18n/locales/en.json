@@ -328,6 +328,8 @@
   "login.forgot_link": "Forgot your password?",
   "order.notify.subject": "New order %s",
   "order.notify.body": "New order %s\n\nCustomer: %s\nPhone: %s\nAddress: %s\nPayment: %s\nTotal: %s %s\n\nOpen the orders page in the admin to confirm it.",
+  "support.notify.subject": "New support message: %s",
+  "support.notify.body": "A shopper wrote to support.\n\nName: %s\nEmail: %s\nPhone: %s\n\n%s\n\nOpen the support inbox at /admin/support in the admin to reply.",
   "admin.settings": "General settings",
   "settings.title": "General settings",
   "settings.timezone": "Time zone",
