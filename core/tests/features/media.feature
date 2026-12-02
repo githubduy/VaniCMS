@@ -11,7 +11,11 @@ Feature: Media upload (journey 03:00)
     Then the stored image is smaller than 900 KB
     And its longest side is at most 1600 px
     And thumbnails of 400 and 800 px exist
-    And processing took less than 3 seconds
+
+  @perf
+  Scenario: A large photo is processed within the time standard
+    When I upload a 4000x3000 photo of about 8 MB
+    Then processing took less than 3 seconds
 
   Scenario: Uploading the same photo twice stores it once
     When I upload a 1200x900 photo
