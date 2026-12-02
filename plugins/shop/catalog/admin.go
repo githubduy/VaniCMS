@@ -31,6 +31,7 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Handle("GET /shop/_front", s.publicList)
 	p.Handle("GET /shop/category/{slug}", s.publicCategory)
 	p.Handle("GET /shop/search", s.publicSearch)
+	p.Handle("GET /shop/collections", s.publicCollections)
 	p.Handle("GET /admin/shop/assets/{name}", s.assets)
 	p.Handle("GET /admin/shop/quote", s.admin(sdk.CapManageShop, s.quoteGet))
 	p.Handle("POST /admin/shop/quote", s.admin(sdk.CapManageShop, s.quotePost))
@@ -59,6 +60,7 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Handle("POST /admin/shop/settings", s.admin(sdk.CapManageSettings, s.adminStore))
 	p.Handle("GET /admin/shop/products", s.admin(sdk.CapManageShop, s.adminList))
 	p.Handle("POST /admin/shop/products/sample", s.admin(sdk.CapManageShop, s.adminSample))
+	p.Handle("POST /admin/shop/products/sample/dismiss", s.admin(sdk.CapManageShop, s.adminSampleDismiss))
 	p.Handle("GET /admin/shop/products/new", s.admin(sdk.CapManageShop, s.adminForm))
 	p.Handle("POST /admin/shop/products/new", s.admin(sdk.CapManageShop, s.adminSave))
 	p.Handle("GET /admin/shop/products/{id}", s.admin(sdk.CapManageShop, s.adminForm))
@@ -144,6 +146,15 @@ func (s *Shop) adminSample(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/admin/shop/products?sample=ok", http.StatusSeeOther)
+}
+
+// adminSampleDismiss records that the owner refused the sample notice and returns to the site home.
+func (s *Shop) adminSampleDismiss(w http.ResponseWriter, r *http.Request) {
+	if err := s.dismissSampleNotice(r.Context()); err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 // sampleNotice turns the result a sample load left in the query into the translation key of its notice.

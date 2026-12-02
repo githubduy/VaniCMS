@@ -5,7 +5,7 @@
   {{if .LowCount}}<p class="hint"><a href="/admin/shop/products?low=1">{{t .L "shop.low.count"}} {{.LowCount}} ({{t .L "shop.low.level"}} {{.LowLevel}})</a>{{if .OnlyLow}} · <a href="/admin/shop/products">{{t .L "shop.low.all"}}</a>{{end}}</p>{{end}}
   {{if .Sample}}<p class="hint" role="status">{{t .L .Sample}}</p>{{end}}
   {{if not .Products}}<p class="hint">{{t .L "shop.admin.noproducts"}}</p>
-  <form method="post" action="/admin/shop/products/sample" class="card" data-sample data-sample-url="/admin/shop/sample/" data-upload-url="/admin/api/media" data-uploading="{{t .L "shop.sample.uploading"}}">
+  <form method="post" action="/admin/shop/products/sample" id="sample" class="card" data-sample data-sample-url="/admin/shop/sample/" data-upload-url="/admin/api/media" data-uploading="{{t .L "shop.sample.uploading"}}">
     <p>{{t .L "shop.sample.title"}}</p>
     <ul hidden data-photos>{{range .SamplePhotos}}<li data-sku="{{.SKU}}" data-file="{{.File}}"></li>{{end}}</ul>
     <button name="pack" value="industrial" class="secondary">{{t .L "shop.sample.industrial"}}</button>

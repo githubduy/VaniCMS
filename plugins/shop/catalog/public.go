@@ -174,7 +174,8 @@ func (s *Shop) showList(w http.ResponseWriter, r *http.Request, list []Product, 
 	page(w, r, http.StatusOK, "shop_list", map[string]any{"Products": list, "Cur": cur, "Heading": heading,
 		"View": view, "Views": views, "Groups": groups,
 		"Cats": cats, "Category": category, "Q": r.URL.Query().Get("q"), "Sort": how, "Sorts": sortOptions,
-		"Searching": searching, "Hero": front, "Featured": featured, "StoreName": s.StoreSettings(r.Context()).Name}, sdk.Page{Title: heading, Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String(), Section: section})
+		"Searching": searching, "Hero": front, "Featured": featured, "StoreName": s.StoreSettings(r.Context()).Name,
+		"SetupNotice": r.URL.Path == "/shop/_front" && sdk.CanRequest(r, sdk.CapManageShop) && s.needsSampleNotice(r.Context())}, sdk.Page{Title: heading, Description: fmt.Sprintf("%d products", len(list)), Markdown: md.String(), Section: section})
 }
 
 func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
@@ -240,7 +241,7 @@ func (s *Shop) publicProduct(w http.ResponseWriter, r *http.Request) {
 // shopSection is the navigation of the shop pages: a Home button and the product categories. It replaces the site
 // menu on those pages, so the shop keeps to its own products.
 func (s *Shop) shopSection(ctx context.Context) []sdk.Link {
-	out := []sdk.Link{{Name: "site.home", URL: "/"}, {Name: "shop.categories.all", URL: "/shop"}}
+	out := []sdk.Link{{Name: "site.home", URL: "/"}, {Name: "shop.categories.all", URL: "/shop"}, {Name: "shop.collections", URL: "/shop/collections"}}
 	cats, _ := s.Categories(ctx)
 	for _, c := range cats {
 		out = append(out, sdk.Link{Name: fmt.Sprintf("%s (%d)", c.Name, c.Count), URL: "/shop/category/" + c.Slug})

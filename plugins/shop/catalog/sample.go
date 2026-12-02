@@ -118,6 +118,28 @@ var samplePacks = map[string]samplePack{
 	}},
 }
 
+// sampleNoticeKey is the shop setting that records the owner refused the sample notice on the site home.
+const sampleNoticeKey = "sample_notice_dismissed"
+
+// needsSampleNotice reports whether the site home should point the owner at the sample packs: the product list is
+// empty and the owner has not refused the notice.
+func (s *Shop) needsSampleNotice(ctx context.Context) bool {
+	var n int
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM shop_products`).Scan(&n); err != nil || n > 0 {
+		return false
+	}
+	var dismissed string
+	_ = s.DB.QueryRowContext(ctx, `SELECT value FROM settings WHERE owner = 'shop' AND key = ?`, sampleNoticeKey).Scan(&dismissed)
+	return dismissed == ""
+}
+
+// dismissSampleNotice records that the owner refused the sample notice. It stays hidden until the setting is cleared.
+func (s *Shop) dismissSampleNotice(ctx context.Context) error {
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO settings (owner, key, value) VALUES ('shop', ?, '1')
+		ON CONFLICT (owner, key) DO UPDATE SET value = excluded.value`, sampleNoticeKey)
+	return err
+}
+
 // LoadSample adds the products of a pack and sets the store currency to the pack's. photos maps a product code to the
 // media id of its uploaded photo; a product without one has no photo. It returns the number of products added. Each
 // product goes through Save, one transaction per product; a failure part-way leaves the products saved before it.

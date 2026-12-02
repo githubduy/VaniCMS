@@ -200,6 +200,15 @@
 .hero-featured span { color: var(--muted); }
 @media (min-width: 768px) { .hero { grid-template-columns: 1.2fr 1fr; } }
 
+/* Shop collections page: one card per category, with its cover photo, name and product count. */
+.collections { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .collections { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.collections a { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--fg); text-decoration: none; }
+.collections a:hover { border-color: var(--accent); }
+.collections img, .collections .noimg { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--line); }
+.collection-name { font-weight: 700; }
+.collections small { color: var(--muted); }
+
 /* Shop product list views: cards (the default grid), a list of rows, and a tree grouped by category. */
 .view-switch { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--line); margin: .5rem 0 1rem; }
 .view-switch a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 .9rem; border-radius: 999px; color: var(--fg); font-size: .9rem; font-weight: 600; text-decoration: none; }

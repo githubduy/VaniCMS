@@ -67,13 +67,19 @@ func (s *Shop) Search(ctx context.Context, text string) ([]Product, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out []Product
+	// A product whose own SKU equals the text comes first, so a part number finds its product at the top. The rest keep
+	// the newest-first order.
+	var exact, out []Product
 	for _, p := range all {
-		if strings.Contains(strings.ToLower(p.Name), needle) || strings.Contains(strings.ToLower(p.Description), needle) || bySKU[p.ID] {
+		if strings.EqualFold(strings.TrimSpace(p.SKU), needle) {
+			exact = append(exact, p)
+			continue
+		}
+		if strings.Contains(strings.ToLower(p.SKU), needle) || strings.Contains(strings.ToLower(p.Name), needle) || strings.Contains(strings.ToLower(p.Description), needle) || bySKU[p.ID] {
 			out = append(out, p)
 		}
 	}
-	return out, nil
+	return append(exact, out...), nil
 }
 
 // skuMatches returns the products that have a variant whose SKU contains the text.

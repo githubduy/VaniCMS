@@ -12,6 +12,14 @@
     <a href="/shop"{{if not .Category}} aria-current="page"{{end}}>{{t .L "shop.categories.all"}}</a>
     {{range .Cats}}<a href="/shop/category/{{.Slug}}"{{if eq .Slug $.Category}} aria-current="page"{{end}}>{{.Name}} <small>{{.Count}}</small></a>{{end}}
   </nav>{{end}}
+  {{if .SetupNotice}}<aside class="notice" role="status" aria-labelledby="sample-notice-title">
+    <h2 id="sample-notice-title">{{t .L "shop.sample.notice.title"}}</h2>
+    <p>{{t .L "shop.sample.notice"}}</p>
+    <div class="actions">
+      <a class="button" href="/admin/shop/products#sample">{{t .L "shop.sample.notice.load"}}</a>
+      <form method="post" action="/admin/shop/products/sample/dismiss" class="inline"><button class="secondary">{{t .L "shop.sample.notice.dismiss"}}</button></form>
+    </div>
+  </aside>{{end}}
   {{if .Hero}}<section class="hero" aria-labelledby="hero-title">
     <div class="hero-text">
       {{if .StoreName}}<p class="hero-kicker">{{.StoreName}}</p>{{end}}
@@ -75,6 +83,19 @@
 </div>
 {{end}}
 
+{{define "shop_collections"}}
+<h1>{{.Heading}}</h1>
+{{if .Collections}}<ul class="collections" role="list">
+  {{range .Collections}}<li>
+    <a href="/shop/category/{{.Slug}}">
+      {{if .Thumb}}<img src="{{.Thumb}}" alt="" loading="lazy" width="400" height="300">{{else}}<span class="noimg" aria-hidden="true">{{if .Code}}{{.Code}}{{else}}{{.Name}}{{end}}</span>{{end}}
+      <span class="collection-name">{{.Name}}</span>
+      <small>{{.Count}} {{t $.L "shop.collections.products"}}</small>
+    </a>
+  </li>{{end}}
+</ul>
+{{else}}<p class="hint">{{t .L "shop.collections.empty"}}</p>{{end}}
+{{end}}
 {{define "shop_product"}}
 <div class="product">
   <div class="product-grid">
