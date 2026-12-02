@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -45,10 +46,21 @@ func run(dataDir string, port int, openBrowser, restarted bool) error {
 	defer a.Close()
 	cfg := a.Config
 
+	// A hosting platform sets PORT: listen on all interfaces at that port, fail rather than pick another port,
+	// and do not open a browser. Without PORT the site stays on localhost, as on a desktop.
+	host, strict := "127.0.0.1", false
 	if port == 0 {
-		port = cfg.Port
+		if env := os.Getenv("PORT"); env != "" {
+			p, err := strconv.Atoi(env)
+			if err != nil || p < 1 || p > 65535 {
+				return fmt.Errorf("PORT must be a port number between 1 and 65535, got %q", env)
+			}
+			port, host, strict, openBrowser = p, "0.0.0.0", true, false
+		} else {
+			port = cfg.Port
+		}
 	}
-	ln, err := listen(port, restarted)
+	ln, err := listen(host, port, restarted, strict)
 	if err != nil {
 		return err
 	}
@@ -103,22 +115,23 @@ func relaunch() error {
 	return cmd.Start()
 }
 
-// listen tries the wanted port on localhost, falling back to any free port. A restarted copy waits for the wanted
-// port, because the copy before it is still closing.
-func listen(port int, restarted bool) (net.Listener, error) {
+// listen tries the wanted port on host, falling back to any free localhost port unless strict. A restarted copy waits
+// for the wanted port, because the copy before it is still closing.
+func listen(host string, port int, restarted, strict bool) (net.Listener, error) {
+	addr := fmt.Sprintf("%s:%d", host, port)
 	if restarted {
 		deadline := time.Now().Add(20 * time.Second)
 		for {
-			ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+			ln, err := net.Listen("tcp", addr)
 			if err == nil || time.Now().After(deadline) {
 				return ln, err
 			}
 			time.Sleep(200 * time.Millisecond)
 		}
 	}
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
-	if err == nil {
-		return ln, nil
+	ln, err := net.Listen("tcp", addr)
+	if err == nil || strict {
+		return ln, err
 	}
 	return net.Listen("tcp", "127.0.0.1:0")
 }
