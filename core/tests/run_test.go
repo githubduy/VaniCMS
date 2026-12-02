@@ -334,11 +334,23 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerSupport(sc, w)
 }
 
+// featureTags picks the godog tag expression.
+// The @perf scenarios measure wall-clock time, so they fail when many packages share a loaded
+// machine (go test ./... in parallel). A normal run skips them with "~@perf". CI runs them in
+// their own job by setting GODOG_TAGS=@perf. When GODOG_TAGS is set, its value is used as is.
+// The "~" negation is a Cucumber tag expression, supported by godog v0.15.1.
+func featureTags() string {
+	if tags := os.Getenv("GODOG_TAGS"); tags != "" {
+		return tags
+	}
+	return "~@perf"
+}
+
 func TestFeatures(t *testing.T) {
 	suite := godog.TestSuite{
 		ScenarioInitializer: initScenario,
 		Options: &godog.Options{
-			Format: "pretty", Paths: []string{"features"}, Tags: os.Getenv("GODOG_TAGS"),
+			Format: "pretty", Paths: []string{"features"}, Tags: featureTags(),
 			Strict: true, TestingT: t,
 		},
 	}
