@@ -1,0 +1,13 @@
+# Gitleaks config: the default rules plus one narrow allowlist.
+title = "VaniCMS gitleaks config"
+
+[extend]
+useDefault = true
+
+# The payments plugin test builds requests with made-up tokens (test fixtures, not real keys).
+# Only this rule in this one file is skipped.
+[[allowlists]]
+description = "fake request tokens in the payments plugin unit test"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^plugins/payments/pay/pay_test\.go$''']

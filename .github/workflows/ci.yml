@@ -37,10 +37,14 @@ jobs:
       CGO_ENABLED: "0"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26.11"
-      - name: vulnerability scan (govulncheck)
+      - name: install gitleaks
+        run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - name: vulnerability and secret scan (govulncheck, gitleaks)
         shell: bash
         run: ./scripts/security-scan.sh
 
