@@ -225,6 +225,9 @@ h2{font-size:52px;line-height:1.1;margin:16px 0 12px}
 .ctrl button{all:unset;cursor:pointer;min-width:40px;height:40px;display:grid;place-items:center;border-radius:11px;color:#e0e7ff;font-size:18px}
 .ctrl button:hover{background:rgba(255,255,255,.1)}
 .ctrl button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.ctrl a.lang{min-width:40px;height:40px;display:grid;place-items:center;border-radius:11px;color:#e0e7ff;font-size:14px;font-weight:700;letter-spacing:.06em;text-decoration:none}
+.ctrl a.lang:hover{background:rgba(255,255,255,.1)}
+.ctrl a.lang:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 .ctrl .cnt{min-width:64px;text-align:center;font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums}
 .progress{position:fixed;left:0;bottom:0;height:3px;z-index:10;background:linear-gradient(90deg,#7c3aed,#22d3ee);transition:width .5s cubic-bezier(.16,1,.3,1)}
 
@@ -458,6 +461,7 @@ h2{font-size:52px;line-height:1.1;margin:16px 0 12px}
  <button id="next" title="Slide sau (→)" aria-label="Slide sau">›</button>
  <button id="pause" title="Tạm dừng hiệu ứng (P)" aria-label="Tạm dừng hiệu ứng" aria-pressed="false">❚❚</button>
  <button id="full" title="Toàn màn hình (F)" aria-label="Toàn màn hình">⛶</button>
+ <a class="lang" href="index.en.html" hreflang="en" lang="en" title="English version">EN</a>
 </nav>
 <div class="progress" id="bar"></div>
 
@@ -478,7 +482,10 @@ h2{font-size:52px;line-height:1.1;margin:16px 0 12px}
   addEventListener("resize", fit);
   fit();
 
-  const fmt = (n) => n.toLocaleString("vi-VN");
+  const en = root.lang === "en";
+  const L = en ? { pause: "Pause animations (P)", play: "Resume animations (P)" }
+               : { pause: "Tạm dừng hiệu ứng (P)", play: "Chạy lại hiệu ứng (P)" };
+  const fmt = (n) => n.toLocaleString(en ? "en-US" : "vi-VN");
   function counts(slide, instant) {
     slide.querySelectorAll("[data-count]").forEach((el) => {
       const end = +el.dataset.count;
@@ -524,7 +531,7 @@ h2{font-size:52px;line-height:1.1;margin:16px 0 12px}
     const on = root.classList.toggle("paused");
     pauseBtn.setAttribute("aria-pressed", on);
     pauseBtn.textContent = on ? "▶" : "❚❚";
-    pauseBtn.title = on ? "Chạy lại hiệu ứng (P)" : "Tạm dừng hiệu ứng (P)";
+    pauseBtn.title = on ? L.play : L.pause;
     svgs.forEach((g) => (on ? g.pauseAnimations() : g.unpauseAnimations()));
   }
   function full() {
@@ -536,6 +543,9 @@ h2{font-size:52px;line-height:1.1;margin:16px 0 12px}
   document.getElementById("next").onclick = () => go(cur + 1);
   pauseBtn.onclick = togglePause;
   document.getElementById("full").onclick = full;
+  // the language switch opens the same slide in the other deck
+  document.querySelectorAll(".ctrl a.lang").forEach((a) =>
+    a.addEventListener("click", () => (a.href = a.getAttribute("href").split("#")[0] + location.hash)));
   addEventListener("keydown", (e) => {
     if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
     const k = e.key;

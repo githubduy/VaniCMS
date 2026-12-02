@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Build the VaniCMS global sales deck into one offline HTML file.
 
-    python3 build.py            # src.html + img/*.jpg -> index.html
+    python3 build.py            # src.html -> index.html (Vietnamese), src.en.html -> index.en.html (English)
 
-src.html holds the slides. {{img:NAME}} becomes a data URI of img/NAME.jpg, {{globe}} becomes the world-routes SVG
-of slide 1. Edit src.html or this script, then build again; do not edit index.html.
+src*.html hold the slides. {{img:NAME}} becomes a data URI of img/NAME.jpg, {{globe}} becomes the world-routes SVG
+of slide 1. Edit the sources or this script, then build again; do not edit index*.html.
+The two sources share CSS and JS: change both when you change one.
 """
 import base64
 import math
@@ -20,7 +21,15 @@ def img(name):
         return "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
 
 
-def globe():
+GLOBE_TEXT = {
+    "vi": ("Cửa hàng bán tới Mỹ, Anh, châu Âu, Nhật Bản và Việt Nam", "cửa hàng của cô"),
+    "en": ("Your store selling to the US, the UK, Europe, Japan and Vietnam", "your store"),
+}
+DECKS = [("src.html", "index.html", "vi"), ("src.en.html", "index.en.html", "en")]
+
+
+def globe(lang):
+    label, sub = GLOBE_TEXT[lang]
     cx = cy = 340
     nodes = [("US", "USD", 192), ("UK", "GBP", 246), ("EU", "EUR", 296), ("JP", "JPY", 346), ("VN", "VND", 38)]
     rnd = random.Random(7)
@@ -31,7 +40,7 @@ def globe():
             # denser bands give a hint of continents without drawing a real map
             if rnd.random() < 0.55 + 0.4 * math.sin(3 * x + 2 * y):
                 dots.append((cx + x * 228, cy + y * 228, rnd.choice([1.6, 2.0, 2.4])))
-    out = ['<svg class="globe-svg" viewBox="0 0 680 680" role="img" aria-label="Cửa hàng bán tới Mỹ, Anh, châu Âu, Nhật Bản và Việt Nam">',
+    out = [f'<svg class="globe-svg" viewBox="0 0 680 680" role="img" aria-label="{label}">',
            '<defs><radialGradient id="sph" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#3b2f8f" stop-opacity=".95"/>'
            '<stop offset=".6" stop-color="#1a1d4d" stop-opacity=".9"/><stop offset="1" stop-color="#0b1030" stop-opacity=".2"/></radialGradient>'
            '<radialGradient id="core" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".55" stop-color="#7c3aed"/>'
@@ -63,24 +72,29 @@ def globe():
     out.append(f'<circle cx="{cx}" cy="{cy}" r="78" class="core-ring"/>')
     out.append(f'<circle cx="{cx}" cy="{cy}" r="62" fill="url(#core)"/>')
     out.append(f'<text x="{cx}" y="{cy - 2}" text-anchor="middle" class="core-t">VaniCMS</text>')
-    out.append(f'<text x="{cx}" y="{cy + 22}" text-anchor="middle" class="core-s">cửa hàng của cô</text>')
+    out.append(f'<text x="{cx}" y="{cy + 22}" text-anchor="middle" class="core-s">{sub}</text>')
     out += chips
     out.append("</svg>")
     return "\n".join(out)
 
 
-def main():
-    with open(os.path.join(HERE, "src.html"), encoding="utf-8") as f:
+def build(src, dst, lang):
+    with open(os.path.join(HERE, src), encoding="utf-8") as f:
         page = f.read()
-    page = page.replace("{{globe}}", globe())
+    page = page.replace("{{globe}}", globe(lang))
     page = re.sub(r"\{\{img:([a-z0-9-]+)\}\}", lambda m: img(m.group(1)), page)
     left = re.findall(r"\{\{[^}]+\}\}", page)
     if left:
-        raise SystemExit(f"placeholders left: {left}")
-    out = os.path.join(HERE, "index.html")
+        raise SystemExit(f"{src}: placeholders left: {left}")
+    out = os.path.join(HERE, dst)
     with open(out, "w", encoding="utf-8") as f:
         f.write(page)
     print(out, len(page.encode()), "bytes")
+
+
+def main():
+    for src, dst, lang in DECKS:
+        build(src, dst, lang)
 
 
 if __name__ == "__main__":
