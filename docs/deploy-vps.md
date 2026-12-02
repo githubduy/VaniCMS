@@ -113,3 +113,98 @@ Then move the archive to another machine. The archive contains `config.json`, so
 - [ ] `data/` is owned by `vanicms` and not readable by other users (`chmod 700 /opt/vanicms/data`).
 - [ ] A backup was downloaded and stored off the server.
 - [ ] The store is published only after a test order.
+
+## 8. Several stores on one server (one per market)
+
+Each store is a separate install. Give each one its own folder, its own data folder and port, its own service, and its own Caddy block. The example below runs two stores, `vn` and `th`. Repeat the steps for each store.
+
+### Folders
+
+```bash
+sudo mkdir -p /opt/vanicms-vn /opt/vanicms-th
+# unzip the release into each folder, as in step 1, then:
+sudo chown -R vanicms:vanicms /opt/vanicms-vn /opt/vanicms-th
+# after the first start creates the data folders, lock them down:
+sudo chmod 700 /opt/vanicms-vn/data /opt/vanicms-th/data
+```
+
+Each folder holds its own `vanicms` program and its own `plugins/` folder. Do not share a folder or a data folder between stores.
+
+### Ports and services
+
+VaniCMS takes its data folder from `--data` and its port from `--port`. The `--port` flag wins over `config.json`. Use one free port per store, on `127.0.0.1` only:
+
+| Store | Folder | Data | Port | Service |
+|---|---|---|---|---|
+| vn | `/opt/vanicms-vn` | `/opt/vanicms-vn/data` | 8081 | `vanicms-vn` |
+| th | `/opt/vanicms-th` | `/opt/vanicms-th/data` | 8082 | `vanicms-th` |
+
+If the port is already in use, VaniCMS does not stop. It starts on another free port and prints the address on its first log line. Check that line with `journalctl -u vanicms-vn -n 5` after a change, so you know the real port.
+
+`/etc/systemd/system/vanicms-vn.service`:
+
+```ini
+[Unit]
+Description=VaniCMS (vn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vanicms
+WorkingDirectory=/opt/vanicms-vn
+ExecStart=/opt/vanicms-vn/vanicms --data /opt/vanicms-vn/data --port 8081 --no-browser
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/vanicms-vn
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Make a second file, `vanicms-th.service`, with `vn` replaced by `th` and port `8082`. Then:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now vanicms-vn vanicms-th
+sudo systemctl status vanicms-vn vanicms-th
+```
+
+Each store has its own service, so one store can be updated or restarted without touching the others.
+
+### HTTPS: one Caddy block per domain
+
+Add one block for each domain in `/etc/caddy/Caddyfile`:
+
+```
+shop-vn.example.com {
+	reverse_proxy 127.0.0.1:8081
+}
+
+shop-th.example.com {
+	reverse_proxy 127.0.0.1:8082
+}
+```
+
+```bash
+sudo systemctl reload caddy
+```
+
+Each domain needs its own DNS `A` record. Caddy gets a certificate for each one.
+
+### Backups: one per store
+
+Back up each data folder separately. Each store has its own data folder, so a backup of one store does not include the others.
+
+```bash
+sudo systemctl stop vanicms-vn && sudo tar -C /opt -czf /root/vanicms-vn-$(date +%F).tar.gz vanicms-vn/data && sudo systemctl start vanicms-vn
+sudo systemctl stop vanicms-th && sudo tar -C /opt -czf /root/vanicms-th-$(date +%F).tar.gz vanicms-th/data && sudo systemctl start vanicms-th
+```
+
+You can also download a backup from each store's dashboard (**Backup and restore → Download backup**). Store each archive off the server, as in step 6.
+
+### Updates
+
+Update one store at a time: stop its service, replace its program and `plugins/` folder, then start it again. The steps are the same as step 5, with the folder and service name of that store.
