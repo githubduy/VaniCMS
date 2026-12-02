@@ -1,9 +1,9 @@
-go 1.25.7
+go 1.26.0
 
 use (
 	./core
 	./plugins/payments
-	./plugins/support
 	./plugins/shop
+	./plugins/support
 	./sdk
 )
