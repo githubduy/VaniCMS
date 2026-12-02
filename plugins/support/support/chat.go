@@ -97,5 +97,8 @@ func (s *Service) chatSend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = s.DB.ExecContext(ctx, `UPDATE support_chats SET last_at = datetime('now') WHERE id = ?`, id)
+	// One key per chat: a burst of lines mails the owner once within the core's window, not once per line.
+	announce("chat:"+strconv.FormatInt(id, 10), map[string]any{"kind": "chat", "name": "", "email": "", "phone": "",
+		"excerpt": clip(text, excerptMax)})
 	w.WriteHeader(http.StatusNoContent)
 }
