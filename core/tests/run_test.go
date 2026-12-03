@@ -52,15 +52,16 @@ func TestMain(m *testing.M) {
 }
 
 type world struct {
-	dir     string
-	plugins string
-	app     *app.App
-	srv     *httptest.Server
-	client  *http.Client // the owner's browser (keeps cookies, does not follow redirects)
-	last    *http.Response
-	body    string
-	media   []mediaItem
-	photo   []byte
+	dir       string
+	plugins   string
+	app       *app.App
+	srv       *httptest.Server
+	client    *http.Client      // the owner's browser (keeps cookies, does not follow redirects)
+	apiTokens map[string]string // API tokens the owner created in a scenario, by name (the page shows each once)
+	last      *http.Response
+	body      string
+	media     []mediaItem
+	photo     []byte
 	// M3: the shopper's browser and the link of the order they placed.
 	visitor  *http.Client
 	other    *http.Client // a second person signed in (M5 users)
@@ -332,6 +333,7 @@ func initScenario(sc *godog.ScenarioContext) {
 	registerStorefront(sc, w)
 	registerPayments(sc, w)
 	registerSupport(sc, w)
+	registerAPITokens(sc, w)
 }
 
 // featureTags picks the godog tag expression.
