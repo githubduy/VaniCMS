@@ -88,7 +88,7 @@ func addBytes(zw *zip.Writer, name string, data []byte) error {
 }
 
 func addFile(zw *zip.Writer, name, path string) error {
-	src, err := os.Open(path)
+	src, err := os.Open(path) // #nosec G304 -- path comes from the snapshot temp file or a WalkDir of the data folder, never from a request
 	if err != nil {
 		return err
 	}
@@ -135,7 +135,7 @@ func ApplyPending(dataDir string) error {
 	}
 	pending := filepath.Join(dataDir, pendingDir)
 	keep := filepath.Join(dataDir, "before-restore-"+time.Now().Format("20060102-150405"))
-	if err := os.MkdirAll(keep, 0o755); err != nil {
+	if err := os.MkdirAll(keep, 0o750); err != nil {
 		return err
 	}
 	// Move what is replaced out of the way first, so nothing is lost if a later step fails.
@@ -153,7 +153,7 @@ func ApplyPending(dataDir string) error {
 			return err
 		}
 	}
-	if err := os.MkdirAll(filepath.Join(dataDir, "uploads"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dataDir, "uploads"), 0o750); err != nil {
 		return err
 	}
 	return os.RemoveAll(pending)

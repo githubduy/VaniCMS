@@ -41,6 +41,9 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 	if !colourRe.MatchString(accent) {
 		accent = info.Accent
 	}
+	if !colourRe.MatchString(accent) { // theme.json comes from a theme folder; only a hex colour may reach the CSS
+		accent = "#2563eb"
+	}
 	font := Fonts[get("font")]
 	if font == "" {
 		font = Fonts[info.Font]
@@ -77,8 +80,8 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 	ld = append(ld, p.JSONLD...)
 	var scripts []template.JS
 	for _, obj := range ld {
-		b, _ := json.Marshal(obj) // escapes <, > and & so it cannot close the script tag
-		scripts = append(scripts, template.JS(b))
+		b, _ := json.Marshal(obj)                 // escapes <, > and & so it cannot close the script tag
+		scripts = append(scripts, template.JS(b)) // #nosec G203 -- json.Marshal output escapes <, > and &
 	}
 	ogType := p.Type
 	if ogType == "" {
@@ -96,8 +99,8 @@ func (e *Engine) Render(r *http.Request, p sdk.Page) (int, string, []byte) {
 	err := web.T.ExecuteTemplate(&buf, "site.html", map[string]any{
 		"L": lang, "Title": title, "FullTitle": full, "Description": p.Description, "NoIndex": p.NoIndex,
 		"Canonical": base + r.URL.Path, "OGType": ogType, "SiteName": site, "Image": image, "Theme": id,
-		"Accent": template.CSS(accent), "Font": template.CSS(font), "JSONLD": scripts, "Logo": logo,
-		"Nav": nav, "Header": header, "Footer": footer, "Path": web.PagePath(r), "Breadcrumbs": p.Breadcrumbs, "Section": p.Section, "Body": template.HTML(p.Body), "Scripts": plugScripts, "Year": time.Now().Year(),
+		"Accent": template.CSS(accent) /* #nosec G203 -- hex colour checked by colourRe */, "Font": template.CSS(font) /* #nosec G203 -- value of the fixed Fonts map */, "JSONLD": scripts, "Logo": logo,
+		"Nav": nav, "Header": header, "Footer": footer, "Path": web.PagePath(r), "Breadcrumbs": p.Breadcrumbs, "Section": p.Section, "Body": template.HTML(p.Body) /* #nosec G203 -- page body is HTML built by core renderers and plugins, escaped upstream */, "Scripts": plugScripts, "Year": time.Now().Year(),
 	})
 	if err != nil {
 		return http.StatusInternalServerError, "text/plain; charset=utf-8", []byte("template error\n")

@@ -13,6 +13,9 @@ var errUninstallFirst = errors.New("plugins.uninstall.first")
 // Uninstall removes a plugin folder and its row in the plugin table. The plugin must be switched off and must not be
 // running. Its data stays in the database, as it does for a switched-off plugin.
 func (m *Manager) Uninstall(id string) error {
+	if !installIDRe.MatchString(id) {
+		return errors.New("plugins.uninstall.badid")
+	}
 	if m.running(id) != nil || m.enabled(id) {
 		return errUninstallFirst
 	}

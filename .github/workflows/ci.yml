@@ -29,8 +29,8 @@ jobs:
         run: go test -count=1 ./core/... ./sdk/... ./plugins/shop/... ./plugins/payments/... ./plugins/support/...
 
   security:
-    # govulncheck over every module (fails on a reachable vulnerability) and gitleaks when installed.
-    # See scripts/security-scan.sh.
+    # govulncheck over every module (fails on a reachable vulnerability), gosec MEDIUM and HIGH (exceptions with
+    # reasons in the script) and gitleaks. See scripts/security-scan.sh.
     runs-on: ubuntu-latest
     env:
       GOTOOLCHAIN: local
@@ -44,10 +44,27 @@ jobs:
           go-version: "1.26.11"
       - name: install gitleaks
         run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
-      - name: vulnerability and secret scan (govulncheck, gitleaks)
+      - name: vulnerability, Go security and secret scan (govulncheck, gosec, gitleaks)
         shell: bash
         run: ./scripts/security-scan.sh
 
+  race:
+    # Data races: the whole test suite under the race detector. Linux only, because it needs cgo and gcc.
+    # @perf is left out (GODOG_TAGS=~@perf): its wall-clock limits do not hold under the race detector's slowdown.
+    # core/tests takes about 10 minutes under -race, so the default 10 m go test timeout is raised.
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: local
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+      - name: go test -race (no @perf)
+        env:
+          GODOG_TAGS: "~@perf"
+        run: go test -race -count=1 -timeout 40m ./core/... ./sdk/... ./plugins/shop/... ./plugins/payments/... ./plugins/support/...
   perf:
     # Timing scenarios (@perf in core/tests/features). Kept out of the test job so a loaded runner
     # does not fail the parallel go test run. Blocks merges like the other jobs.

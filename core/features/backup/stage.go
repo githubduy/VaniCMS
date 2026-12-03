@@ -31,7 +31,7 @@ func Stage(zipPath, dataDir string) error {
 	if err := os.RemoveAll(staging); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(staging, 0o755); err != nil {
+	if err := os.MkdirAll(staging, 0o750); err != nil {
 		return err
 	}
 	var total uint64
@@ -48,7 +48,11 @@ func Stage(zipPath, dataDir string) error {
 			continue
 		}
 		got[f.Name] = true
-		if err := extract(f, filepath.Join(staging, filepath.FromSlash(f.Name))); err != nil {
+		dst, err := safeJoin(staging, f.Name)
+		if err != nil {
+			return err
+		}
+		if err := extract(f, dst); err != nil {
 			return err
 		}
 	}
@@ -88,8 +92,27 @@ func allowed(name string) bool {
 	return false
 }
 
+// safeJoin joins a zip entry name to root and refuses a result outside root. Names are slash paths without "..",
+// without a leading slash and without a drive; the final check also catches anything allowed() missed.
+func safeJoin(root, name string) (string, error) {
+	if !allowed(name) || filepath.IsAbs(name) {
+		return "", fmt.Errorf("unexpected entry %q in the backup", name)
+	}
+	dst := filepath.Join(root, filepath.FromSlash(name))
+	rel, err := filepath.Rel(root, dst)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", fmt.Errorf("unexpected entry %q in the backup", name)
+	}
+	return dst, nil
+}
+
+// extract writes one regular file of the zip to dst, which safeJoin has placed inside the staging folder.
+// Symbolic links are refused; the staging folder is new and empty, so nothing in it can be a link.
 func extract(f *zip.File, dst string) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	if !f.Mode().IsRegular() {
+		return fmt.Errorf("unexpected entry %q in the backup", f.Name)
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
 		return err
 	}
 	rc, err := f.Open()
@@ -97,7 +120,7 @@ func extract(f *zip.File, dst string) error {
 		return err
 	}
 	defer rc.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) // #nosec G304 -- dst checked by safeJoin
 	if err != nil {
 		return err
 	}
@@ -115,7 +138,7 @@ func extract(f *zip.File, dst string) error {
 }
 
 func checkManifest(path string) error {
-	b, err := os.ReadFile(path)
+	b, err := os.ReadFile(path) // #nosec G304 -- path is staging/manifest.json built in Stage
 	if err != nil {
 		return err
 	}

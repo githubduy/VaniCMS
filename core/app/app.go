@@ -69,7 +69,7 @@ func adminNav(db *sql.DB, pm *plugins.Manager) func(*http.Request) web.AdminNav 
 
 // New prepares dataDir, migrates, starts plugins from pluginsDir and builds the router.
 func New(dataDir, pluginsDir, version string) (*App, error) {
-	if err := os.MkdirAll(filepath.Join(dataDir, "uploads"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dataDir, "uploads"), 0o750); err != nil {
 		return nil, err
 	}
 	cfg, err := config.Load(dataDir)
