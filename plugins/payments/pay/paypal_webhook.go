@@ -51,7 +51,7 @@ func (ev paypalEvent) order() (orderID, chargeID string) {
 // used; a charge that is not ready yet answers 503 so PayPal sends the event again later.
 func (s *Service) paypalWebhook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	cfg, err := LoadConfig(ctx, s.DB)
+	cfg, err := LoadConfig(ctx, s.DB, s.Key)
 	if err != nil {
 		http.Error(w, "settings", http.StatusInternalServerError)
 		return

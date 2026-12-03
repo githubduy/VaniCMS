@@ -1,6 +1,7 @@
 package pay
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -47,6 +48,9 @@ func (f *paypalFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// testKey is a fixed module key for the tests.
+var testKey = bytes.Repeat([]byte{7}, 32)
+
 // paypalWebhookDB holds one open PayPal charge already sent to PayPal as order ORDER1, with the payment announcement
 // marked done so the test does not need the core's event channel.
 func paypalWebhookDB(t *testing.T) (*Service, string) {
@@ -65,10 +69,10 @@ func paypalWebhookDB(t *testing.T) (*Service, string) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if err := SaveConfig(ctx, db, Config{PayPalID: "client", PayPalSecret: "secret", PayPalHook: "WH-1"}); err != nil {
+	if err := SaveConfig(ctx, db, testKey, Config{PayPalID: "client", PayPalSecret: "secret", PayPalHook: "WH-1"}); err != nil {
 		t.Fatal(err)
 	}
-	svc := &Service{DB: db}
+	svc := &Service{DB: db, Key: testKey}
 	payload, _ := json.Marshal(requestData{Owner: "shop", Ref: "ABC", Token: "0123456789abcdef", Method: "paypal",
 		Amount: 1000, Decimals: 2, Currency: "USD", Description: "Order ABC", ReturnPath: "/shop/order/ABC?t=x"})
 	if _, err := svc.requested(payload); err != nil {

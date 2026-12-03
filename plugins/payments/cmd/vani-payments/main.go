@@ -32,6 +32,11 @@ func main() {
 		log.Fatal(err)
 	}
 	svc.DB = db
+	key, err := pay.LoadKey()
+	if err != nil {
+		log.Fatal(err)
+	}
+	svc.Key = key
 	// Publish what can be paid before serving, so the modules that read it see the current keys after a restart.
 	if err := svc.Publish(context.Background()); err != nil {
 		log.Fatal(err)

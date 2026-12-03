@@ -27,8 +27,11 @@ type Method struct {
 // never need the keys themselves.
 const methodsKey = "methods"
 
-// LoadConfig reads the provider keys.
-func LoadConfig(ctx context.Context, db *sql.DB) (Config, error) {
+// secretKeys are the settings the module encrypts with its own key. The other settings are not secret.
+var secretKeys = []string{"stripe_key", "stripe_webhook", "paypal_secret"}
+
+// LoadConfig reads the provider keys, decrypting the secrets with the module's key.
+func LoadConfig(ctx context.Context, db *sql.DB, key []byte) (Config, error) {
 	v := map[string]string{}
 	rows, err := db.QueryContext(ctx, `SELECT key, value FROM settings WHERE owner = 'payments'`)
 	if err != nil {
@@ -45,21 +48,36 @@ func LoadConfig(ctx context.Context, db *sql.DB) (Config, error) {
 	if err := rows.Err(); err != nil {
 		return Config{}, err
 	}
+	for _, k := range secretKeys {
+		plain, err := open(key, v[k])
+		if err != nil {
+			return Config{}, err
+		}
+		v[k] = plain
+	}
 	return Config{StripeKey: v["stripe_key"], StripeHook: v["stripe_webhook"],
 		PayPalID: v["paypal_id"], PayPalSecret: v["paypal_secret"], PayPalMode: v["paypal_mode"],
 		PayPalHook: v["paypal_webhook"]}, nil
 }
 
-// SaveConfig writes the keys and publishes the methods they make ready, in one transaction.
-func SaveConfig(ctx context.Context, db *sql.DB, c Config) error {
+// SaveConfig writes the keys, encrypting the secrets, and publishes the methods they make ready, in one transaction.
+func SaveConfig(ctx context.Context, db *sql.DB, key []byte, c Config) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	for k, val := range map[string]string{"stripe_key": c.StripeKey, "stripe_webhook": c.StripeHook,
+	values := map[string]string{"stripe_key": c.StripeKey, "stripe_webhook": c.StripeHook,
 		"paypal_id": c.PayPalID, "paypal_secret": c.PayPalSecret, "paypal_mode": paypalMode(c),
-		"paypal_webhook": c.PayPalHook} {
+		"paypal_webhook": c.PayPalHook}
+	for _, k := range secretKeys {
+		enc, err := seal(key, values[k])
+		if err != nil {
+			return err
+		}
+		values[k] = enc
+	}
+	for k, val := range values {
 		if err := putSetting(ctx, tx, k, val); err != nil {
 			return err
 		}
@@ -72,7 +90,7 @@ func SaveConfig(ctx context.Context, db *sql.DB, c Config) error {
 
 // Publish writes the ready methods from the keys already saved. The module runs it at start.
 func (s *Service) Publish(ctx context.Context) error {
-	c, err := LoadConfig(ctx, s.DB)
+	c, err := LoadConfig(ctx, s.DB, s.Key)
 	if err != nil {
 		return err
 	}

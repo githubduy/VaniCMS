@@ -23,9 +23,10 @@ import (
 	"github.com/vanicms/vanicms/sdk"
 )
 
-// Service is the payments module.
+// Service is the payments module. Key is the module's own key for the provider secrets; see LoadKey.
 type Service struct {
-	DB *sql.DB
+	DB  *sql.DB
+	Key []byte
 }
 
 // Register adds the routes, the admin entry, the migrations and the hooks.
@@ -63,7 +64,7 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	cfg, err := LoadConfig(ctx, s.DB)
+	cfg, err := LoadConfig(ctx, s.DB, s.Key)
 	if err != nil || !cfg.usable(c.Method, c.Currency) {
 		redirectBack(w, r, c, true)
 		return
@@ -94,7 +95,7 @@ func (s *Service) back(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	cfg, err := LoadConfig(ctx, s.DB)
+	cfg, err := LoadConfig(ctx, s.DB, s.Key)
 	if err != nil {
 		redirectBack(w, r, c, true)
 		return
@@ -140,7 +141,7 @@ func (s *Service) confirm(ctx context.Context, cfg Config, c Charge, r *http.Req
 // answers 503, so Stripe sends the event again later.
 func (s *Service) stripeWebhook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	cfg, err := LoadConfig(ctx, s.DB)
+	cfg, err := LoadConfig(ctx, s.DB, s.Key)
 	if err != nil {
 		http.Error(w, "settings", http.StatusInternalServerError)
 		return

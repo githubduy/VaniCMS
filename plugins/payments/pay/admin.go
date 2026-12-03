@@ -19,7 +19,7 @@ var tpl = template.Must(template.New("").Funcs(template.FuncMap{"t": T}).ParseFS
 // written back into the page.
 func (s *Service) settings(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	prev, err := LoadConfig(ctx, s.DB)
+	prev, err := LoadConfig(ctx, s.DB, s.Key)
 	if err != nil {
 		http.Error(w, "Could not load the settings", http.StatusInternalServerError)
 		return
@@ -45,7 +45,7 @@ func (s *Service) settings(w http.ResponseWriter, r *http.Request) {
 			errs = append(errs, "payments.err.paypal")
 		}
 		if len(errs) == 0 {
-			if err := SaveConfig(ctx, s.DB, cfg); err != nil {
+			if err := SaveConfig(ctx, s.DB, s.Key, cfg); err != nil {
 				http.Error(w, "Could not save", http.StatusInternalServerError)
 				return
 			}
