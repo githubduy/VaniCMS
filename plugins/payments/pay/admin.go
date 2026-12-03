@@ -25,7 +25,7 @@ func (s *Service) settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := map[string]any{"L": sdk.Locale(r), "Cfg": prev, "Saved": r.URL.Query().Get("saved") == "1",
-		"Webhook": siteBase(r) + "/pay/stripe/webhook"}
+		"Webhook": siteBase(r) + "/pay/stripe/webhook", "PayPalWebhook": siteBase(r) + "/pay/paypal/webhook"}
 	if r.Method == http.MethodPost {
 		f := func(k string) string { return strings.TrimSpace(r.FormValue(k)) }
 		cfg := Config{
@@ -34,6 +34,7 @@ func (s *Service) settings(w http.ResponseWriter, r *http.Request) {
 			PayPalID:     f("paypal_id"),
 			PayPalSecret: keepIfBlank(f("paypal_secret"), prev.PayPalSecret),
 			PayPalMode:   f("paypal_mode"),
+			PayPalHook:   f("paypal_webhook"),
 		}
 		cfg.PayPalMode = paypalMode(cfg)
 		var errs []string

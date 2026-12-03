@@ -40,6 +40,8 @@ func (s *Service) Register(p *sdk.Plugin) {
 	p.Handle("GET /pay/{owner}/{ref}/return", s.back)
 	// Stripe posts JSON without the form token; the handler checks the Stripe signature instead.
 	p.Webhook("POST /pay/stripe/webhook", s.stripeWebhook)
+	// PayPal's events are checked with PayPal's verify API, the same way: no form token.
+	p.Webhook("POST /pay/paypal/webhook", s.paypalWebhook)
 	p.Handle("GET /admin/payments/settings", s.admin(sdk.CapManageSettings, s.settings))
 	p.Handle("POST /admin/payments/settings", s.admin(sdk.CapManageSettings, s.settings))
 }

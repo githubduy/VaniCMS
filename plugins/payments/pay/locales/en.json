@@ -14,6 +14,8 @@
   "payments.admin.paypalmode": "Mode",
   "payments.admin.paypal.sandbox": "Sandbox (test)",
   "payments.admin.paypal.live": "Live (real money)",
+  "payments.admin.paypalhook": "PayPal webhook ID",
+  "payments.admin.paypal.hint": "Create a webhook for this URL in PayPal, subscribe to CHECKOUT.ORDER.APPROVED and PAYMENT.CAPTURE.COMPLETED, then paste its ID here:",
   "payments.err.stripekey": "The Stripe secret key starts with sk_ or rk_. A publishable key (pk_) is not enough.",
   "payments.err.paypal": "PayPal needs both the client ID and the secret."
 }

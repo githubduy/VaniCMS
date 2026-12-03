@@ -21,6 +21,8 @@
       <label>{{t .L "payments.admin.paypalmode"}} <select name="paypal_mode">
         <option value="sandbox" {{if ne .Cfg.PayPalMode "live"}}selected{{end}}>{{t .L "payments.admin.paypal.sandbox"}}</option>
         <option value="live" {{if eq .Cfg.PayPalMode "live"}}selected{{end}}>{{t .L "payments.admin.paypal.live"}}</option></select></label>
+      <label>{{t .L "payments.admin.paypalhook"}} <input name="paypal_webhook" autocomplete="off" value="{{.Cfg.PayPalHook}}" placeholder="WH-…"></label>
+      <p class="hint">{{t .L "payments.admin.paypal.hint"}} <code>{{.PayPalWebhook}}</code></p>
     </fieldset>
     <button>{{t .L "payments.admin.save"}}</button>
   </form>

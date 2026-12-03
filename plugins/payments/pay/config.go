@@ -14,6 +14,7 @@ type Config struct {
 	StripeKey, StripeHook  string // Stripe secret key and the webhook signing secret
 	PayPalID, PayPalSecret string // PayPal REST app credentials
 	PayPalMode             string // sandbox | live
+	PayPalHook             string // ID of the PayPal webhook for this app; its events confirm payments
 }
 
 // Method is a way to pay that can take money now. Currencies lists the codes it accepts; empty means any.
@@ -45,7 +46,8 @@ func LoadConfig(ctx context.Context, db *sql.DB) (Config, error) {
 		return Config{}, err
 	}
 	return Config{StripeKey: v["stripe_key"], StripeHook: v["stripe_webhook"],
-		PayPalID: v["paypal_id"], PayPalSecret: v["paypal_secret"], PayPalMode: v["paypal_mode"]}, nil
+		PayPalID: v["paypal_id"], PayPalSecret: v["paypal_secret"], PayPalMode: v["paypal_mode"],
+		PayPalHook: v["paypal_webhook"]}, nil
 }
 
 // SaveConfig writes the keys and publishes the methods they make ready, in one transaction.
@@ -56,7 +58,8 @@ func SaveConfig(ctx context.Context, db *sql.DB, c Config) error {
 	}
 	defer tx.Rollback()
 	for k, val := range map[string]string{"stripe_key": c.StripeKey, "stripe_webhook": c.StripeHook,
-		"paypal_id": c.PayPalID, "paypal_secret": c.PayPalSecret, "paypal_mode": paypalMode(c)} {
+		"paypal_id": c.PayPalID, "paypal_secret": c.PayPalSecret, "paypal_mode": paypalMode(c),
+		"paypal_webhook": c.PayPalHook} {
 		if err := putSetting(ctx, tx, k, val); err != nil {
 			return err
 		}
