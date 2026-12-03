@@ -45,6 +45,10 @@ func (s *Shop) Register(p *sdk.Plugin) {
 	p.Handle("POST /admin/shop/coupons/{id}/delete", s.admin(sdk.CapManageShop, s.adminCouponDelete))
 	p.Handle("GET /admin/shop/products.csv", s.admin(sdk.CapManageShop, s.exportProducts))
 	p.Handle("GET /admin/shop/orders.csv", s.admin(sdk.CapManageOrders, s.exportOrders))
+	// API v1 for extensions: each route needs the scope it names, and a POST or PATCH needs an Idempotency-Key.
+	for _, rt := range s.apiRoutes() {
+		p.Handle(rt.Pattern, sdk.RequireScope(rt.Scope, rt.Handler))
+	}
 	p.Handle("GET /shop/{slug}", s.publicProduct)
 	p.Handle("GET /shop/cart", s.cartPage)
 	p.Handle("POST /shop/cart/add", s.cartAdd)

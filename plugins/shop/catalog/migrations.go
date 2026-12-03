@@ -189,4 +189,38 @@ CREATE TABLE IF NOT EXISTS shop_price_tiers (
 	PRIMARY KEY (product_id, min_qty)
 );
 `,
+	// API v1. A variant keeps when its stock last changed, so the stock feed can page by updated_at. The triggers keep
+	// that true for every path that moves stock (checkout, cancellation, admin save, API). The times have milliseconds,
+	// so two changes in one second keep their order.
+	"011_api.sql": `
+ALTER TABLE shop_variants ADD COLUMN updated_at TEXT NOT NULL DEFAULT '';
+UPDATE shop_variants SET updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now');
+CREATE TRIGGER shop_variants_touch_insert AFTER INSERT ON shop_variants
+BEGIN
+	UPDATE shop_variants SET updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = NEW.id;
+END;
+CREATE TRIGGER shop_variants_touch_override AFTER UPDATE OF stock_override ON shop_variants
+WHEN NEW.stock_override IS NOT OLD.stock_override
+BEGIN
+	UPDATE shop_variants SET updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = NEW.id;
+END;
+CREATE TRIGGER shop_products_touch_stock AFTER UPDATE OF stock ON shop_products
+WHEN NEW.stock IS NOT OLD.stock
+BEGIN
+	UPDATE shop_variants SET updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE product_id = NEW.id;
+END;
+CREATE INDEX IF NOT EXISTS shop_variants_updated ON shop_variants(updated_at, id);
+-- Idempotency-Key of the API: a write made with a key is kept for 24 hours with the answer it got. The key is per API
+-- token, and the fingerprint is the method, path and body of the request it came with.
+CREATE TABLE IF NOT EXISTS shop_api_idempotency (
+	token_id TEXT NOT NULL,
+	idem_key TEXT NOT NULL,
+	fingerprint TEXT NOT NULL,
+	status INTEGER NOT NULL,
+	response TEXT NOT NULL,
+	created_at INTEGER NOT NULL,      -- unix seconds
+	PRIMARY KEY (token_id, idem_key)
+);
+CREATE INDEX IF NOT EXISTS shop_api_idempotency_created ON shop_api_idempotency(created_at);
+`,
 }
