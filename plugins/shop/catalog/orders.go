@@ -128,9 +128,8 @@ func (s *Shop) checkout(w http.ResponseWriter, r *http.Request) {
 
 // placeOrder turns the cart into an order in one transaction: checks and decrements stock, copies prices, empties the cart.
 func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, error) {
-	// The level is read before the transaction opens: a read on the pool while it is open can wait for it forever.
+	// The settings are read before the transaction opens: a read on the pool while it is open can wait for it forever.
 	st := s.StoreSettings(ctx)
-	level := int64(st.LowStock)
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return o, err
@@ -141,6 +140,26 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 		return o, errors.New("cart is empty")
 	}
 	var alerts []lowStockAlert
+	o, err = placeLines(ctx, tx, lines, o, st, &alerts)
+	if err != nil {
+		return o, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM shop_cart_items WHERE cart = ?`, cart); err != nil {
+		return o, err
+	}
+	if err := tx.Commit(); err != nil {
+		return o, err
+	}
+	s.announce(o)
+	s.announceLow(alerts)
+	return o, nil
+}
+
+// placeLines writes an order for lines inside tx, which the caller commits. It checks and takes stock, prices the order,
+// stores it with its lines and writes the audit row, so the online checkout and the API share exactly this path.
+// Stock alerts for the level are appended to alerts; the caller announces them after the commit.
+func placeLines(ctx context.Context, tx *sql.Tx, lines []Line, o Order, st Store, alerts *[]lowStockAlert) (Order, error) {
+	level := int64(st.LowStock)
 	for _, l := range lines {
 		if l.Stock.Valid && l.Stock.Int64 < l.Qty {
 			return o, fmt.Errorf("%w for %s (only %d left)", errStock, l.Name, l.Stock.Int64)
@@ -153,7 +172,7 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 			return o, err
 		}
 		if tracked && left <= level && left+l.Qty > level { // this order is the one that crossed the level
-			alerts = append(alerts, lowStockAlert{ProductID: l.ProductID, VariantID: l.VariantID, Name: l.Name, Stock: left, Level: level})
+			*alerts = append(*alerts, lowStockAlert{ProductID: l.ProductID, VariantID: l.VariantID, Name: l.Name, Stock: left, Level: level})
 		}
 	}
 	tok := make([]byte, 16)
@@ -190,18 +209,13 @@ func (s *Shop) placeOrder(ctx context.Context, cart string, o Order) (Order, err
 			return o, err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM shop_cart_items WHERE cart = ?`, cart); err != nil {
-		return o, err
+	for _, l := range lines {
+		o.Lines = append(o.Lines, Line{VariantID: l.VariantID, Name: l.Name, Price: l.Price, Qty: l.Qty})
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO audit_log (user_id, action, entity, entity_id, detail) VALUES (NULL, 'order.created', 'shop_order', ?, ?)`,
 		o.ID, o.Code); err != nil {
 		return o, err
 	}
-	if err := tx.Commit(); err != nil {
-		return o, err
-	}
-	s.announce(o)
-	s.announceLow(alerts)
 	return o, nil
 }
 
