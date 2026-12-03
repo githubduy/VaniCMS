@@ -1,0 +1,67 @@
+{{define "admin_head"}}<!doctype html>
+<html lang="{{.L}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="/assets/base.css">
+</head><body>
+<main class="home wide">
+  <p><a href="/admin">{{t .L "webhooks.admin.back"}}</a>{{if .Back}} · <a href="/admin/webhooks">{{t .L "webhooks.admin.list.link"}}</a>{{end}}</p>
+  <h1>{{.Title}}</h1>
+{{end}}
+
+{{define "admin_foot"}}</main>
+</body></html>{{end}}
+
+{{define "list"}}{{template "admin_head" .}}
+  <p class="hint">{{t .L "webhooks.admin.intro"}}</p>
+  {{if .NewSecret}}
+  <section class="card" role="status">
+    <p><strong>{{t .L "webhooks.admin.secret.once"}}</strong></p>
+    <p>{{.NewURL}}</p>
+    <p><code>{{.NewSecret}}</code></p>
+    <p class="hint">{{t .L "webhooks.admin.signing"}}</p>
+  </section>
+  {{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+
+  <h2>{{t .L "webhooks.admin.add"}}</h2>
+  <form method="post" action="/admin/webhooks" class="card form-wide">
+    <label>{{t .L "webhooks.admin.url"}} <input name="url" type="url" required maxlength="500" placeholder="https://" value="{{.FormURL}}"></label>
+    <fieldset><legend>{{t .L "webhooks.admin.events"}}</legend>
+      {{range .Events}}<label><input type="checkbox" name="event" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Label}} <code>{{.Name}}</code></label>{{end}}
+    </fieldset>
+    <button>{{t .L "webhooks.admin.create"}}</button>
+  </form>
+
+  <h2>{{t .L "webhooks.admin.list"}}</h2>
+  {{range .Endpoints}}
+  <article class="card">
+    <p><strong>{{.URL}}</strong></p>
+    <p class="hint">{{range .EventNames}}<code>{{.}}</code> {{end}}· {{if .Active}}{{t $.L "webhooks.admin.active"}}{{else}}{{t $.L "webhooks.admin.paused"}}{{end}} · {{t $.L "webhooks.admin.added"}} {{.Added}}</p>
+    <p><a href="/admin/webhooks/{{.ID}}">{{t $.L "webhooks.admin.details"}}</a></p>
+    <form method="post" action="/admin/webhooks/{{.ID}}/toggle" style="display:inline"><button>{{if .Active}}{{t $.L "webhooks.admin.turnoff"}}{{else}}{{t $.L "webhooks.admin.turnon"}}{{end}}</button></form>
+    <form method="post" action="/admin/webhooks/{{.ID}}/delete" style="display:inline"><button>{{t $.L "webhooks.admin.delete"}}</button></form>
+  </article>
+  {{else}}<p class="hint">{{t .L "webhooks.admin.none"}}</p>{{end}}
+{{template "admin_foot" .}}{{end}}
+
+{{define "detail"}}{{template "admin_head" .}}
+  <p class="hint">{{if .Active}}{{t .L "webhooks.admin.active"}}{{else}}{{t .L "webhooks.admin.paused"}}{{end}} · {{t .L "webhooks.admin.added"}} {{.Added}}</p>
+  <h2>{{t .L "webhooks.admin.history"}}</h2>
+  <p class="hint">{{t .L "webhooks.admin.history.hint"}}</p>
+  {{if .Rows}}
+  <table>
+    <thead><tr>
+      <th>{{t .L "webhooks.col.time"}}</th><th>{{t .L "webhooks.col.event"}}</th><th>{{t .L "webhooks.col.status"}}</th>
+      <th>{{t .L "webhooks.col.tries"}}</th><th>{{t .L "webhooks.col.code"}}</th><th>{{t .L "webhooks.col.error"}}</th><th>{{t .L "webhooks.col.delivery"}}</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td>{{.At}}</td><td><code>{{.Event}}</code></td><td>{{.StatusLabel}}</td>
+      <td>{{.Attempts}}</td><td>{{if .Code}}{{.Code}}{{else}}-{{end}}</td><td>{{.Error}}</td><td><code>{{.DeliveryID}}</code></td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="hint">{{t .L "webhooks.admin.deliveries.none"}}</p>{{end}}
+{{template "admin_foot" .}}{{end}}
