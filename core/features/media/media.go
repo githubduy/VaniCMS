@@ -150,7 +150,7 @@ func (s *Service) Store(name string, data []byte) (Item, error) {
 // variants come JPEG first, the main picture before its smaller copies.
 func (s *Service) save(name, alt, hash string, vs []imagex.Variant) (Item, error) {
 	dir := filepath.Join("uploads", time.Now().Format("2006"), time.Now().Format("01"))
-	if err := os.MkdirAll(filepath.Join(s.DataDir, dir), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(s.DataDir, dir), 0o750); err != nil {
 		return Item{}, err
 	}
 	base := randomName()
@@ -165,7 +165,7 @@ func (s *Service) save(name, alt, hash string, vs []imagex.Variant) (Item, error
 			file = base + "-" + strconv.Itoa(v.Side) + ext
 		}
 		rel := filepath.ToSlash(filepath.Join(dir, file))
-		if err := os.WriteFile(filepath.Join(s.DataDir, rel), v.Data, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(s.DataDir, rel), v.Data, 0o600); err != nil {
 			return Item{}, err
 		}
 		paths[key] = rel

@@ -16,7 +16,7 @@ func (s *Server) language(w http.ResponseWriter, r *http.Request) {
 			SameSite: http.SameSiteLaxMode, Secure: httpx.IsHTTPS(r)})
 	}
 	back := r.URL.Query().Get("back")
-	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.ContainsAny(back, "\\r\n") {
+	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.ContainsAny(back, "\\\r\n") {
 		back = "/"
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)

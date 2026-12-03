@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 )
 
 // Environment variables the core sets when it starts a plugin.
@@ -124,7 +125,8 @@ func (p *Plugin) Run() error {
 		_, _ = io.Copy(io.Discard, os.Stdin)
 		os.Exit(0)
 	}()
-	return http.Serve(ln, p.handler(token))
+	srv := &http.Server{Handler: p.handler(token), ReadHeaderTimeout: 10 * time.Second}
+	return srv.Serve(ln)
 }
 
 func (p *Plugin) handler(token string) http.Handler {

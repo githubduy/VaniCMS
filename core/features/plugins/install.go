@@ -57,6 +57,9 @@ func (m *Manager) Install(src io.ReaderAt, size int64) (Installed, error) {
 	if err != nil {
 		return Installed{}, err
 	}
+	if !installIDRe.MatchString(id) { // zipPluginID checks this too; the path below is built only from a checked id
+		return Installed{}, &InstallError{Key: "plugins.install.badid"}
+	}
 	target := filepath.Join(m.Dir, id)
 	if _, err := os.Stat(target); err == nil {
 		return Installed{}, &InstallError{Key: "plugins.install.exists"}
@@ -139,22 +142,46 @@ func zipPluginID(zr *zip.Reader) (string, error) {
 
 // extract writes the files of the zip into dir. Only the names checked by zipPluginID get here.
 func extract(zr *zip.Reader, dir string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
 	for _, f := range zr.File {
 		if strings.HasSuffix(f.Name, "/") {
 			continue
 		}
-		mode := os.FileMode(0o644)
-		if name := path.Base(f.Name); strings.HasPrefix(name, "vani-") {
-			mode = 0o755
+		// Files are used only by the user running VaniCMS, so no group or other access; the program needs execute.
+		mode := os.FileMode(0o600)
+		name := path.Base(f.Name)
+		if strings.HasPrefix(name, "vani-") {
+			mode = 0o700
 		}
-		if err := copyEntry(f, filepath.Join(dir, path.Base(f.Name)), mode); err != nil {
+		dst, err := entryPath(dir, f.Name)
+		if err != nil {
+			return err
+		}
+		if err := copyEntry(f, dst, mode); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// entryPath returns where a zip entry goes: directly in dir. A name with a folder part other than the plugin folder,
+// "..", a backslash, a drive or an absolute path is refused, and so is a result that is not inside dir.
+func entryPath(dir, name string) (string, error) {
+	parts := strings.Split(name, "/")
+	if len(parts) != 2 || filepath.IsAbs(name) {
+		return "", &InstallError{Key: "plugins.install.layout"}
+	}
+	base := parts[1]
+	if base == "" || base == "." || base == ".." || strings.ContainsAny(base, `\:`) {
+		return "", &InstallError{Key: "plugins.install.layout"}
+	}
+	dst := filepath.Join(dir, base)
+	if filepath.Dir(dst) != filepath.Clean(dir) {
+		return "", &InstallError{Key: "plugins.install.layout"}
+	}
+	return dst, nil
 }
 
 // copyEntry writes one zip file. The size is checked again while copying, since the zip may lie about it.
@@ -164,7 +191,7 @@ func copyEntry(f *zip.File, dst string, mode os.FileMode) error {
 		return err
 	}
 	defer src.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode) // #nosec G304 -- dst comes from entryPath
 	if err != nil {
 		return err
 	}

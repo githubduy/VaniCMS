@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vanicms/vanicms/core/shared/httpx"
 	"github.com/vanicms/vanicms/core/web"
 )
 
@@ -80,7 +81,8 @@ func (p *Pages) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(CookieName); err == nil {
 		_, _ = p.DB.ExecContext(r.Context(), `DELETE FROM sessions WHERE id_hash = ?`, hashToken(c.Value))
 	}
-	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true})
+	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true,
+		Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 

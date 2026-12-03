@@ -38,6 +38,7 @@ var Fonts = map[string]string{
 
 var (
 	idRe     = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
+	fileRe   = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{0,39}$`)
 	colourRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	assets   = map[string]bool{"theme.css": true, "mobile.css": true, "desktop.css": true}
 )
@@ -60,10 +61,10 @@ type Engine struct {
 
 // open reads a theme file, preferring data/themes/<id>/ over the built-in copy.
 func (e *Engine) open(id, file string) ([]byte, error) {
-	if !idRe.MatchString(id) {
+	if !idRe.MatchString(id) || !fileRe.MatchString(file) {
 		return nil, fs.ErrNotExist
 	}
-	if b, err := os.ReadFile(filepath.Join(e.DataDir, "themes", id, file)); err == nil {
+	if b, err := os.ReadFile(filepath.Join(e.DataDir, "themes", id, file)); err == nil { // #nosec G304 -- id and file match idRe and fileRe, no separator or ".."
 		return b, nil
 	}
 	return fs.ReadFile(web.Themes, id+"/"+file)
@@ -120,7 +121,11 @@ func (e *Engine) Active(r *http.Request) string {
 // OverrideDir returns the folder of the active theme in the data folder, where the theme may replace plugin templates.
 // It returns "" for a built-in theme.
 func (e *Engine) OverrideDir(r *http.Request) string {
-	dir := filepath.Join(e.DataDir, "themes", e.Active(r))
+	id := e.Active(r)
+	if !idRe.MatchString(id) {
+		return ""
+	}
+	dir := filepath.Join(e.DataDir, "themes", id)
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 		return ""
 	}
@@ -131,14 +136,19 @@ func (e *Engine) OverrideDir(r *http.Request) string {
 func (e *Engine) Register(m *http.ServeMux) {
 	m.HandleFunc("GET /theme/{id}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		file := r.PathValue("file")
+		if !assets[file] {
+			http.NotFound(w, r)
+			return
+		}
 		b, err := e.open(r.PathValue("id"), file)
-		if !assets[file] || err != nil {
+		if err != nil {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "public, max-age=300")
-		_, _ = w.Write(b)
+		_, _ = w.Write(b) // #nosec G705 -- static CSS served as text/css with nosniff; file name is on the assets whitelist
 	})
 	m.HandleFunc("GET /favicon.ico", e.favicon)
 	m.HandleFunc("GET /admin/appearance", e.appearance)

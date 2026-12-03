@@ -22,6 +22,10 @@ func ThemeFile(r *http.Request, plugin, name string) ([]byte, bool) {
 	if err != nil || len(dir) == 0 || !pluginIDRe.MatchString(plugin) || !templateRe.MatchString(name) {
 		return nil, false
 	}
-	b, err := os.ReadFile(filepath.Join(string(dir), "plugins", plugin, name))
+	if !filepath.IsAbs(string(dir)) {
+		return nil, false
+	}
+	// dir is set by the core (never by a visitor); plugin and name are checked above.
+	b, err := os.ReadFile(filepath.Join(filepath.Clean(string(dir)), "plugins", plugin, name)) // #nosec G304 G703
 	return b, err == nil
 }
