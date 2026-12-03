@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/vanicms/vanicms/core/features/apitokens"
 	"github.com/vanicms/vanicms/core/features/auth"
 	"github.com/vanicms/vanicms/core/features/backup"
 	"github.com/vanicms/vanicms/core/features/general"
@@ -70,6 +71,7 @@ func (s *Server) Handler() (http.Handler, []error) {
 	(&backup.Service{DB: s.DB, DataDir: s.DataDir, Version: s.Version}).Register(m)
 	(&pages.Service{DB: s.DB, Theme: s.Theme, Hooks: s.Plugins}).Register(m)
 	(&menu.Service{DB: s.DB}).Register(m)
+	(&apitokens.Admin{DB: s.DB}).Register(m)
 	m.HandleFunc("GET /admin", s.admin)
 	m.HandleFunc("POST /admin/publish", s.publish)
 	m.HandleFunc("POST /admin/unpublish", s.unpublish)
@@ -83,7 +85,20 @@ func (s *Server) Handler() (http.Handler, []error) {
 	errs := s.Plugins.Mount(m)
 	inner := markdown(auth.SameOrigin(wiz.Guard(s.publicGate(auth.Guard(s.DB, m)))))
 	guarded := csrf.Protect(inner, "/admin/backup/restore", "/setup/restore", "/admin/plugins/install")
-	return httpx.SecurityHeaders(webhooksFirst(inner, guarded, s.Plugins.Open)), errs
+	// The API has no session and no form token: its bearer token is the whole check (see apitokens.Require).
+	api := apitokens.Require(s.DB, m)
+	return httpx.SecurityHeaders(apiFirst(api, webhooksFirst(inner, guarded, s.Plugins.Open))), errs
+}
+
+// apiFirst sends /api/v1 to the API gate and everything else to the site.
+func apiFirst(api, site http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if httpx.Under(r.URL.Path, apitokens.APIPath) {
+			api.ServeHTTP(w, r)
+			return
+		}
+		site.ServeHTTP(w, r)
+	})
 }
 
 // webhooksFirst sends the webhooks plugins declared past the form-token check: a sender that posts JSON has no

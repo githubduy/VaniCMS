@@ -1,0 +1,47 @@
+{{template "admin_head" .}}
+<main class="home wide">
+  <h1>{{t .L .Title}}</h1>
+  <p class="hint">{{t .L "apitokens.hint"}}</p>
+  {{if .Saved}}<p class="ok" role="status">{{t .L "apitokens.revoked.done"}}</p>{{end}}
+  {{range .Errors}}<p class="error" role="alert">{{t $.L .}}</p>{{end}}
+
+  {{if .NewToken}}
+  <section class="card form-wide" aria-labelledby="new-token">
+    <h2 id="new-token">{{t .L "apitokens.new.title"}}</h2>
+    <p class="hint">{{t .L "apitokens.new.once"}}</p>
+    <p><code>{{.NewToken}}</code></p>
+  </section>
+  {{end}}
+
+  <section>
+    <h2>{{t .L "apitokens.list.title"}}</h2>
+    {{if .Rows}}
+    <ul class="rows">
+    {{range .Rows}}
+      <li>
+        <span><strong>{{.Name}}</strong>
+          <small>{{range .Scopes}}<code>{{.}}</code> {{end}}· {{t $.L "apitokens.col.created"}} {{.Created}} · {{t $.L "apitokens.col.lastused"}}: {{if .LastUsed}}{{.LastUsed}}{{else}}{{t $.L "apitokens.never"}}{{end}} · {{if .Revoked}}{{t $.L "apitokens.revoked"}}{{else}}{{t $.L "apitokens.active"}}{{end}}</small></span>
+        {{if not .Revoked}}
+        <form method="post" action="/admin/api-tokens/{{.ID}}/revoke" class="inline">
+          <button class="secondary">{{t $.L "apitokens.revoke"}}</button>
+        </form>
+        {{end}}
+      </li>
+    {{end}}
+    </ul>
+    {{else}}<p class="hint">{{t .L "apitokens.empty"}}</p>{{end}}
+  </section>
+
+  <section class="card form-wide">
+    <h2>{{t .L "apitokens.add"}}</h2>
+    <form method="post" action="/admin/api-tokens" class="card">
+      <label>{{t .L "apitokens.name"}} <input name="name" required maxlength="80" value="{{.Name}}" placeholder="{{t .L "apitokens.name.ph"}}"></label>
+      <fieldset>
+        <legend>{{t .L "apitokens.scopes"}}</legend>
+        {{range .Options}}<label class="inline"><input type="checkbox" name="scope" value="{{.Key}}"{{if .Checked}} checked{{end}}> {{t $.L .Label}}</label>{{end}}
+      </fieldset>
+      <button>{{t .L "apitokens.create"}}</button>
+    </form>
+  </section>
+</main>
+{{template "admin_foot" .}}
